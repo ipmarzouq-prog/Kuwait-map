@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1720">
+<title>خريطة الكويت 3D</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1720;--card:#16212c;--ink:#eef3f7;--mute:#9db0c0;--blue:#2f8cff;--green:#14a36b;--red:#e5484d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 Tajawal,system-ui,sans-serif;overflow:hidden}
+#map{position:fixed;inset:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.hide{display:none!important}
+
+/* شريط البحث */
+#top{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;z-index:5}
+.search{display:flex;gap:8px;background:var(--card);border-radius:16px;padding:6px;box-shadow:0 6px 24px #0007}
+.search input{flex:1;background:transparent;border:0;color:var(--ink);font:inherit;font-size:17px;padding:10px 12px;outline:0}
+.search button{background:var(--blue);border-radius:12px;padding:0 16px;font-weight:700;min-height:44px}
+#results{margin-top:6px;background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 6px 24px #0007;max-height:50vh;overflow-y:auto}
+#results div{padding:12px 14px;border-bottom:1px solid #ffffff12}
+#results div b{display:block}#results div small{color:var(--mute)}
+
+/* لافتة التوجيه أثناء الملاحة */
+#banner{display:flex;align-items:center;gap:14px;background:var(--green);border-radius:18px;padding:14px 16px;box-shadow:0 8px 28px #0008}
+#bArrow{font-size:44px;line-height:1;width:56px;text-align:center;font-weight:800}
+#bDist{font-size:30px;font-weight:800;line-height:1}
+#bText{font-size:17px;opacity:.95}
+#bNext{margin-top:6px;background:#0d7a50;border-radius:12px;padding:6px 12px;font-size:14px;display:inline-block}
+
+/* أزرار جانبية */
+#side{position:fixed;left:10px;top:42%;display:flex;flex-direction:column;gap:10px;z-index:4}
+#side button{width:50px;height:50px;border-radius:50%;background:var(--card);box-shadow:0 4px 16px #0007;font-weight:800;font-size:15px}
+#side button.on{background:var(--blue)}
+
+/* اللوحة السفلية */
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-radius:22px 22px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);box-shadow:0 -8px 30px #0008}
+.row{display:flex;gap:10px;align-items:center}
+.big{font-size:28px;font-weight:800}.mute{color:var(--mute)}
+.btn{flex:1;min-height:50px;border-radius:14px;font-weight:700;font-size:17px;background:#26333f}
+.btn.go{background:var(--blue)}.btn.stop{background:var(--red)}
+#alts{display:flex;gap:8px;margin:10px 0;overflow-x:auto}
+#alts button{flex:none;background:#26333f;border-radius:12px;padding:8px 12px;font-size:14px}
+#alts button.on{outline:2px solid var(--blue)}
+#speed{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 120px);z-index:5;width:72px;height:72px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;text-align:center;box-shadow:0 4px 16px #0008;font-weight:800;font-size:24px;line-height:1}
+#speed small{display:block;font-size:11px;font-weight:500}
+#limit{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 202px);z-index:5;width:72px;height:72px;border-radius:50%;background:#fff;color:#111;border:7px solid #d71920;display:grid;place-items:center;font-weight:800;font-size:26px;box-shadow:0 4px 16px #0008}
+#speed.over{background:#d71920;color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 150px);background:#000c;padding:10px 16px;border-radius:12px;z-index:9;font-size:15px;max-width:90vw;text-align:center}
+.car{width:46px;height:46px}
+.maplibregl-ctrl-attrib{font-size:10px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div id="top">
+  <form class="search" id="sForm">
+    <input id="q" placeholder="وين رايح؟ ابحث عن مكان" autocomplete="off">
+    <button>بحث</button>
+  </form>
+  <div id="results" class="hide"></div>
+  <div id="banner" class="hide">
+    <div id="bArrow">↑</div>
+    <div style="flex:1">
+      <div id="bDist">—</div>
+      <div id="bText">ابدأ القيادة</div>
+      <div id="bNext" class="hide"></div>
+    </div>
+  </div>
+</div>
+
+<div id="side">
+  <button id="b3d" class="on" title="ثلاثي الأبعاد">3D</button>
+  <button id="bSat" title="قمر صناعي">🛰</button>
+  <button id="bLoc" title="موقعي">◎</button>
+  <button id="bVoice" class="on" title="الصوت">🔊</button>
+  <button id="bSpd" class="on" title="سرعات الشوارع">km</button>
+</div>
+
+<div id="speed" class="hide"><div><span id="spd">0</span><small>كم/س</small></div></div>
+<div id="limit" class="hide"><span id="lim">–</span></div>
+
+<div id="sheet">
+  <div id="idle">
+    <div class="big">خريطة الكويت 3D</div>
+    <div class="mute">ابحث عن أي مكان في الكويت، أو اضغط مطوّلاً على الخريطة لاختيار نقطة.</div>
+  </div>
+  <div id="plan" class="hide">
+    <div class="row"><div class="big" id="pTime">—</div><div class="mute" id="pDist"></div></div>
+    <div class="mute" id="pTo"></div>
+    <div id="alts"></div>
+    <div class="row">
+      <button class="btn go" id="bGo">ابدأ</button>
+      <button class="btn" id="bSim">محاكاة</button>
+      <button class="btn" id="bCancel">إلغاء</button>
+    </div>
+  </div>
+  <div id="nav" class="hide">
+    <div class="row">
+      <div style="flex:1"><div class="big" id="nEta">—</div><div class="mute" id="nRem"></div></div>
+      <button class="btn stop" id="bStop" style="flex:none;padding:0 22px">إنهاء</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="hide"></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const S = {me:null, dest:null, destName:'', routes:[], ri:0, nav:false, sim:null, watch:null,
+           spoken:{}, off:0, lastStep:-1, is3d:true, sat:false, voice:true, spd:true, wake:null, rerouting:false};
+
+/* ===== الخريطة ===== */
+const map = new maplibregl.Map({
+  container:'map',
+  style:'https://tiles.openfreemap.org/styles/liberty',
+  center:[47.9774,29.3759], zoom:13, pitch:60, bearing:-20, maxPitch:80,
+  maxBounds:[[46.3,28.4],[48.75,30.25]], minZoom:7.5,
+  attributionControl:{compact:true}
+});
+
+let mapOk=false;
+map.on('load', () => { mapOk=true; });
+setTimeout(()=>{ if(!mapOk) toast('الخريطة ما حمّلت: افتح الملف من رابط https في Safari أو Chrome، مو من معاينة الملفات'); },6000);
+map.on('error', e => console.warn('map:', e && e.error && e.error.message));
+map.on('load', () => {
+  // تضاريس حقيقية
+  map.addSource('dem',{type:'raster-dem',encoding:'terrarium',tileSize:256,maxzoom:15,
+    tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png']});
+  map.setTerrain({source:'dem',exaggeration:1.3});
+  map.addLayer({id:'hill',type:'hillshade',source:'dem',paint:{'hillshade-exaggeration':.25}}, firstSymbol());
+
+  // صور الأقمار الصناعية (مخفية افتراضياً)
+  map.addSource('sat',{type:'raster',tileSize:256,maxzoom:19,attribution:'Esri World Imagery',
+    tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']});
+  map.addLayer({id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}}, firstSymbol());
+
+  // مباني ثلاثية الأبعاد
+  const ext = map.getStyle().layers.find(l => l.type==='fill-extrusion');
+  if(ext){ map.setPaintProperty(ext.id,'fill-extrusion-opacity',.92); map.setLayerZoomRange(ext.id,13,24); }
+  if(!ext){
+    map.addLayer({id:'b3d',type:'fill-extrusion',source:'openmaptiles','source-layer':'building',minzoom:13,
+      paint:{'fill-extrusion-color':['interpolate',['linear'],['coalesce',['get','render_height'],5],0,'#d9d3c7',50,'#b8c4d4',200,'#8fa6c2'],
+             'fill-extrusion-height':['coalesce',['get','render_height'],5],
+             'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.9}}, firstSymbol());
+  }
+
+  // طبقات المسار
+  map.addSource('alts',{type:'geojson',data:fc([])});
+  map.addSource('route',{type:'geojson',data:fc([])});
+  map.addLayer({id:'alts',type:'line',source:'alts',layout:{'line-cap':'round','line-join':'round'},
+    paint:{'line-color':'#7b8a99','line-width':7,'line-opacity':.8}});
+  map.addLayer({id:'route-case',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},
+    paint:{'line-color':'#0b4fa8','line-width':13}});
+  map.addLayer({id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},
+    paint:{'line-color':'#2f8cff','line-width':8}});
+  // سرعات الشوارع من OpenStreetMap
+  const cv=document.createElement('canvas'); cv.width=cv.height=64; const g=cv.getContext('2d');
+  g.beginPath(); g.arc(32,32,28,0,7); g.fillStyle='#fff'; g.fill(); g.lineWidth=7; g.strokeStyle='#d71920'; g.stroke();
+  map.addImage('sign', g.getImageData(0,0,64,64), {pixelRatio:2});
+  map.addSource('spd',{type:'geojson',data:fc([])});
+  map.addLayer({id:'spd-line',type:'line',source:'spd',minzoom:13,layout:{'line-cap':'round'},
+    paint:{'line-width':['interpolate',['linear'],['zoom'],13,2,17,5],'line-opacity':.55,
+      'line-color':['step',['get','sp'],'#2fbf71',61,'#f5c518',81,'#ff8a00',101,'#e5484d']}}, 'alts');
+  map.addLayer({id:'spd-sign',type:'symbol',source:'spd',minzoom:14,
+    layout:{'symbol-placement':'line','symbol-spacing':260,'icon-image':'sign','icon-rotation-alignment':'viewport',
+      'text-rotation-alignment':'viewport','text-field':['to-string',['get','sp']],'text-font':['Noto Sans Bold'],'text-size':13,
+      'icon-allow-overlap':false,'text-allow-overlap':false},
+    paint:{'text-color':'#111'}});
+  loadSpeeds();
+  locate(true);
+});
+
+/* ===== تحميل حدود السرعة (Overpass) ===== */
+let spdBox=null, spdT, spdFeats=[];
+map.on('moveend', () => { clearTimeout(spdT); spdT=setTimeout(loadSpeeds, S.nav?2500:700); });
+async function loadSpeeds(){
+  if(!S.spd || map.getZoom()<13) return;
+  const b=map.getBounds(), w=b.getWest(), e=b.getEast(), so=b.getSouth(), n=b.getNorth();
+  if(spdBox && w>=spdBox[0] && so>=spdBox[1] && e<=spdBox[2] && n<=spdBox[3]) return;
+  const dx=(e-w)*.5, dy=(n-so)*.5, box=[w-dx,so-dy,e+dx,n+dy];
+  const q=`[out:json][timeout:20];way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street|service|motorway_link|trunk_link|primary_link|secondary_link)$"]["maxspeed"](${box[1]},${box[0]},${box[3]},${box[2]});out geom;`;
+  try{
+    const r=await (await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q))).json();
+    spdFeats = r.elements.filter(x=>x.geometry).map(x=>({type:'Feature',
+      properties:{sp:parseInt(x.tags.maxspeed)||0, hw:x.tags.highway},
+      geometry:{type:'LineString',coordinates:x.geometry.map(p=>[p.lon,p.lat])}})).filter(f=>f.properties.sp>0);
+    map.getSource('spd').setData(fc(spdFeats)); spdBox=box;
+  }catch{}
+}
+// أقرب شارع عليه حد سرعة لموقعك
+function nearSpeed(ll){
+  let best=null, bd=25;
+  for(const f of spdFeats){
+    const d=project({geometry:f.geometry,cum:f.geometry.coordinates.map(()=>0)},ll).d;
+    if(d<bd){bd=d;best=f.properties.sp;}
+  }
+  return best;
+}
+
+function firstSymbol(){ const l = map.getStyle().layers.find(l => l.type==='symbol'); return l && l.id; }
+function fc(features){ return {type:'FeatureCollection',features}; }
+const line = c => ({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}});
+
+/* ===== علامة السيارة والوجهة ===== */
+const carEl = document.createElement('div');
+carEl.innerHTML = '<svg class="car" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#2f8cff33"/><path d="M24 6 L37 38 L24 31 L11 38 Z" fill="#2f8cff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>';
+const car = new maplibregl.Marker({element:carEl, rotationAlignment:'map', pitchAlignment:'map'});
+const destM = new maplibregl.Marker({color:'#e5484d'});
+
+/* ===== الموقع ===== */
+function locate(fly){
+  if(!navigator.geolocation){ toast('المتصفح لا يدعم تحديد الموقع'); return; }
+  navigator.geolocation.getCurrentPosition(p => {
+    S.me = [p.coords.longitude, p.coords.latitude];
+    car.setLngLat(S.me).addTo(map);
+    if(fly) map.flyTo({center:S.me, zoom:16, pitch:S.is3d?60:0});
+  }, () => toast('فعّل خدمة الموقع للمتصفح'), {enableHighAccuracy:true, timeout:10000});
+}
+
+/* ===== البحث (OpenStreetMap / Nominatim) ===== */
+$('sForm').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('q').value.trim(); if(!q) return;
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&accept-language=ar&limit=7&countrycodes=kw&bounded=1&q=${encodeURIComponent(q)}&viewbox=46.5,30.1,48.5,28.5`;
+  const box = $('results'); box.classList.remove('hide'); box.textContent = 'جاري البحث…';
+  try{
+    const r = await (await fetch(url)).json();
+    box.innerHTML = '';
+    if(!r.length){ box.textContent = 'ما لقيت نتائج'; return; }
+    r.forEach(it => {
+      const div = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small');
+      const parts = it.display_name.split('،').length>1 ? it.display_name.split('،') : it.display_name.split(',');
+      b.textContent = it.name || parts[0]; s.textContent = parts.slice(1,4).join('،');
+      div.append(b,s);
+      div.onclick = () => { box.classList.add('hide'); $('q').blur(); setDest([+it.lon,+it.lat], b.textContent); };
+      box.append(div);
+    });
+  }catch{ box.textContent = 'تعذّر البحث، تأكد من الإنترنت'; }
+};
+
+// ضغطة مطوّلة / نقر يمين لاختيار وجهة
+let pressT;
+map.on('contextmenu', e => setDest([e.lngLat.lng,e.lngLat.lat],'نقطة على الخريطة'));
+map.on('touchstart', e => { if(e.originalEvent.touches.length>1) return; pressT = setTimeout(()=>setDest([e.lngLat.lng,e.lngLat.lat],'نقطة على الخريطة'),600); });
+['touchend','touchmove','dragstart'].forEach(ev => map.on(ev, () => clearTimeout(pressT)));
+
+/* ===== المسار (OSRM) ===== */
+async function setDest(ll, name){
+  if(S.nav) return;
+  S.dest = ll; S.destName = name;
+  destM.setLngLat(ll).addTo(map);
+  if(!S.me){ toast('أحتاج موقعك أولاً…'); locate(false); return; }
+  await getRoute(S.me, true);
+}
+
+async function getRoute(from, fit){
+  const url = `https://router.project-osrm.org/route/v1/driving/${from.join(',')};${S.dest.join(',')}?overview=full&geometries=geojson&steps=true&alternatives=true&annotations=maxspeed`;
+  try{
+    const r = await (await fetch(url)).json();
+    if(r.code!=='Ok' || !r.routes.length) throw 0;
+    S.routes = r.routes; S.ri = 0;
+    S.routes.forEach(prep);
+    drawRoutes();
+    if(fit){
+      const b = new maplibregl.LngLatBounds(); S.routes[0].geometry.coordinates.forEach(c=>b.extend(c));
+      map.fitBounds(b,{padding:{top:120,bottom:260,left:70,right:40},pitch:S.is3d?45:0,duration:1200});
+      showPlan();
+    }
+    return true;
+  }catch{ toast('تعذّر حساب المسار'); return false; }
+}
+
+function prep(rt){
+  const c = rt.geometry.coordinates, cum=[0];
+  for(let i=1;i<c.length;i++) cum.push(cum[i-1]+dist(c[i-1],c[i]));
+  rt.cum = cum;
+  let acc=0; rt.steps = rt.legs.flatMap(l=>l.steps).map(s => { const st={...s,start:acc}; acc+=s.distance; return st; });
+}
+
+function drawRoutes(){
+  map.getSource('route').setData(fc([line(S.routes[S.ri].geometry.coordinates)]));
+  map.getSource('alts').setData(fc(S.routes.filter((_,i)=>i!==S.ri).map(r=>line(r.geometry.coordinates))));
+}
+
+function showPlan(){
+  setPanel('plan');
+  const rt = S.routes[S.ri];
+  $('pTime').textContent = fmtTime(rt.duration);
+  $('pDist').textContent = fmtDist(rt.distance);
+  $('pTo').textContent = 'إلى: ' + S.destName;
+  const alts = $('alts'); alts.innerHTML='';
+  if(S.routes.length>1) S.routes.forEach((r,i)=>{
+    const b=document.createElement('button'); b.textContent=`${i===0?'الأسرع':'بديل '+i} · ${fmtTime(r.duration)}`;
+    if(i===S.ri) b.className='on';
+    b.onclick=()=>{S.ri=i; drawRoutes(); showPlan();};
+    alts.append(b);
+  });
+}
+
+/* ===== الملاحة ===== */
+$('bGo').onclick = () => startNav(false);
+$('bSim').onclick = () => startNav(true);
+$('bCancel').onclick = clearAll;
+$('bStop').onclick = () => { stopNav(); clearAll(); };
+
+async function startNav(sim){
+  S.nav = true; S.spoken={}; S.lastStep=-1; S.off=0;
+  const rt = S.routes[S.ri]; S.routes=[rt]; S.ri=0; drawRoutes();
+  setPanel('nav'); $('sForm').classList.add('hide'); $('banner').classList.remove('hide'); $('speed').classList.remove('hide'); $('limit').classList.remove('hide');
+  try{ S.wake = await navigator.wakeLock?.request('screen'); }catch{}
+  say('يلّا نبدأ. ' + instr(rt.steps[0]));
+  if(sim){
+    let d=0; const v=16; // ~58 كم/س
+    S.sim = setInterval(()=>{
+      const r=S.routes[0]; d+=v*.5;
+      if(d>=r.distance){ d=r.distance; }
+      onPos(pointAt(r,d), v);
+    },500);
+  }else{
+    S.watch = navigator.geolocation.watchPosition(p=>onPos([p.coords.longitude,p.coords.latitude], p.coords.speed),
+      ()=>toast('فقدت إشارة GPS'), {enableHighAccuracy:true, maximumAge:1000});
+  }
+}
+
+function stopNav(){
+  S.nav=false; clearInterval(S.sim); S.sim=null;
+  if(S.watch!=null) navigator.geolocation.clearWatch(S.watch); S.watch=null;
+  try{ S.wake?.release(); }catch{} S.wake=null;
+  window.speechSynthesis?.cancel();
+  $('banner').classList.add('hide'); $('sForm').classList.remove('hide'); $('speed').classList.add('hide'); $('limit').classList.add('hide');
+}
+
+function clearAll(){
+  S.routes=[]; S.dest=null; destM.remove();
+  map.getSource('route').setData(fc([])); map.getSource('alts').setData(fc([]));
+  setPanel('idle');
+  map.easeTo({pitch:S.is3d?60:0, zoom:15, center:S.me||map.getCenter(), duration:800});
+}
+
+async function onPos(ll, speed){
+  if(!S.nav) return;
+  S.me = ll;
+  const rt = S.routes[0];
+  const {d:offD, along, seg} = project(rt, ll);
+  const c = rt.geometry.coordinates;
+  const heading = bearing(c[seg], c[Math.min(seg+1,c.length-1)]);
+  car.setLngLat(ll).setRotation(heading).addTo(map);
+  const kmh = Math.round(Math.max(0,(speed||0))*3.6);
+  $('spd').textContent = kmh;
+  const ms = rt.legs.length===1 ? rt.legs[0].annotation?.maxspeed?.[seg] : null;
+  let lim = ms && ms.speed ? (ms.unit==='mph'? Math.round(ms.speed*1.609) : ms.speed) : null;
+  if(!lim) lim = nearSpeed(ll);
+  $('lim').textContent = lim || '–';
+  const over = lim && kmh > lim + 5;
+  $('speed').classList.toggle('over', !!over);
+  if(over && Date.now() - (S.warnT||0) > 30000){ S.warnT = Date.now(); say('انتبه، السرعة المسموحة ' + lim); }
+
+  map.easeTo({center:ll, bearing:heading, pitch:S.is3d?65:0, zoom:S.is3d?17.5:16.5, duration:900,
+    padding:{top:innerHeight*.45,bottom:40,left:0,right:0}});
+
+  // خروج عن المسار → إعادة حساب
+  if(offD>60){ if(++S.off>=3 && !S.rerouting){ S.rerouting=true; say('جاري إعادة حساب المسار');
+      const ok = await getRoute(ll,false); S.rerouting=false; S.off=0; if(ok){ S.routes=[S.routes[0]]; S.ri=0; drawRoutes(); S.lastStep=-1; S.spoken={}; } }
+    return; }
+  S.off=0;
+
+  const remain = rt.distance - along;
+  if(remain < 30){ $('bArrow').textContent='⚑'; $('bDist').textContent='وصلت'; $('bText').textContent=S.destName; stopNav(); say('وصلت إلى وجهتك'); setTimeout(clearAll,4000); return; }
+
+  // الخطوة القادمة
+  let k = rt.steps.findIndex(s => s.start > along + 8);
+  if(k<0) k = rt.steps.length-1;
+  const st = rt.steps[k], toTurn = Math.max(0, st.start - along);
+  $('bArrow').textContent = arrow(st); $('bDist').textContent = fmtDist(toTurn); $('bText').textContent = instr(st);
+  const nx = rt.steps[k+1];
+  if(nx && nx.maneuver.type!=='arrive' && nx.start - st.start < 250){ $('bNext').classList.remove('hide'); $('bNext').textContent='ثم '+arrow(nx)+' '+instr(nx); }
+  else $('bNext').classList.add('hide');
+
+  // التنبيه الصوتي
+  const key = t => k+'-'+t;
+  if(toTurn<700 && toTurn>350 && !S.spoken[key(1)]){ S.spoken[key(1)]=1; say('بعد '+fmtDist(toTurn,true)+'، '+instr(st)); }
+  if(toTurn<=120 && !S.spoken[key(2)]){ S.spoken[key(2)]=1; say(instr(st)); }
+
+  const secs = rt.duration*(remain/rt.distance);
+  $('nEta').textContent = 'الوصول ' + new Date(Date.now()+secs*1000).toLocaleTimeString('ar-KW',{hour:'numeric',minute:'2-digit'});
+  $('nRem').textContent = fmtTime(secs)+' · '+fmtDist(remain);
+}
+
+/* ===== التعليمات بالعربي ===== */
+const MOD = {left:'انعطف يساراً', right:'انعطف يميناً', 'slight left':'خذ يسار خفيف', 'slight right':'خذ يمين خفيف',
+  'sharp left':'انعطف يساراً بحدّة', 'sharp right':'انعطف يميناً بحدّة', straight:'استمر للأمام', uturn:'ارجع يوتيرن'};
+const ORD = ['','الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن'];
+function instr(s){
+  const m=s.maneuver, mod=m.modifier||'straight', road=s.name?(' إلى '+s.name):'';
+  switch(m.type){
+    case 'depart': return 'انطلق'+(s.name?' على '+s.name:'');
+    case 'arrive': return 'وصلت إلى وجهتك';
+    case 'roundabout': case 'rotary': return 'في الدوّار خذ المخرج '+(ORD[m.exit]||m.exit||'')+road;
+    case 'exit roundabout': case 'exit rotary': return 'اطلع من الدوّار'+road;
+    case 'merge': return 'اندمج '+(mod.includes('left')?'يساراً':'يميناً')+road;
+    case 'on ramp': return 'خذ المدخل '+(mod.includes('left')?'يسار':'يمين')+road;
+    case 'off ramp': return 'خذ المخرج '+(mod.includes('left')?'يسار':'يمين')+road;
+    case 'fork': return 'عند التفرّع الزم '+(mod.includes('left')?'اليسار':'اليمين')+road;
+    case 'end of road': return (MOD[mod]||'انعطف')+' في نهاية الطريق'+road;
+    case 'continue': case 'new name': return (mod==='straight'?'استمر للأمام':MOD[mod])+(s.name?' على '+s.name:'');
+    default: return (MOD[mod]||'استمر')+road;
+  }
+}
+function arrow(s){
+  const t=s.maneuver.type, m=s.maneuver.modifier||'straight';
+  if(t==='arrive') return '⚑';
+  if(t==='roundabout'||t==='rotary') return '⟲';
+  return {left:'←',right:'→','slight left':'↖','slight right':'↗','sharp left':'↙','sharp right':'↘',uturn:'↶',straight:'↑'}[m]||'↑';
+}
+
+/* ===== الصوت ===== */
+function say(t){
+  if(!S.voice || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t); u.lang='ar-SA'; u.rate=1;
+  const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('ar')); if(v) u.voice=v;
+  speechSynthesis.speak(u);
+}
+
+/* ===== الأزرار الجانبية ===== */
+$('b3d').onclick = () => { S.is3d=!S.is3d; $('b3d').classList.toggle('on',S.is3d); $('b3d').textContent=S.is3d?'3D':'2D';
+  map.setTerrain(S.is3d?{source:'dem',exaggeration:1.3}:null);
+  map.getStyle().layers.filter(l=>l.type==='fill-extrusion').forEach(l=>map.setLayoutProperty(l.id,'visibility',S.is3d?'visible':'none'));
+  map.easeTo({pitch:S.is3d?60:0,duration:700}); };
+$('bSat').onclick = () => { S.sat=!S.sat; $('bSat').classList.toggle('on',S.sat); map.setLayoutProperty('sat','visibility',S.sat?'visible':'none'); };
+$('bLoc').onclick = () => locate(true);
+$('bSpd').onclick = () => { S.spd=!S.spd; $('bSpd').classList.toggle('on',S.spd);
+  ['spd-line','spd-sign'].forEach(id=>map.setLayoutProperty(id,'visibility',S.spd?'visible':'none')); if(S.spd) loadSpeeds(); };
+$('bVoice').onclick = () => { S.voice=!S.voice; $('bVoice').classList.toggle('on',S.voice); $('bVoice').textContent=S.voice?'🔊':'🔇'; if(!S.voice) window.speechSynthesis?.cancel(); };
+
+/* ===== أدوات ===== */
+function setPanel(p){ ['idle','plan','nav'].forEach(x=>$(x).classList.toggle('hide',x!==p)); }
+let tt; function toast(t){ const e=$('toast'); e.textContent=t; e.classList.remove('hide'); clearTimeout(tt); tt=setTimeout(()=>e.classList.add('hide'),3000); }
+function fmtDist(m,spoken){ if(m>=1000) return (m/1000).toFixed(m<10000?1:0)+(spoken?' كيلو':' كم'); return (Math.round(m/10)*10)+(spoken?' متر':' م'); }
+function fmtTime(s){ const m=Math.round(s/60); return m<60? m+' د' : Math.floor(m/60)+' س '+(m%60)+' د'; }
+const R=6371000, rad=x=>x*Math.PI/180;
+function dist(a,b){ const dLa=rad(b[1]-a[1]), dLo=rad(b[0]-a[0]); const h=Math.sin(dLa/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function bearing(a,b){ const y=Math.sin(rad(b[0]-a[0]))*Math.cos(rad(b[1])), x=Math.cos(rad(a[1]))*Math.sin(rad(b[1]))-Math.sin(rad(a[1]))*Math.cos(rad(b[1]))*Math.cos(rad(b[0]-a[0])); return (Math.atan2(y,x)*180/Math.PI+360)%360; }
+function project(rt,p){
+  const c=rt.geometry.coordinates, k=Math.cos(rad(p[1]))*111320, K=111320;
+  let best={d:Infinity,along:0,seg:0};
+  for(let i=0;i<c.length-1;i++){
+    const ax=(c[i][0]-p[0])*k, ay=(c[i][1]-p[1])*K, bx=(c[i+1][0]-p[0])*k, by=(c[i+1][1]-p[1])*K;
+    const dx=bx-ax, dy=by-ay, L=dx*dx+dy*dy; let t=L?-(ax*dx+ay*dy)/L:0; t=Math.max(0,Math.min(1,t));
+    const x=ax+t*dx, y=ay+t*dy, d=Math.hypot(x,y);
+    if(d<best.d) best={d, along:rt.cum[i]+t*(rt.cum[i+1]-rt.cum[i]), seg:i};
+  }
+  return best;
+}
+function pointAt(rt,d){
+  const c=rt.geometry.coordinates, cum=rt.cum; let i=1; while(i<c.length-1 && cum[i]<d) i++;
+  const t=(d-cum[i-1])/((cum[i]-cum[i-1])||1);
+  return [c[i-1][0]+(c[i][0]-c[i-1][0])*t, c[i-1][1]+(c[i][1]-c[i-1][1])*t];
+}
+window.speechSynthesis?.getVoices();
+}
+</script>
+</body>
+</html>
