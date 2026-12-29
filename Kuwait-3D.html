@@ -443,7 +443,7 @@ function clearAll(){
 
 async function onPos(ll, speed){
   if(!S.nav) return;
-  S.me = ll;
+  S.me = ll; try{ zoneCheck(ll, speed, null); }catch{}
   const rt = S.routes[0];
   const {d:offD, along, seg} = project(rt, ll);
   const c = rt.geometry.coordinates;
@@ -822,7 +822,7 @@ function recStart(old){
 function recFix(p){
   if(!T.rec) return;
   const c=p.coords, ll=[r6(c.longitude), r6(c.latitude)];
-  T.acc=c.accuracy; T.lastFix=Date.now();
+  T.acc=c.accuracy; T.lastFix=Date.now(); zoneCheck([c.longitude,c.latitude], c.speed, c.heading);
   if(!T.fol){ S.me=[c.longitude,c.latitude]; car.setLngLat(S.me).addTo(map);
     const mv = c.speed!=null && c.speed>1 && c.heading!=null && !isNaN(c.heading);
     if(mv) car.setRotation(c.heading);
@@ -915,7 +915,7 @@ function goStart(ll, name){
 }
 function folFix(p){
   const f=T.fol; if(!f) return;
-  const c=p.coords, ll=[c.longitude,c.latitude]; S.me=ll;
+  const c=p.coords, ll=[c.longitude,c.latitude]; S.me=ll; if(!T.rec) zoneCheck(ll, c.speed, c.heading);
   f.moving = (c.speed!=null && c.speed>1.5 && c.heading!=null && !isNaN(c.heading)) ? c.heading : null;
   car.setLngLat(ll).addTo(map); if(f.moving!=null) car.setRotation(f.moving);
   const hd=heading(), spd=c.speed>0.5 ? c.speed : 0;
@@ -1200,14 +1200,14 @@ function commonsThumb(file, px){
   return `https://upload.wikimedia.org/wikipedia/commons/thumb/${h[0]}/${h.slice(0,2)}/${e}/${px}px-${e}${svg?'.png':''}`;
 }
 // نقاط الماركات: لكل مربع من الخريطة (مستوى 12) سؤال ثابت، عشان ينحفظ ويشتغل بدون نت
-const BRQ = b => `[out:json][timeout:25];(nwr["brand:wikidata"]["amenity"~"^(fuel|restaurant|fast_food|cafe|pharmacy)$"](${b});nwr["brand:wikidata"]["shop"~"^(supermarket|convenience)$"](${b}););out center tags;`;
+const BRQ = b => `[out:json][timeout:25];(nwr["brand:wikidata"]["amenity"~"^(fuel|restaurant|fast_food|cafe|pharmacy)$"](${b});nwr["brand:wikidata"]["shop"~"^(supermarket|convenience)$"](${b});node["highway"="speed_camera"](${b});node["enforcement"="maxspeed"](${b}););out center tags;`;
 function brTileURL(x,y){ const z=12, n=2**z, lon=v=>(v/n*360-180).toFixed(5),
   lat=v=>(Math.atan(Math.sinh(Math.PI*(1-2*v/n)))*180/Math.PI).toFixed(5);
   return 'https://overpass-api.de/api/interpreter?data='+encodeURIComponent(BRQ(`${lat(y+1)},${lon(x)},${lat(y)},${lon(x+1)}`)); }
 function brTilesFor(boxes){ const s=new Set(); boxes.forEach(b=>boxTiles(s,b,12)); return [...s].map(k=>{ const [,x,y]=k.split('/').map(Number); return brTileURL(x,y); }); }
 function brClass(t){ return t.amenity==='fuel'?'fuel': t.amenity==='fast_food'?'fast_food': t.amenity==='restaurant'?'restaurant': t.amenity==='cafe'?'cafe': t.amenity==='pharmacy'?'pharmacy':'grocery'; }
 async function brLoad(){
-  if(!POI.on || map.getZoom()<13 || BR.busy) return;
+  if(map.getZoom()<12 || BR.busy) return;
   const b=map.getBounds(), urls=brTilesFor([[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()]]).filter(u=>!BR.loaded.has(u)).slice(0,6);
   if(!urls.length) return; BR.busy=true;
   for(const u of urls){
@@ -1217,11 +1217,13 @@ async function brLoad(){
       if(!r) continue;
       const j=await r.json(); BR.loaded.add(u);
       for(const e of j.elements||[]){ const t=e.tags||{}, wd=String(t['brand:wikidata']||'').split(';')[0].trim();
-        const lon=e.lon ?? e.center?.lon, lat=e.lat ?? e.center?.lat; if(!/^Q\d+$/.test(wd) || !isFinite(lon)) continue;
+        const lon=e.lon ?? e.center?.lon, lat=e.lat ?? e.center?.lat; if(!isFinite(lon)) continue;
+        if(t.highway==='speed_camera' || t.enforcement==='maxspeed'){ Z.cams.set(e.type+e.id,{type:'Feature',properties:{sp:parseInt(t.maxspeed)||0},geometry:{type:'Point',coordinates:[lon,lat]}}); continue; }
+        if(!/^Q\d+$/.test(wd)) continue;
         BR.feats.set(e.type+e.id, {type:'Feature',properties:{wd, class:brClass(t), name:t['name:ar']||t.name||t.brand||'', brand:t.brand||''},geometry:{type:'Point',coordinates:[lon,lat]}}); }
     }catch{}
   }
-  BR.busy=false; map.getSource('brands')?.setData(fc([...BR.feats.values()]));
+  BR.busy=false; map.getSource('brands')?.setData(fc([...BR.feats.values()])); map.getSource('cams')?.setData(fc([...Z.cams.values()]));
 }
 // شعار الماركة من ويكيداتا (خاصية الشعار P154)، وينحفظ اسم الملف بالجهاز
 async function brLogos(ids){
@@ -1263,6 +1265,68 @@ map.on('load', () => {
   map.on('click','brands', e => { const f=e.features && e.features[0]; if(f) poiPopup(f); });
   map.on('moveend', () => { clearTimeout(BR.tm); BR.tm=setTimeout(brLoad, 800); });
 });
+
+/* ================================================================
+   المحميات والمناطق العسكرية: حدود حمرا، وتنبيه إذا قربت منها أو دخلتها.
+   كاميرات السرعة: أيقونة، وتنبيه بالصوت قبلها.
+   البيانات من OpenStreetMap: المحميات من قطع الخريطة نفسها،
+   والكاميرات تنحفظ مع بيانات الماركات لكل منطقة، فتشتغل بدون نت.
+   ================================================================ */
+const Z = {inside:new Set(), near:new Set(), camSaid:new Set(), lastCam:{}, t:0, cams:new Map()};
+map.on('load', () => {
+  if(!POI.vec) return; const below=firstSymbol();
+  const prot=['any',['==',['geometry-type'],'Polygon']];
+  map.addLayer({id:'zone-fill',type:'fill',source:POI.vec,'source-layer':'park',filter:prot,paint:{'fill-color':'#e5484d','fill-opacity':.10}}, below);
+  map.addLayer({id:'zone-line',type:'line',source:POI.vec,'source-layer':'park',filter:prot,
+    paint:{'line-color':'#e5484d','line-width':['interpolate',['linear'],['zoom'],8,1.5,14,3.5],'line-dasharray':[2,1.2]}}, below);
+  map.addLayer({id:'mil-fill',type:'fill',source:POI.vec,'source-layer':'landuse',filter:['==',['get','class'],'military'],paint:{'fill-color':'#b3261e','fill-opacity':.12}}, below);
+  map.addLayer({id:'mil-line',type:'line',source:POI.vec,'source-layer':'landuse',filter:['==',['get','class'],'military'],
+    paint:{'line-color':'#b3261e','line-width':['interpolate',['linear'],['zoom'],8,1.5,14,3.5]}}, below);
+  map.addImage('p-cam', poiIcon('📸','#d71920'), {pixelRatio:2});
+  map.addSource('cams',{type:'geojson',data:fc([])});
+  map.addLayer({id:'cams',type:'symbol',source:'cams',minzoom:11,
+    layout:{'icon-image':'p-cam','icon-anchor':'bottom','icon-pitch-alignment':'viewport','icon-rotation-alignment':'viewport',
+      'icon-size':['interpolate',['linear'],['zoom'],11,.5,16,1,19,1.5],'icon-allow-overlap':true}});
+  for(const id of ['zone-fill','mil-fill']) map.on('click', id, e => { const f=e.features && e.features[0]; if(!f) return;
+    toast((id==='mil-fill'?'⛔ منطقة عسكرية':'🛑 محمية')+(f.properties.name?': '+(f.properties['name:ar']||f.properties.name):'')); });
+  map.on('click','cams', e => { const f=e.features && e.features[0]; if(f) toast('📸 كاميرا'+(f.properties.sp?' · السرعة '+f.properties.sp:'')); });
+});
+function zoneName(f){ const p=f.properties||{}; return p['name:ar']||p.name||''; }
+function inRing(p, r){ let c=false; for(let i=0,j=r.length-1;i<r.length;j=i++){ const a=r[i], b=r[j];
+  if(((a[1]>p[1])!==(b[1]>p[1])) && p[0] < (b[0]-a[0])*(p[1]-a[1])/((b[1]-a[1])||1e-12)+a[0]) c=!c; } return c; }
+function edgeDist(p, r){ const k=Math.cos(rad(p[1]))*111320, K=111320; let best=Infinity;
+  for(let i=0;i<r.length-1;i++){ const ax=(r[i][0]-p[0])*k, ay=(r[i][1]-p[1])*K, bx=(r[i+1][0]-p[0])*k, by=(r[i+1][1]-p[1])*K;
+    const dx=bx-ax, dy=by-ay, L=dx*dx+dy*dy; let t=L?-(ax*dx+ay*dy)/L:0; t=Math.max(0,Math.min(1,t)); best=Math.min(best, Math.hypot(ax+t*dx, ay+t*dy)); }
+  return best; }
+function zoneAt(p){
+  let fs=[]; try{ fs=map.querySourceFeatures(POI.vec,{sourceLayer:'park'}).map(f=>[f,'محمية'])
+    .concat(map.querySourceFeatures(POI.vec,{sourceLayer:'landuse',filter:['==',['get','class'],'military']}).map(f=>[f,'منطقة عسكرية'])); }catch{}
+  const hits=[];
+  for(const [f,kind] of fs){ const g=f.geometry; const polys = g.type==='Polygon' ? [g.coordinates] : g.type==='MultiPolygon' ? g.coordinates : [];
+    for(const poly of polys){ const outer=poly[0]; if(!outer || outer.length<4) continue;
+      const key=kind+'|'+(zoneName(f)||outer[0].join(','));
+      const inside = inRing(p,outer) && !poly.slice(1).some(h=>inRing(p,h));
+      const d = inside ? 0 : edgeDist(p,outer);
+      if(d<400) hits.push({key, kind, name:zoneName(f), inside, d}); } }
+  return hits;
+}
+// يتنادى مع كل قراءة GPS (التسجيل، المتابعة، الملاحة)
+function zoneCheck(ll, speed, heading){
+  const now=Date.now(); if(now-Z.t<3000) return; Z.t=now;
+  if(POI.vec){ const hits=zoneAt(ll), seen=new Set();
+    for(const h of hits){ seen.add(h.key); const label = h.name ? (h.name.includes(h.kind.split(' ')[0]) ? h.name : h.kind+' '+h.name) : h.kind;
+      if(h.inside && !Z.inside.has(h.key)){ Z.inside.add(h.key); toast('⛔ انت داخل '+label); say('انتبه، انت داخل '+label); }
+      else if(!h.inside && h.d<300 && !Z.near.has(h.key) && !Z.inside.has(h.key)){ Z.near.add(h.key); toast('⚠️ قربت من '+label+' ('+fmtDist(h.d)+')'); say('انتبه، قربت من '+label); } }
+    for(const k of [...Z.inside, ...Z.near]) if(!seen.has(k)){ Z.inside.delete(k); Z.near.delete(k); }
+  }
+  // الكاميرات: تنبيه مرة وحدة لكل كاميرا إذا هي قدامك بحدود 500 م
+  for(const [id,f] of Z.cams){ const c=f.geometry.coordinates, d=dist(ll,c);
+    if(d>700){ Z.camSaid.delete(id); delete Z.lastCam[id]; continue; }
+    const prev=Z.lastCam[id]; Z.lastCam[id]=d;
+    const ahead = heading==null || isNaN(heading) ? true : Math.abs(((bearing(ll,c)-heading)%360+540)%360-180) < 60;
+    if(d<500 && prev!=null && d<prev && ahead && !Z.camSaid.has(id)){ Z.camSaid.add(id);
+      const sp=f.properties.sp; toast('📸 كاميرا بعد '+fmtDist(d)+(sp?' · السرعة '+sp:'')); say('كاميرا بعد '+fmtDist(d,true)+(sp?'، السرعة '+sp:'')); } }
+}
 
 /* ================================================================
    التضاريس: المدينة (الشوارع والبيوت) مسطّحة دايماً، والبر بس يطلع بطلعاته ونزلاته.
