@@ -615,6 +615,11 @@ function fc(features){ return {type:'FeatureCollection',features}; }
 const line = c => ({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}});
 
 /* ===== علامة السيارة والوجهة ===== */
+const D={on:false, n:0, hold:0, prev:null, trail:[], tt:0, st:0};
+const LIN=t=>t;
+const RD={ways:[], box:null, busy:false, t:0, gan:[], nodes:new Map(), ok:false};
+const MPX=[.24,61.45];                                            // بكسل لكل متر عند زوم 14 و22 (عرض الكويت)
+const pxpm=z=>MPX[0]*2**(z-14);
 /* ----- السيارة: صورة مجسمة من 36 زاوية، تمشي بنعومة بين نقاط الـGPS ----- */
 const carEl = document.createElement('div'), carIn = document.createElement('div'); carIn.className='carS'; carEl.append(carIn);
 const carM = new maplibregl.Marker({element:carEl, rotationAlignment:'viewport', pitchAlignment:'viewport'});
@@ -2246,8 +2251,6 @@ setInterval(miniTick,300);
 { const l=document.createElement('label'), b=document.createElement('button'); b.textContent='⛶'; b.classList.toggle('on',M.on); b.onclick=()=>{ M.on=!M.on; b.classList.toggle('on',M.on); try{ localStorage.setItem('kmap-auto',M.on?'1':'0'); }catch{} }; l.append(b,'إخفاء تلقائي'); $('uCells').append(l); }
 
 /* ----- كأنك بالسيارة: الخريطة تمشي معاك، ووراك خطك، وقدامك الشارع والعلامات ----- */
-const D={on:false, n:0, hold:0, prev:null, trail:[], tt:0, st:0};
-const LIN=t=>t;
 map.on('load',()=>{ map.addSource('trail',{type:'geojson',lineMetrics:true,data:fc([])}); const lay={'line-cap':'round','line-join':'round'}, b=map.getLayer('trk-case')?'trk-case':undefined;
   map.addLayer({id:'trail-glow',type:'line',source:'trail',layout:lay,paint:{'line-width':18,'line-blur':14,'line-gradient':['interpolate',['linear'],['line-progress'],0,'rgba(255,140,0,0)',1,'rgba(255,150,20,.75)']}},b);
   map.addLayer({id:'trail',type:'line',source:'trail',layout:lay,paint:{'line-width':5,'line-gradient':['interpolate',['linear'],['line-progress'],0,'rgba(255,176,0,0)',.35,'rgba(255,176,0,.8)',1,'#ffe7a8']}},b); });
@@ -2292,10 +2295,7 @@ setInterval(streetTick,500);
    شاشة القيادة: الشارع بحاراته، والحاجز، واللوحات، والكاميرا ورا السيارة.
    كل شي من بيانات OpenStreetMap: اللي مو مسجل فيها ما يطلع، وما نخترع لوحات.
    ===================================================================== */
-const RD={ways:[], box:null, busy:false, t:0, gan:[], nodes:new Map(), ok:false};
-const MPX=[.24,61.45];                                            // بكسل لكل متر عند زوم 14 و22 (عرض الكويت)
 const mpx=e=>['interpolate',['exponential',2],['zoom'],14,['*',e,MPX[0]],22,['*',e,MPX[1]]];
-const pxpm=z=>MPX[0]*2**(z-14);
 const isBig=c=>/^(motorway|trunk|primary)/.test(c);
 function driveZoom(){ const k=UI.kmh||0; return 20-Math.min(1,Math.max(0,(k-30)/90))*.7; }
 const driving=()=>D.on||D.demo||S.nav;
