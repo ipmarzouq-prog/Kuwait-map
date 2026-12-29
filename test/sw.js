@@ -1,0 +1,64 @@
+/* خريطة الكويت 3D: يخلي الخريطة تشتغل بدون نت
+   - الصفحة نفسها: من النت أول، وإذا ما فيه نت من المحفوظ
+   - قطع الخريطة والصور: من المحفوظ أول، وإذا مو موجودة من النت وتنحفظ
+   - صور Esri: من النت بس (شروطهم ما تسمح نخزنها) */
+const SHELL='kmap-test-shell-v1', TILES='kmap-tiles', OFF='kmap-offline';
+const SHELL_URLS=['./Kuwait-3D.html','./manifest.webmanifest','./icon-180.png',
+  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js','https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'];
+const tileKey=u=>u.replace(/^(https:\/\/tiles\.openfreemap\.org\/planet\/)[^/]+\/(\d+\/\d+\/\d+\.pbf)/,'$1_/$2');
+
+self.addEventListener('install',e=>{
+  e.waitUntil(caches.open(SHELL).then(c=>Promise.all(SHELL_URLS.map(u=>c.add(u).catch(()=>{})))));
+  self.skipWaiting();
+});
+self.addEventListener('activate',e=>{
+  e.waitUntil((async()=>{
+    for(const k of await caches.keys()) if(k.startsWith('kmap-shell-') && k!==SHELL) await caches.delete(k);
+    await self.clients.claim();
+  })());
+});
+
+const late=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
+const keep=r=>r && (r.ok || r.type==='opaque');
+
+async function netFirst(req,store,key,ms){
+  try{
+    const r=await late(fetch(req),ms);
+    if(r.ok){ const cp=r.clone(); caches.open(store).then(c=>c.put(key,cp)).catch(()=>{}); }
+    return r;
+  }catch(err){
+    const hit=await caches.match(key,{ignoreSearch:req.mode==='navigate'});
+    if(hit) return hit;
+    if(req.mode==='navigate'){ const p=await caches.match('./Kuwait-3D.html'); if(p) return p; }
+    throw err;
+  }
+}
+let puts=0;
+async function trim(){
+  if(++puts%100) return;
+  const c=await caches.open(TILES), ks=await c.keys();
+  for(let i=0;i<ks.length-6000;i++) await c.delete(ks[i]);
+}
+async function cacheFirst(req,key,store){
+  const hit=await caches.match(key);
+  if(hit) return hit;
+  const r=await fetch(req);
+  if(keep(r)){ const cp=r.clone(); caches.open(store).then(c=>c.put(key,cp)).then(()=>store===TILES&&trim()).catch(()=>{}); }
+  return r;
+}
+
+self.addEventListener('fetch',e=>{
+  const req=e.request; if(req.method!=='GET') return;
+  const u=new URL(req.url);
+  if(u.origin===location.origin){ e.respondWith(netFirst(req,SHELL,req.url,5000)); return; }
+  if(req.cache==='no-store') return;                     // تحميل يدوي من الصفحة، الصفحة تحفظه بنفسها
+  if(u.hostname==='server.arcgisonline.com') return;     // Esri: من النت بس
+  if(u.hostname==='unpkg.com' || u.hostname==='fonts.googleapis.com' || u.hostname==='fonts.gstatic.com'){
+    e.respondWith(cacheFirst(req,req.url,SHELL)); return; }
+  const map = u.hostname==='tiles.openfreemap.org' || u.hostname==='tiles.maps.eox.at'
+    || (u.hostname==='s3.amazonaws.com' && u.pathname.startsWith('/elevation-tiles-prod/'));
+  if(!map) return;                                       // البحث والمسارات والسرعات: من النت بس
+  const key=tileKey(req.url);
+  const tile=/\.(pbf|png|jpe?g|webp|json)$/.test(u.pathname) && !u.pathname.startsWith('/styles/');
+  e.respondWith(tile ? cacheFirst(req,key,TILES) : netFirst(req,SHELL,key,5000));
+});
