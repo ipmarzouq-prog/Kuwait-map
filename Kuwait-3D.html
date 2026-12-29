@@ -70,6 +70,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--red);margin-inline-end:8px;animation:pulse 1s infinite}
 .mk{background:#ff8a00;color:#111;font-weight:700;font-size:13px;padding:3px 8px;border-radius:10px;border:2px solid #fff;white-space:nowrap;box-shadow:0 2px 8px #0008}
 .small{font-size:13px}
+#oStats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+#oStats div{background:#26333f;border-radius:10px;padding:8px 10px}
+#oStats b{display:block;font-size:17px}
+#oMarks{margin-top:8px;max-height:30vh;overflow-y:auto}
+#oMarks .tItem{padding:8px 4px}
 #oProf,#fProf{width:100%;height:84px;display:block;margin-top:10px;background:#0f1720;border-radius:10px}
 #mKinds{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 #mKinds button{background:#26333f;border-radius:12px;padding:8px 12px;font-size:15px}
@@ -165,7 +170,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <!-- درب واحد -->
   <div id="one" class="hide">
     <div class="row"><div style="flex:1"><div class="big" id="oName"></div><div class="mute" id="oInfo"></div></div><button class="btn" id="oBack" style="flex:none;padding:0 18px">→</button></div>
+    <div id="oStats"></div>
     <canvas id="oProf"></canvas><div class="mute small" id="oElev"></div>
+    <div id="oMarks"></div>
     <div class="grid2">
       <button class="btn go" id="oBackTrk">↩︎ ارجعني على الدرب</button>
       <button class="btn go" id="oHome">🧭 رجّعني لأول الدرب</button>
@@ -809,12 +816,43 @@ async function openList(){
     const info=document.createElement('div'); info.style.flex='1';
     const b=document.createElement('b'); b.textContent=(t.live?'⏺ ':'')+t.name;
     const s=document.createElement('small'); s.className='mute';
-    s.textContent=fmtDist(t.dist)+' · '+new Date(t.date).toLocaleDateString('ar-KW',{day:'numeric',month:'short',year:'numeric'})
+    const st=tripStats(t);
+    s.textContent=fmtDist(t.dist)+(st?' · '+fmtTime(st.total):'')+' · '+new Date(st?st.start:t.date).toLocaleDateString('ar-KW',{day:'numeric',month:'short',year:'numeric'})
       +(t.marks.length?' · '+t.marks.length+' علامة':'')+(t.live?' · ما خلص تسجيله':'');
     info.append(b,s); const go=document.createElement('span'); go.className='mute'; go.textContent='‹';
     row.append(info,go); row.onclick=()=>openOne(t); box.append(row);
   }
   storeInfo();
+}
+/* ----- سجل الرحلة: الوقت والمدة والسرعة ----- */
+function tripStats(t){
+  const P=t.pts.filter(p=>p[2]>0); if(P.length<2) return null;
+  let move=0, d=0, vmax=0;
+  for(let i=1;i<P.length;i++){ const dt=P[i][2]-P[i-1][2], dd=dist(P[i-1],P[i]); if(dt>0 && dd/dt>0.8 && dt<600) move+=dt; d+=dd; }
+  for(let i=0, j=0, acc=0; i<P.length; i++){            // أعلى سرعة على 10 ثواني على الأقل (عشان قفزات الـ GPS)
+    while(j<P.length-1 && P[j][2]-P[i][2]<10){ acc+=dist(P[j],P[j+1]); j++; }
+    const dt=P[j][2]-P[i][2]; if(dt>=10 && dt<=60) vmax=Math.max(vmax, acc/dt);
+    if(i<j) acc-=dist(P[i],P[i+1]); else acc=0, j=i+1; }
+  return {start:P[0][2]*1000, end:P[P.length-1][2]*1000, total:P[P.length-1][2]-P[0][2], move, avg:move>0?d/move*3.6:0, max:Math.min(vmax*3.6,250)};
+}
+const fmtClock=ms=>new Date(ms).toLocaleTimeString('ar-KW',{hour:'numeric',minute:'2-digit'});
+const fmtDay=ms=>new Date(ms).toLocaleDateString('ar-KW',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+function showStats(t){
+  const box=$('oStats'), st=tripStats(t); box.textContent='';
+  const cell=(k,v)=>{ const d=document.createElement('div'); const s=document.createElement('span'); s.className='mute small'; s.textContent=k; const b=document.createElement('b'); b.textContent=v; d.append(s,b); box.append(d); };
+  if(!st){ cell('التاريخ', fmtDay(t.date)); cell('المسافة', fmtDist(t.dist)); return; }
+  cell('التاريخ', fmtDay(st.start)); cell('من – إلى', fmtClock(st.start)+' – '+fmtClock(st.end));
+  cell('المدة', fmtTime(st.total)+(st.total-st.move>300?' (ماشي '+fmtTime(st.move)+')':'')); cell('المسافة', fmtDist(t.dist));
+  cell('متوسط السرعة', Math.round(st.avg)+' كم/س'); cell('أعلى سرعة', Math.round(st.max)+' كم/س');
+}
+function showMarks(t){
+  const box=$('oMarks'); box.textContent=''; if(!t.marks.length) return;
+  const h=document.createElement('div'); h.className='mute small'; h.textContent='النقاط ('+t.marks.length+')'; box.append(h);
+  t.marks.forEach(m=>{ const r=document.createElement('div'); r.className='tItem';
+    const b=document.createElement('b'); b.style.flex='1'; b.textContent=(KINDS[m.k]?KINDS[m.k][0]+' ':'')+m.n;
+    const go=document.createElement('button'); go.className='btn small'; go.style.cssText='flex:none;padding:0 12px;min-height:36px'; go.textContent='🧭 رجّعني';
+    go.onclick=e=>{ e.stopPropagation(); compassOn(); goStart(m.ll, m.n); };
+    r.onclick=()=>map.flyTo({center:m.ll, zoom:Math.max(map.getZoom(),16)}); r.append(b,go); box.append(r); });
 }
 function campOf(t){ return t.marks.find(m=>m.k==='camp'); }
 function openOne(t){
@@ -823,7 +861,7 @@ function openOne(t){
   $('oInfo').textContent=fmtDist(t.dist)+(t.marks.length?' · '+t.marks.length+' علامة':'')+(t.live?' · ما خلص تسجيله':'');
   $('oResume').classList.toggle('hide',!t.live);
   $('oHome').textContent = campOf(t) ? '🧭 رجّعني للمخيم' : '🧭 رجّعني لأول الدرب';
-  showOneProfile(t);
+  showStats(t); showMarks(t); showOneProfile(t);
 }
 $('oBack').onclick = () => { showTrk(null); T.sel=null; openList(); };
 $('oBackTrk').onclick = () => { compassOn(); folStart(T.sel,true); };
