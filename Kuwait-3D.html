@@ -108,6 +108,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <button id="bVoice" class="on" title="الصوت">🔊</button>
   <button id="bSpd" class="on" title="سرعات الشوارع">km</button>
   <button id="bTrk" title="دروبي بالبر">🏜</button>
+  <button id="bPoi" class="on" title="المحطات والمطاعم بالـ3D">⛽</button>
 </div>
 <div id="net" class="hide">بدون نت</div>
 <div id="prog" class="hide"><div id="pgT" class="small">…</div><div class="bar"><i id="pgB"></i></div><button id="pgX">وقّف</button></div>
@@ -1054,6 +1055,87 @@ addEventListener('online', netUI);
 addEventListener('offline', () => { netUI(); toast('انقطع النت. الخريطة تشتغل من المحفوظ، والـGPS شغال'); });
 netUI();
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ================================================================
+   الأماكن بالـ3D: المحطات والمطاعم والمساجد… أيقونات واقفة تكبر وانت تقرب،
+   والمحطات مجسّم صغير (مظلة وأعمدة ولوحة). البيانات من قطع الخريطة نفسها،
+   فتشتغل بدون نت في المناطق المحمّلة.
+   ================================================================ */
+const POI = {on:true, vec:null, base:[], t:0, tm:null};
+const PCLS = {
+  fuel:['⛽','#e5484d','محطة بانزين'], restaurant:['🍽','#ff8a00','مطعم'], fast_food:['🍔','#ff8a00','وجبات سريعة'],
+  cafe:['☕','#8b5a2b','كافيه'], place_of_worship:['🕌','#14a36b','مسجد'], hospital:['🏥','#2f8cff','مستشفى'],
+  pharmacy:['💊','#2f8cff','صيدلية'], grocery:['🛒','#7b5cff','بقالة / جمعية'], shop:['🛍','#7b5cff','محل']
+};
+function poiIcon(emoji, color){
+  const W=84, H=104, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  g.fillStyle='#0006'; g.beginPath(); g.ellipse(W/2,H-5,14,5,0,0,7); g.fill();               // ظل على الأرض
+  g.fillStyle=color; g.strokeStyle='#fff'; g.lineWidth=5;
+  g.beginPath(); g.arc(W/2,38,33,Math.PI*.8,Math.PI*.2); g.lineTo(W/2,H-8); g.closePath(); g.fill(); g.stroke();  // دبوس واقف
+  g.font='34px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+  g.fillText(emoji, W/2, 40);
+  return g.getImageData(0,0,W,H);
+}
+map.on('load', () => {
+  const st=map.getStyle();
+  POI.vec = Object.entries(st.sources).find(([,s])=>s.type==='vector')?.[0];
+  if(!POI.vec) return;
+  POI.base = st.layers.filter(l=>l['source-layer']==='poi').map(l=>l.id);   // أيقونات الستايل المسطّحة
+  for(const [k,[e,c]] of Object.entries(PCLS)) try{ map.addImage('p-'+k, poiIcon(e,c), {pixelRatio:2}); }catch{}
+  // مجسّمات المحطات
+  map.addSource('fuel3d',{type:'geojson',data:fc([])});
+  map.addLayer({id:'fuel3d',type:'fill-extrusion',source:'fuel3d',minzoom:14,
+    paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':['get','h'],'fill-extrusion-base':['get','b'],'fill-extrusion-opacity':.95}});
+  // الأيقونات الواقفة: تتجه لك دايماً، وتكبر كل ما قربت (منظور الكاميرا + الزوم)
+  const lay = (fuel) => ({'icon-image':['concat','p-',['get','class']],'icon-anchor':'bottom',
+      'icon-pitch-alignment':'viewport','icon-rotation-alignment':'viewport',
+      'icon-size':['interpolate',['exponential',1.6],['zoom'],12,fuel?.5:.4,15,.8,17,1.25,19,1.8],
+      'icon-allow-overlap':fuel,'symbol-z-order':'viewport-y'});
+  map.addLayer({id:'poi3d',type:'symbol',source:POI.vec,'source-layer':'poi',minzoom:15,
+    filter:['in',['get','class'],['literal',Object.keys(PCLS).filter(k=>k!=='fuel')]], layout:lay(false)});
+  map.addLayer({id:'poi3d-fuel',type:'symbol',source:POI.vec,'source-layer':'poi',minzoom:12,
+    filter:['==',['get','class'],'fuel'], layout:lay(true)});
+  POI.base.forEach(id=>{ try{ map.setLayoutProperty(id,'visibility','none'); }catch{} });
+  for(const id of ['poi3d','poi3d-fuel']){ map.on('click',id, e => { const f=e.features && e.features[0]; if(f) poiPopup(f); });
+    map.on('mouseenter',id,()=>map.getCanvas().style.cursor='pointer'); map.on('mouseleave',id,()=>map.getCanvas().style.cursor=''); }
+  map.on('moveend', fuelSoon); map.on('sourcedata', e => { if(e.sourceId===POI.vec && e.isSourceLoaded) fuelSoon(); });
+  fuelSoon();
+});
+function fuelSoon(){ clearTimeout(POI.tm); const w=Math.max(0, 1500-(Date.now()-POI.t)); POI.tm=setTimeout(fuel3d, Math.max(250,w)); }
+// يبني مجسّم صغير لكل محطة: مظلة حمرا على أربع أعمدة، ولوحة عالية
+function box(c, x0, y0, x1, y1){ const k=111320*Math.cos(rad(c[1])), K=111320;
+  const p=(x,y)=>[c[0]+x/k, c[1]+y/K]; return [[p(x0,y0),p(x1,y0),p(x1,y1),p(x0,y1),p(x0,y0)]]; }
+function fuel3d(){
+  POI.t=Date.now(); const src=map.getSource('fuel3d'); if(!src) return;
+  if(!POI.on || map.getZoom()<14){ src.setData(fc([])); return; }
+  let fs=[]; try{ fs=map.querySourceFeatures(POI.vec,{sourceLayer:'poi',filter:['==',['get','class'],'fuel']}); }catch{}
+  const seen=new Set(), out=[]; const F=(g,c,b,h)=>out.push({type:'Feature',properties:{c,b,h},geometry:{type:'Polygon',coordinates:g}});
+  for(const f of fs){
+    if(f.geometry.type!=='Point') continue; const c=f.geometry.coordinates, key=c[0].toFixed(4)+','+c[1].toFixed(4);
+    if(seen.has(key)) continue; seen.add(key); if(seen.size>120) break;
+    F(box(c,-9,-5.5,9,5.5),'#e5484d',5.2,6.2);           // المظلة
+    F(box(c,-9,-5.5,9,5.5),'#ffffff',4.9,5.2);           // شريط أبيض تحت المظلة
+    for(const [x,y] of [[-6,-3],[6,-3],[-6,3],[6,3]]) F(box(c,x-.35,y-.35,x+.35,y+.35),'#c9d1d9',0,4.9);   // الأعمدة
+    for(const x of [-6,6]) F(box(c,x-1.2,-.5,x+1.2,.5),'#3a4652',0,1.6);                                  // المضخات
+    F(box(c,12,-7.25,12.5,-6.75),'#c9d1d9',0,8);         // عمود اللوحة
+    F(box(c,11,-7.4,13.5,-6.6),'#e5484d',8,11);          // اللوحة
+  }
+  src.setData(fc(out));
+}
+function poiPopup(f){
+  popup?.remove(); const p=f.properties||{}, k=PCLS[p.class]?p.class:'shop', ll=f.geometry.coordinates.slice();
+  const box=document.createElement('div'); box.style.cssText='color:#111;font:15px Tajawal,system-ui;text-align:right;min-width:170px';
+  const b=document.createElement('b'); b.textContent=PCLS[k][0]+' '+(p['name:ar']||p.name||PCLS[k][2]); box.append(b);
+  if(S.me){ const s=document.createElement('div'); s.style.color='#555'; s.textContent='يبعد '+fmtDist(dist(S.me,ll)); box.append(s); }
+  const btn=(t,bg,fn)=>{ const x=document.createElement('button'); x.textContent=t; x.style.cssText='display:block;width:100%;margin-top:6px;border-radius:10px;padding:8px;font-weight:700;color:#fff;background:'+bg; x.onclick=()=>{ popup.remove(); fn(); }; box.append(x); };
+  if(!T.fol && !T.rec && !S.nav) btn('🚗 ودّني له','#2f8cff',()=>setDest(ll, b.textContent));
+  btn('🧭 سهم له (بدون نت)','#14a36b',()=>{ compassOn(); goStart(ll, b.textContent); });
+  popup=new maplibregl.Popup({offset:[0,-46],maxWidth:'260px'}).setLngLat(ll).setDOMContent(box).addTo(map);
+}
+$('bPoi').onclick = () => { POI.on=!POI.on; $('bPoi').classList.toggle('on',POI.on);
+  ['poi3d','poi3d-fuel','fuel3d'].forEach(id=>{ try{ map.setLayoutProperty(id,'visibility',POI.on?'visible':'none'); }catch{} });
+  POI.base.forEach(id=>{ try{ map.setLayoutProperty(id,'visibility',POI.on?'none':'visible'); }catch{} });
+  fuel3d(); toast(POI.on?'الأماكن بالـ3D شغالة':'رجعت الأيقونات العادية'); };
 
 window.speechSynthesis?.getVoices();
 }
