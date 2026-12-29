@@ -229,8 +229,7 @@ map.on('load', () => {
   map.addSource('dem',{type:'raster-dem',encoding:'terrarium',tileSize:256,maxzoom:12,
     attribution:'<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank">Terrain Tiles</a>: SRTM data courtesy of the U.S. Geological Survey, GMTED2010, ETOPO1 NOAA',
     tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png']});
-  map.setTerrain({source:'dem',exaggeration:1.3});
-  map.addLayer({id:'hill',type:'hillshade',source:'dem',paint:{'hillshade-exaggeration':.25}}, firstSymbol());
+  map.addLayer({id:'hill',type:'hillshade',source:'dem',layout:{visibility:'none'},paint:{'hillshade-exaggeration':.25}}, firstSymbol());
 
   // صور الأقمار الصناعية (مخفية افتراضياً)
   map.addSource('sat',{type:'raster',tileSize:256,maxzoom:19,attribution:'Esri World Imagery',
@@ -1231,37 +1230,46 @@ map.on('load', () => {
 });
 
 /* ================================================================
-   التضاريس: المدينة (الشوارع والبيوت) مسطّحة، والبر يطلع بطلعاته ونزلاته.
-   الخريطة تشوف اللي بنص الشاشة: إذا مباني أو مناطق سكنية تخليها مسطّحة،
-   وإذا بر تشغّل التضاريس وتكبّرها لأن أرض الكويت مسطّحة.
+   التضاريس: المدينة (الشوارع والبيوت) مسطّحة دايماً، والبر بس يطلع بطلعاته ونزلاته.
+   الأصل مسطّح، وما تشتغل التضاريس إلا إذا تأكدت الخريطة إن اللي حولك بر:
+   ما فيه مباني ولا مناطق سكنية بحدود 1.5 كم من نص الشاشة.
    ================================================================ */
-const TER = {mode:null, tm:null, t:0, ex:2};
-const URBAN = ['residential','commercial','industrial','retail','neighbourhood','suburb','quarter'];
-function urbanNow(){
-  const st=map.getStyle(), have=id=>!!map.getLayer(id);
-  const bl=st.layers.filter(l=>l['source-layer']==='building' && have(l.id)).map(l=>l.id);
-  const ll=st.layers.filter(l=>l['source-layer']==='landuse' && have(l.id)).map(l=>l.id);
-  const c=map.project(map.getCenter()), r=170, box=[[c.x-r,c.y-r],[c.x+r,c.y+r]];
-  let b=0, lu=0;
-  try{ if(bl.length) b=map.queryRenderedFeatures(box,{layers:bl}).length; }catch{}
-  try{ if(ll.length) lu=map.queryRenderedFeatures(box,{layers:ll}).filter(f=>URBAN.includes(f.properties && f.properties.class)).length; }catch{}
-  return {b, lu};
+const TER = {mode:'flat', tm:null, t:0, ex:2};
+const URBAN = ['residential','commercial','industrial','retail','neighbourhood','suburb','quarter','military','railway','garages'];
+function nearCount(feats, c, R, max){
+  const k=Math.cos(rad(c.lat))*111320, K=111320; let n=0;
+  for(const f of feats){ let g=f.geometry, p=null;
+    if(g.type==='Point') p=g.coordinates; else if(g.type==='Polygon') p=g.coordinates[0][0]; else if(g.type==='MultiPolygon') p=g.coordinates[0][0][0];
+    if(!p) continue; if(Math.hypot((p[0]-c.lng)*k,(p[1]-c.lat)*K)<R && ++n>=max) break; }
+  return n;
 }
-function applyTerrain(force){
-  TER.t=Date.now();
-  let want='flat';
-  if(S.is3d && map.getZoom()>=11){
-    const {b,lu}=urbanNow();
-    const city = TER.mode==='desert' ? (b>30 || lu>0) : (b>8 || lu>0);   // فرق بسيط عشان ما يتقلب كل شوي
-    want = city ? 'flat' : 'desert';
-  }
-  if(want===TER.mode && !force) return;
-  TER.mode=want;
-  try{ map.setTerrain(want==='desert' ? {source:'dem', exaggeration:TER.ex} : null); }catch{}
-  try{ map.setLayoutProperty('hill','visibility', want==='desert' ? 'visible' : 'none'); }catch{}
+function inUrban(feats, c, pad){
+  const k=Math.cos(rad(c.lat))*111320, dx=pad/k, dy=pad/111320;
+  for(const f of feats){ if(!URBAN.includes(f.properties && f.properties.class)) continue;
+    const g=f.geometry, rings = g.type==='Polygon' ? [g.coordinates[0]] : g.type==='MultiPolygon' ? g.coordinates.map(p=>p[0]) : [];
+    for(const r of rings){ let x0=180,y0=90,x1=-180,y1=-90; for(const p of r){ if(p[0]<x0)x0=p[0]; if(p[0]>x1)x1=p[0]; if(p[1]<y0)y0=p[1]; if(p[1]>y1)y1=p[1]; }
+      if(c.lng>x0-dx && c.lng<x1+dx && c.lat>y0-dy && c.lat<y1+dy) return true; } }
+  return false;
 }
-function terrainSoon(){ clearTimeout(TER.tm); TER.tm=setTimeout(applyTerrain, Math.max(300, 1500-(Date.now()-TER.t))); }
-map.on('load', () => { applyTerrain(true); map.once('idle', () => applyTerrain(true)); map.on('moveend', terrainSoon); });
+function wantTerrain(){
+  if(!S.is3d || map.getZoom()<13 || !POI.vec) return 'flat';
+  try{ if(!map.isSourceLoaded(POI.vec)) return TER.mode; }catch{ return TER.mode; }
+  const c=map.getCenter(); let bld=[], lu=[];
+  try{ bld=map.querySourceFeatures(POI.vec,{sourceLayer:'building'}); }catch{}
+  try{ lu=map.querySourceFeatures(POI.vec,{sourceLayer:'landuse'}); }catch{}
+  if(inUrban(lu, c, 400)) return 'flat';
+  const n=nearCount(bld, c, 1500, 10);
+  if(TER.mode==='desert') return n>=8 ? 'flat' : 'desert';   // فرق بسيط عشان ما يتقلب كل شوي
+  return n<=2 ? 'desert' : 'flat';
+}
+function setTer(m){
+  TER.mode=m;
+  try{ map.setTerrain(m==='desert' ? {source:'dem', exaggeration:TER.ex} : null); }catch{}
+  try{ map.setLayoutProperty('hill','visibility', m==='desert' ? 'visible' : 'none'); }catch{}
+}
+function applyTerrain(force){ TER.t=Date.now(); const m=wantTerrain(); if(m!==TER.mode || force) setTer(m); }
+function terrainSoon(){ clearTimeout(TER.tm); TER.tm=setTimeout(applyTerrain, Math.max(400, 2500-(Date.now()-TER.t))); }
+map.on('load', () => { setTer('flat'); map.on('idle', terrainSoon); map.on('moveend', terrainSoon); });
 $('b3d').onclick = () => { S.is3d=!S.is3d; $('b3d').classList.toggle('on',S.is3d); $('b3d').textContent=S.is3d?'3D':'2D';
   map.getStyle().layers.filter(l=>l.type==='fill-extrusion').forEach(l=>map.setLayoutProperty(l.id,'visibility',S.is3d?'visible':'none'));
   applyTerrain(true); map.easeTo({pitch:S.is3d?60:0,duration:700}); };
