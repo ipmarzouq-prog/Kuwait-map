@@ -2212,7 +2212,8 @@ map.on('load',uiSpeed); addEventListener('resize',uiFit);
 { let u='cab'; try{ u=localStorage.getItem('kmap-ui')||u; }catch{} uiSet(u); }
 setInterval(uiTick,300);
 
-/* ==============================================================   مساعد البر
+/* =====================================================================
+   مساعد البر
    ===================================================================== */
 const pref=(k,d)=>{ try{ const v=localStorage.getItem('kmap-'+k); return v==null?d:v==='1'; }catch{ return d; } };
 const H={sun:pref('sun',true), tyre:pref('tyre',true), said:'', t:0, n:0, mode:null, w:null};
@@ -2273,7 +2274,6 @@ function tyreFix(ll, speed, acc){
 
 [['sun','🌅','ارجع قبل المغرب'],['tyre','🛞','تذكير التواير']].forEach(([k,i,t])=>{ const l=document.createElement('label'), b=document.createElement('button'); b.textContent=i; b.classList.toggle('on',H[k]);
   b.onclick=()=>{ H[k]=!H[k]; b.classList.toggle('on',H[k]); try{ localStorage.setItem('kmap-'+k,H[k]?'1':'0'); }catch{} sunTick(); }; l.append(b,t); $('uCells').append(l); });
-=======
 /* ----- الخريطة الصافية: الأزرار تختفي بعد كم ثانية وترجع بلمسة ----- */
 const M={t:Date.now(), on:true, wait:6000, panel:'', near:600};
 try{ M.on=localStorage.getItem('kmap-auto')!=='0'; }catch{}
