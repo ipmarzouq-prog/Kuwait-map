@@ -80,6 +80,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #prog{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 76px);z-index:8;background:var(--card);border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px #0008;display:flex;align-items:center;gap:10px}
 #prog .bar{flex:1;height:8px;background:#26333f;border-radius:6px;overflow:hidden}
 #prog i{display:block;height:100%;width:0;background:var(--green)}
+#gCode{font-size:36px;letter-spacing:6px;font-weight:800;text-align:center;direction:ltr;margin:2px 0 4px}
+#gIn{flex:1;background:#26333f;border:0;border-radius:12px;color:var(--ink);font:inherit;font-size:22px;padding:10px 12px;direction:ltr;text-align:center;letter-spacing:3px}
+#gTalk{width:100%;min-height:76px;font-size:20px;margin-top:10px;background:#1f7a4d;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#gTalk.talking{background:var(--red)}
+.gm{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid #ffffff12}
+.gm i{width:16px;height:16px;border-radius:50%;border:2px solid #fff;flex:none}
+.gm b{flex:1}
+#bGrp.live{background:var(--green)}
 #prog button{background:#26333f;border-radius:10px;padding:6px 12px;font-size:14px}
 </style>
 </head>
@@ -110,6 +118,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <button id="bSpd" class="on" title="سرعات الشوارع">km</button>
   <button id="bTrk" title="دروبي بالبر">🏜</button>
   <button id="bPoi" class="on" title="المحطات والمطاعم بالـ3D">⛽</button>
+  <button id="bGrp" title="قناة القروب">📻</button>
 </div>
 <div id="net" class="hide">بدون نت</div>
 <div id="prog" class="hide"><div id="pgT" class="small">…</div><div class="bar"><i id="pgB"></i></div><button id="pgX">وقّف</button></div>
@@ -200,6 +209,25 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   </div>
 
   <!-- درب وصلك -->
+  <!-- قناة القروب -->
+  <div id="grp" class="hide">
+    <div class="row"><div style="flex:1"><div class="big">📻 قناة القروب</div>
+      <div class="mute small">تحتاج نت، وتشتغل بس والشاشة مفتوحة والخريطة قدامك. المكان والصوت مشفّرين وما ينحفظون.</div></div>
+      <button class="btn" id="gBack" style="flex:none;padding:0 18px">→</button></div>
+    <div id="gOut">
+      <button class="btn go" id="gNew" style="width:100%;margin-top:12px">افتح قناة جديدة</button>
+      <div class="row" style="margin-top:10px"><input id="gIn" inputmode="numeric" maxlength="9" placeholder="رقم القناة"><button class="btn" id="gJoin" style="flex:none;padding:0 20px">ادخل</button></div>
+    </div>
+    <div id="gIn2" class="hide">
+      <div class="mute small" style="margin-top:8px">رقم القناة</div><div id="gCode"></div>
+      <div class="grid2"><button class="btn" id="gShare">أرسل الرقم لربعك</button><button class="btn go" id="gMe">📍 شارك مكاني</button></div>
+      <button class="btn" id="gTalk">🎙 اضغط وخلك ضاغط وتكلم</button>
+      <div id="gList"></div>
+      <div class="mute small" id="gStat" style="margin-top:6px"></div>
+      <button class="btn" id="gLeave" style="width:100%;margin-top:10px;color:#ff8a8d">اطلع من القناة</button>
+    </div>
+  </div>
+
   <div id="got" class="hide">
     <div class="big" id="gName"></div>
     <div class="mute" id="gInfo"></div>
@@ -542,7 +570,7 @@ $('bSpd').onclick = () => { S.spd=!S.spd; $('bSpd').classList.toggle('on',S.spd)
 $('bVoice').onclick = () => { S.voice=!S.voice; $('bVoice').classList.toggle('on',S.voice); $('bVoice').textContent=S.voice?'🔊':'🔇'; if(!S.voice) window.speechSynthesis?.cancel(); };
 
 /* ===== أدوات ===== */
-function setPanel(p){ ['idle','plan','nav','trk','one','rec','fol','got','mk'].forEach(x=>$(x).classList.toggle('hide',x!==p)); }
+function setPanel(p){ ['idle','plan','nav','trk','one','rec','fol','got','mk','grp'].forEach(x=>$(x).classList.toggle('hide',x!==p)); }
 let tt; function toast(t){ const e=$('toast'); e.textContent=t; e.classList.remove('hide'); clearTimeout(tt); tt=setTimeout(()=>e.classList.add('hide'),3000); }
 function fmtDist(m,spoken){ if(m>=1000) return (m/1000).toFixed(m<10000?1:0)+(spoken?' كيلو':' كم'); return (Math.round(m/10)*10)+(spoken?' متر':' م'); }
 function fmtTime(s){ const m=Math.round(s/60); return m<60? m+' د' : Math.floor(m/60)+' س '+(m%60)+' د'; }
@@ -735,7 +763,8 @@ map.on('load', () => {
     paint:{'circle-radius':9,'circle-color':['match',['get','k'],'s','#14a36b','#e5484d'],'circle-stroke-color':'#fff','circle-stroke-width':3}});
   map.addLayer({id:'rec',type:'line',source:'rec',layout:lay,paint:{'line-color':'#e5484d','line-width':5}});
 
-  if(location.hash.length>3){ const t=parseShare(location.hash); history.replaceState(null,'',location.pathname+location.search);
+  if(/^#ch=\d{8}$/.test(location.hash) && GRP_ON){ const c=location.hash.slice(4); history.replaceState(null,'',location.pathname+location.search); grpOpen(c); }
+  else if(location.hash.length>3){ const t=parseShare(location.hash); history.replaceState(null,'',location.pathname+location.search);
     if(t) showGot(t,'وصلك درب · '); else toast('الرابط ما فيه درب'); }
   DB.all().then(a=>{ if(a.some(t=>t.live)) toast('فيه درب ما خلص تسجيله، افتح 🏜 وكمّله'); }).catch(()=>{});
 });
@@ -744,7 +773,7 @@ $('bSat').onclick = () => { S.sat=!S.sat; $('bSat').classList.toggle('on',S.sat)
 
 /* ----- الشاشة تبقى شغالة ----- */
 async function wakeOn(){ try{ if(!T.wake || T.wake.released) T.wake = await navigator.wakeLock?.request('screen'); }catch{} }
-function wakeOff(){ if(T.rec || T.fol) return; try{ T.wake?.release(); }catch{} T.wake=null; }
+function wakeOff(){ if(T.rec || T.fol || (typeof G!=='undefined' && G.on)) return; try{ T.wake?.release(); }catch{} T.wake=null; }
 document.addEventListener('visibilitychange', () => { if(document.visibilityState==='visible' && (T.rec||T.fol)) wakeOn(); });
 
 /* ----- البوصلة (للسهم وانت واقف) ----- */
@@ -993,6 +1022,205 @@ async function shareGpx(t){
   try{ if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:t.name}); return; } }catch(e){ if(e.name==='AbortError') return; }
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.append(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),20000);
+}
+
+/* ================================================================
+   قناة القروب: واحد يفتح قناة وياخذ رقم (8 أرقام) يعطيه ربعه.
+   كل واحد بالقناة له لون، ويشوفون مكان بعض ودربهم، ويتكلمون بضغطة زر مثل الووكي توكي.
+   - كل شي يمر عن طريق سيرفر MQTT عام ومجاني (HiveMQ)، بس مشفّر بمفتاح يطلع من رقم القناة،
+     فالسيرفر ما يقدر يقرا المكان ولا يسمع الصوت. ما ينحفظ شي (بدون retain).
+   - المكان ما ينرسل إلا إذا ضغطت "شارك مكاني". والميكروفون ما يشتغل إلا وانت ضاغط الزر.
+   - صفحة الويب توقف إذا قفلت الشاشة، وتحتاج نت.
+   ================================================================ */
+// القناة مقفلة لين يوافق صاحب الخريطة على السيرفر (ما ينرسل شي قبلها)
+const GRP_ON=false;
+const G_BROKER='wss://broker.hivemq.com:8884/mqtt', G_LIB='https://unpkg.com/mqtt@5.18.1/dist/mqtt.min.js';
+const GCOL=['#e5484d','#3b82f6','#22c55e','#f59e0b','#a855f7','#ec4899','#14b8a6','#f97316','#84cc16','#06b6d4'];
+const G={on:false, code:'', name:'', id:'', col:'', cli:null, key:null, topic:'', mem:new Map(), share:false, watch:null, me:null, trail:[],
+  sentAt:0, sentLL:null, mic:null, rec:null, recT:0, chunks:[], q:[], playing:false, audio:null, tick:null, gen:0};
+const enc=new TextEncoder(), dec=new TextDecoder();
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const fmtCode=c=>c.slice(0,4)+' '+c.slice(4);
+const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
+async function grpKeys(code){
+  const base=await crypto.subtle.importKey('raw', enc.encode('kmap-ch:'+code), 'PBKDF2', false, ['deriveBits','deriveKey']);
+  const kdf=salt=>({name:'PBKDF2', salt:enc.encode(salt), iterations:150000, hash:'SHA-256'});
+  const key=await crypto.subtle.deriveKey(kdf('kmap-ch-key-v1'), base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+  const tb=await crypto.subtle.deriveBits(kdf('kmap-ch-topic-v1'), base, 128);
+  return {key, topic:'kmapch/v1/'+hex(tb)};
+}
+async function gSeal(o){ const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, G.key, enc.encode(JSON.stringify(o))));
+  const out=new Uint8Array(12+ct.length); out.set(iv); out.set(ct,12); return out; }
+async function gOpen(buf){ const u=new Uint8Array(buf); if(u.length<29) return null;
+  try{ return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:u.slice(0,12)}, G.key, u.slice(12)))); }catch{ return null; } }
+async function gSend(o){ if(!G.cli || !G.on) return; o.id=G.id; o.n=G.name; o.c=G.col;
+  try{ G.cli.publish(G.topic, await gSeal(o), {qos:0, retain:false}); }catch{} }
+function gLib(){ if(window.mqtt) return Promise.resolve(window.mqtt);
+  return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=G_LIB; s.onload=()=>window.mqtt?ok(window.mqtt):no(new Error('lib')); s.onerror=()=>no(new Error('lib')); document.head.append(s); }); }
+
+function grpOpen(code){ setPanel('grp'); grpUI(); if(code && !G.on) $('gIn').value=fmtCode(code); }
+$('bGrp').onclick = () => grpOpen();
+if(!GRP_ON) $('bGrp').classList.add('hide');
+$('gBack').onclick = () => setPanel('idle');
+$('gNew').onclick = () => { const a=crypto.getRandomValues(new Uint32Array(2)); const code=String(1+a[0]%9)+String(a[1]%10000000).padStart(7,'0'); grpJoin(code,true); };
+$('gJoin').onclick = () => { const c=$('gIn').value.replace(/\D/g,''); if(c.length!==8) return toast('رقم القناة 8 أرقام'); grpJoin(c,false); };
+$('gIn').addEventListener('keydown', e => { if(e.key==='Enter') $('gJoin').onclick(); });
+
+async function grpJoin(code, isNew){
+  if(!GRP_ON || G.on || G.busy) return;
+  if(!navigator.onLine) return toast('القناة تحتاج نت');
+  if(!crypto.subtle) return toast('هالمتصفح ما يدعم القناة');
+  const nm=(prompt('اسمك يطلع لربعك بالقناة', localStorage.getItem('kmapName')||'')||'').trim().slice(0,20); if(!nm) return;
+  localStorage.setItem('kmapName', nm);
+  gUnlockAudio(); G.busy=true; $('gStat').textContent='أتصل…';
+  try{
+    const [mq, k]=await Promise.all([gLib(), grpKeys(code)]);
+    Object.assign(G,{code, name:nm, id:Math.random().toString(36).slice(2,10), key:k.key, topic:k.topic, mem:new Map(), trail:[], col:'', on:true, gen:G.gen+1});
+    const will=await gSeal({t:'bye', id:G.id});
+    G.cli=mq.connect(G_BROKER,{clientId:'kmap_'+G.id, clean:true, connectTimeout:10000, reconnectPeriod:3000, keepalive:30, timerVariant:'native',
+      will:{topic:G.topic, payload:will, qos:0, retain:false}});
+    G.cli.on('message', (t,buf) => gMsg(buf));
+    G.cli.on('connect', () => { G.cli.subscribe(G.topic,{qos:0}); gSend({t:'hi'}); grpUI(); });
+    G.cli.on('reconnect', () => grpUI()); G.cli.on('offline', () => grpUI()); G.cli.on('close', () => grpUI());
+    await new Promise((ok,no)=>{ const tm=setTimeout(()=>no(new Error('timeout')),15000); G.cli.once('connect',()=>{clearTimeout(tm);ok();}); });
+    await sleepMs(1500);                               // نشوف الألوان اللي مأخوذة
+    const used=new Set([...G.mem.values()].map(m=>m.c)); G.col=GCOL.find(c=>!used.has(c)) || GCOL[Math.floor(Math.random()*GCOL.length)];
+    gSend({t:'hi'}); wakeOn(); clearInterval(G.tick); G.tick=setInterval(gRender, 10000);
+    toast(isNew ? 'فتحت القناة '+fmtCode(code)+'. أرسل الرقم لربعك' : 'دخلت القناة');
+  }catch(e){ grpEnd(); toast('ما قدرت أتصل بالقناة. تأكد من النت وجرب مرة ثانية'); }
+  G.busy=false; grpUI(); gRender();
+}
+function grpEnd(){
+  clearInterval(G.tick); if(G.watch!=null) navigator.geolocation.clearWatch(G.watch); G.watch=null; G.share=false;
+  try{ G.rec && G.rec.state!=='inactive' && G.rec.stop(); }catch{} G.mic?.getTracks().forEach(t=>t.stop()); G.mic=null; G.rec=null;
+  try{ G.cli?.end(true); }catch{} G.cli=null; G.on=false; G.key=null; G.mem=new Map(); G.trail=[]; G.me=null; G.q=[];
+  map.getSource('grp')?.setData(fc([])); wakeOff(); grpUI();
+}
+$('gLeave').onclick = async () => { if(!confirm('تطلع من القناة؟ ربعك ما بيشوفون مكانك بعدها.')) return; await gSend({t:'bye'}); await sleepMs(300); grpEnd(); };
+$('gShare').onclick = async () => {
+  const url=location.origin+location.pathname+'#ch='+G.code, text='ادخل قناتي بخريطة الكويت 3D. رقم القناة: '+fmtCode(G.code);
+  try{ if(navigator.share){ await navigator.share({title:'قناة القروب', text, url}); return; } }catch(e){ if(e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(text+'\n'+url); toast('نسخت الرقم والرابط'); }catch{ prompt('انسخ', text+' '+url); }
+};
+
+/* ----- مكاني ----- */
+$('gMe').onclick = () => {
+  if(!G.on) return;
+  if(G.share){ G.share=false; if(G.watch!=null) navigator.geolocation.clearWatch(G.watch); G.watch=null; gSend({t:'off'}); grpUI(); gRender(); return; }
+  G.share=true; grpUI();
+  G.watch=navigator.geolocation.watchPosition(gFix, e => { if(e.code===1){ G.share=false; grpUI(); toast('لازم تسمح بالموقع للمتصفح من الإعدادات'); } },
+    {enableHighAccuracy:true, maximumAge:2000, timeout:30000});
+};
+function gFix(p){
+  if(!G.on || !G.share) return; const c=p.coords; if(c.accuracy>80) return;
+  const ll=[r6(c.longitude), r6(c.latitude)], now=Date.now(); G.me=ll;
+  const last=G.trail[G.trail.length-1]; if(!last || dist(last,ll)>=12){ G.trail.push(ll); if(G.trail.length>3000) G.trail.splice(0,G.trail.length-3000); }
+  if(now-G.sentAt>=4000 || (G.sentLL && dist(G.sentLL,ll)>=40 && now-G.sentAt>=1500)){
+    G.sentAt=now; G.sentLL=ll; gSend({t:'p', ll, h:isFinite(c.heading)?Math.round(c.heading):null, s:isFinite(c.speed)?Math.round(c.speed*3.6):null}); gRender(); }
+}
+function thin(pts, n){ if(pts.length<=n) return pts; const k=pts.length/n, o=[]; for(let i=0;i<n;i++) o.push(pts[Math.floor(i*k)]); o.push(pts[pts.length-1]); return o; }
+
+/* ----- الرسايل ----- */
+async function gMsg(buf){
+  const m=await gOpen(buf); if(!m || typeof m.id!=='string' || m.id===G.id) return;
+  if(m.t==='bye'){ const x=G.mem.get(m.id); G.mem.delete(m.id); if(x) toast(x.n+' طلع من القناة'); gRender(); return; }
+  let x=G.mem.get(m.id); const fresh=!x;
+  if(!x){ x={n:'', c:'#999', ll:null, trail:[], ts:0}; G.mem.set(m.id,x); }
+  x.n=String(m.n||'؟').slice(0,20); if(/^#[0-9a-f]{6}$/i.test(m.c||'')) x.c=m.c; x.ts=Date.now();
+  const okP=a=>Array.isArray(a) && okLL(a);
+  if(m.t==='hi'){ if(fresh && G.col) toast(x.n+' دخل القناة');
+    if(G.col) gSend(G.share && G.me ? {t:'tr', pts:thin(G.trail,400), ll:G.me} : {t:'here'}); }
+  else if(m.t==='p' && okP(m.ll)){ x.ll=m.ll; const l=x.trail[x.trail.length-1]; if(!l || dist(l,m.ll)>=12){ x.trail.push(m.ll); if(x.trail.length>3000) x.trail.shift(); } x.s=m.s; }
+  else if(m.t==='tr' && Array.isArray(m.pts)){ const pts=m.pts.filter(okP).slice(-1000); if(pts.length>x.trail.length) x.trail=pts; if(okP(m.ll)) x.ll=m.ll; }
+  else if(m.t==='off'){ x.ll=null; }
+  else if(m.t==='v' && typeof m.a==='string' && m.a.length<400000){ gQueue(x, m); }
+  gRender();
+}
+
+/* ----- الرسم ----- */
+map.on('load', () => {
+  map.addSource('grp',{type:'geojson',data:fc([])});
+  const lay={'line-cap':'round','line-join':'round'};
+  map.addLayer({id:'grp-line',type:'line',source:'grp',filter:['==',['geometry-type'],'LineString'],layout:lay,
+    paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],8,2.5,16,6],'line-opacity':.9}});
+  map.addLayer({id:'grp-pt',type:'circle',source:'grp',filter:['==',['geometry-type'],'Point'],
+    paint:{'circle-radius':10,'circle-color':['get','c'],'circle-stroke-color':'#fff','circle-stroke-width':3,'circle-opacity':['case',['get','old'],.45,1],'circle-stroke-opacity':['case',['get','old'],.45,1],'circle-pitch-alignment':'viewport'}});
+  map.addLayer({id:'grp-lbl',type:'symbol',source:'grp',filter:['==',['geometry-type'],'Point'],
+    layout:{'text-field':['get','n'],'text-font':['Noto Sans Bold'],'text-size':14,'text-offset':[0,-1.7],'text-anchor':'bottom','text-allow-overlap':true,'text-pitch-alignment':'viewport'},
+    paint:{'text-color':['get','c'],'text-halo-color':'#fff','text-halo-width':2.2}});
+});
+function gRender(){
+  const f=[], now=Date.now();
+  if(G.on && G.trail.length>1 && G.col) f.push({type:'Feature',properties:{c:G.col},geometry:{type:'LineString',coordinates:G.trail}});
+  for(const x of G.mem.values()){
+    if(x.trail.length>1) f.push({type:'Feature',properties:{c:x.c},geometry:{type:'LineString',coordinates:x.trail}});
+    if(x.ll) f.push({type:'Feature',properties:{c:x.c, n:x.n, old:now-x.ts>120000},geometry:{type:'Point',coordinates:x.ll}}); }
+  map.getSource('grp')?.setData(fc(f)); if(!$('grp').classList.contains('hide')) grpList();
+}
+function grpList(){
+  const box=$('gList'); box.textContent=''; const now=Date.now();
+  const row=(c,n,info)=>{ const r=document.createElement('div'); r.className='gm'; const i=document.createElement('i'); i.style.background=c;
+    const b=document.createElement('b'); b.textContent=n; const s=document.createElement('span'); s.className='mute small'; s.textContent=info; r.append(i,b,s); box.append(r); return r; };
+  if(G.col) row(G.col, G.name+' (انت)', G.share?'تشارك مكانك':'مكانك مخفي');
+  for(const [id,x] of G.mem){ const ago=Math.round((now-x.ts)/60000);
+    const info = x.talk ? '🔊 يتكلم' : !x.ll ? 'مكانه مخفي' : (G.me ? fmtDist(dist(G.me,x.ll))+' عنك' : 'يشارك مكانه')+(ago>=2?' · قبل '+ago+' د':'');
+    const r=row(x.c, x.n, info); if(x.ll){ r.style.cursor='pointer'; r.onclick=()=>map.flyTo({center:x.ll, zoom:Math.max(map.getZoom(),14)}); } }
+  if(!G.mem.size) { const d=document.createElement('div'); d.className='mute small'; d.style.marginTop='8px'; d.textContent='ما فيه أحد غيرك للحين. أرسل الرقم لربعك.'; box.append(d); }
+}
+function grpUI(){
+  $('bGrp').classList.toggle('live', G.on);
+  $('gOut').classList.toggle('hide', G.on); $('gIn2').classList.toggle('hide', !G.on);
+  if(!G.on){ if(!G.busy) $('gStat').textContent=''; return; }
+  $('gCode').textContent=fmtCode(G.code);
+  $('gMe').textContent = G.share ? '⏹ وقّف مشاركة مكاني' : '📍 شارك مكاني'; $('gMe').classList.toggle('go', !G.share);
+  const st = G.cli && G.cli.connected ? 'متصل' : 'أحاول أتصل…'; $('gStat').textContent = st; grpList();
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState==='visible' && G.on && G.col){ try{ if(!G.cli.connected) G.cli.reconnect(); }catch{} gSend({t:'hi'}); } });
+
+/* ----- الصوت: اضغط وتكلم ----- */
+function gUnlockAudio(){ try{ if(!G.audio){ G.audio=new Audio(); G.audio.playsInline=true; }
+  G.audio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; const p=G.audio.play(); p && p.catch(()=>{}); }catch{} }
+function gMime(){ for(const m of ['audio/mp4','audio/webm;codecs=opus','audio/webm']) if(window.MediaRecorder && MediaRecorder.isTypeSupported?.(m)) return m; return ''; }
+async function talkStart(e){
+  e && e.preventDefault(); if(!G.on || !G.col || G.rec) return;
+  if(!window.MediaRecorder) return toast('هالمتصفح ما يدعم تسجيل الصوت');
+  try{ if(!G.mic || !G.mic.active) G.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}}); }
+  catch{ return toast('لازم تسمح بالمايكروفون للمتصفح'); }
+  if(!G.down) return;                                  // شال إصبعه قبل لا يسمح
+  const mime=gMime(); G.chunks=[];
+  try{ G.rec=new MediaRecorder(G.mic, mime?{mimeType:mime, audioBitsPerSecond:32000}:{audioBitsPerSecond:32000}); }catch{ G.rec=new MediaRecorder(G.mic); }
+  G.rec.ondataavailable=ev=>{ if(ev.data && ev.data.size) G.chunks.push(ev.data); };
+  G.rec.onstop=talkSend; G.recT=Date.now(); G.rec.start();
+  $('gTalk').classList.add('talking'); $('gTalk').textContent='🔴 أسجّل… شيل إصبعك عشان ينرسل';
+  clearTimeout(G.cap); G.cap=setTimeout(talkStop, 15000);
+}
+function talkStop(){ clearTimeout(G.cap); $('gTalk').classList.remove('talking'); $('gTalk').textContent='🎙 اضغط وخلك ضاغط وتكلم';
+  try{ if(G.rec && G.rec.state!=='inactive') G.rec.stop(); else G.rec=null; }catch{ G.rec=null; } }
+async function talkSend(){
+  const r=G.rec, d=(Date.now()-G.recT)/1000; G.rec=null; if(!r || d<0.5) return;
+  const blob=new Blob(G.chunks,{type:r.mimeType||'audio/mp4'}); if(!blob.size) return;
+  if(blob.size>250000) return toast('التسجيل طويل وايد');
+  const a=await b64(blob); if(!a) return;
+  await gSend({t:'v', a, m:blob.type, d:Math.round(d*10)/10}); toast('انرسل صوتك ✓');
+}
+const tb=$('gTalk');
+tb.addEventListener('pointerdown', e => { G.down=true; try{ tb.setPointerCapture(e.pointerId); }catch{} talkStart(e); });
+['pointerup','pointercancel','lostpointercapture'].forEach(ev => tb.addEventListener(ev, () => { if(!G.down) return; G.down=false; talkStop(); }));
+tb.addEventListener('contextmenu', e => e.preventDefault());
+function gQueue(x, m){
+  try{ const bin=atob(m.a), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+    G.q.push({x, blob:new Blob([u],{type:String(m.m||'audio/mp4').slice(0,40)})}); }catch{ return; }
+  if(!G.playing) gPlay();
+}
+function gPlay(){
+  const it=G.q.shift(); if(!it){ G.playing=false; return; } G.playing=true;
+  if(!G.audio){ G.audio=new Audio(); G.audio.playsInline=true; }
+  const u=URL.createObjectURL(it.blob); it.x.talk=true; toast('🔊 '+it.x.n+' يتكلم'); gRender();
+  const done=()=>{ it.x.talk=false; URL.revokeObjectURL(u); G.audio.onended=G.audio.onerror=null; gRender(); setTimeout(gPlay,250); };
+  G.audio.onended=done; G.audio.onerror=done; G.audio.src=u;
+  const p=G.audio.play(); p && p.catch(()=>{ toast('🔊 '+it.x.n+' أرسل صوت. اضغط على الشاشة عشان تسمعه'); G.q.unshift(it); it.x.talk=false; G.playing=false;
+    const once=()=>{ document.removeEventListener('pointerdown',once,true); if(!G.playing) gPlay(); }; document.addEventListener('pointerdown',once,true); });
 }
 
 /* ----- أرسل دربك لخريطة الكويت (دروب الناس) -----
