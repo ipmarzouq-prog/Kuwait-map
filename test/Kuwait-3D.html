@@ -1083,8 +1083,10 @@ function svgImage(svg, px){ return new Promise(ok => { const im=new Image(); set
 let icons3dP=null;
 function load3d(){ return icons3dP || (icons3dP = (async () => { const ks=Object.keys(ICON3D.set);
   const r=await Promise.all(ks.map(k=>svgImage(icon3dSVG(ICON3D.set[k],IPX),IPX))); ks.forEach((k,i)=>{ if(r[i]) ICONS3D[k]=r[i]; }); })()); }
-const iconFor = key => { const a=ICON3D.alias[key]; return a ? ICONS3D[a] : null; };
-load3d();
+// الأيقونات الحالية هي الإيموجي. أيقوناتنا المجسّمة محفوظة، وتنفتح بإضافة ?icons=3d للرابط
+const USE3D = /[?&]icons=3d\b/.test(location.search);
+const iconFor = key => { if(!USE3D) return null; const a=ICON3D.alias[key]; return a ? ICONS3D[a] : null; };
+if(USE3D) load3d();
 const PCLS = {
   fuel:['⛽','#e5484d','محطة بانزين'], restaurant:['🍽','#ff8a00','مطعم'], fast_food:['🍔','#ff8a00','وجبات سريعة'],
   cafe:['☕','#8b5a2b','كافيه'], place_of_worship:['🕌','#14a36b','مسجد'], hospital:['🏥','#2f8cff','مستشفى'],
@@ -1125,7 +1127,7 @@ map.on('load', async () => {
   POI.vec = Object.entries(st.sources).find(([,s])=>s.type==='vector')?.[0];
   if(!POI.vec) return;
   POI.base = st.layers.filter(l=>l['source-layer']==='poi').map(l=>l.id);   // أيقونات الستايل المسطّحة
-  await load3d();
+  if(USE3D) await load3d();
   for(const [k,[e,c]] of Object.entries(PCLS)) try{ map.addImage('p-'+k, ...(iconFor(k)?[iconFor(k),{pixelRatio:DPR}]:[poiIcon(e,c),{pixelRatio:2}])); }catch{}
   for(const [k,[e,c]] of Object.entries(PSUB)) try{ map.addImage('p-s-'+k, ...(iconFor('s-'+k)?[iconFor('s-'+k),{pixelRatio:DPR}]:[poiIcon(e,c),{pixelRatio:2}])); }catch{}
   try{ if(iconFor('cam')){ if(map.hasImage('p-cam')) map.removeImage('p-cam'); map.addImage('p-cam', iconFor('cam'), {pixelRatio:DPR}); } }catch{}
@@ -1257,6 +1259,9 @@ async function brLogos(ids){
   }catch{}
 }
 function logoImage(img){
+  if(!USE3D){ const S2=88, cv=document.createElement('canvas'); cv.width=cv.height=S2; const g=cv.getContext('2d');
+    const k=Math.min(76/img.width, 76/img.height), w=img.width*k, h=img.height*k;
+    g.shadowColor='#000a'; g.shadowBlur=6; g.shadowOffsetY=2; g.drawImage(img,(S2-w)/2,(S2-h)/2,w,h); return g.getImageData(0,0,S2,S2); }
   // الشعار نفسه بارز: سماكة أغمق تحته وظل على الأرض
   const S2=IPX, u=S2/96, cv=document.createElement('canvas'); cv.width=cv.height=S2; const g=cv.getContext('2d');
   const k=Math.min(72*u/img.width, 72*u/img.height), w=img.width*k, h=img.height*k, x=(S2-w)/2, y=(S2-h)/2-5*u;
@@ -1276,10 +1281,10 @@ map.on('styleimagemissing', async e => {
   if(!(q in BR.logo)) await brLogos([q]);
   const file=BR.logo[q]; if(!file) return;
   const tryUrl = u => new Promise((ok,no)=>{ const im=new Image(); im.crossOrigin='anonymous'; im.onload=()=>ok(im); im.onerror=no; im.src=u; });
-  let im=null; try{ im=await tryUrl(commonsThumb(file,180)); }catch{ try{ const f=file.replace(/ /g,'_'), n=f[0].toUpperCase()+f.slice(1), h=md5(n);
+  let im=null; try{ im=await tryUrl(commonsThumb(file,USE3D?180:128)); }catch{ try{ const f=file.replace(/ /g,'_'), n=f[0].toUpperCase()+f.slice(1), h=md5(n);
     im=await tryUrl(`https://upload.wikimedia.org/wikipedia/commons/${h[0]}/${h.slice(0,2)}/${encodeURIComponent(n)}`); }catch{} }
   if(!im) return;
-  try{ const data=logoImage(im); if(map.hasImage(id)) map.removeImage(id); map.addImage(id, data, {pixelRatio:DPR}); }catch{}
+  try{ const data=logoImage(im); if(map.hasImage(id)) map.removeImage(id); map.addImage(id, data, {pixelRatio:USE3D?DPR:2}); }catch{}
 });
 map.on('load', () => {
   if(!POI.vec) return;
