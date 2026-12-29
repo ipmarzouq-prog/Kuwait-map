@@ -14,7 +14,7 @@ h1{font-size:22px;margin:0 0 4px}p{color:#9db0c0;margin:0 0 14px}
 .tag{position:absolute;top:6px;right:8px;font-size:11px;color:#333;background:#fff9;border-radius:6px;padding:1px 6px}.dark .tag{color:#eee;background:#0006}
 </style></head><body>
 <h1>أيقوناتنا المجسّمة</h1>
-<p>إيموجي من تصميمنا: كل رمز بروحه بدون دائرة أو مربع، وله سماكة وإضاءة وظل على الأرض. وتحت تشوفها على خريطة نهار وليل وبر، وكيف تكبر كل ما قربت.</p>
+<p>إيموجي من تصميمنا: كل رمز بروحه بدون دائرة أو مربع، وله سماكة وإضاءة وظل على الأرض، بدون حدود. وتحت تشوفها على خريطة نهار وليل وبر، وكيف تكبر كل ما قربت.</p>
 <div class="opt"><h2>كل الأيقونات</h2><div class="grid" id="g"></div></div>
 <div class="opt"><h2>على الخريطة</h2><div class="bgs" id="m"></div></div>
 <div class="opt"><h2>الحالية للمقارنة</h2><div class="grid" id="e"></div></div>
@@ -26,7 +26,7 @@ function icon3dSVG(e, px){
   `<filter id="ol" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.5" result="d"/><feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="w"/><feMerge><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`+
   `<filter id="bl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter><g id="art">${e.b}</g></defs>`+
   `<ellipse cx="32" cy="63" rx="19" ry="3.6" fill="#000" opacity=".42" filter="url(#bl)"/>`+
-  `<g filter="url(#ol)"><use xlink:href="#art" href="#art" transform="translate(0 3.4)" filter="url(#dk)"/><use xlink:href="#art" href="#art" transform="translate(0 1.7)" filter="url(#dk)"/><use xlink:href="#art" href="#art"/></g></svg>`;
+  `<g><use xlink:href="#art" href="#art" transform="translate(0 3.4)" filter="url(#dk)"/><use xlink:href="#art" href="#art" transform="translate(0 1.7)" filter="url(#dk)"/><use xlink:href="#art" href="#art"/></g></svg>`;
 }
 
 const LBL={"fuel": "محطة", "fast_food": "وجبات سريعة", "restaurant": "مطعم", "cafe": "كافيه", "place_of_worship": "مسجد", "hospital": "مستشفى", "pharmacy": "صيدلية", "grocery": "جمعية", "mall": "مجمع", "bank": "بنك", "atm": "صراف", "school": "مدرسة", "police": "مخفر", "camera": "كاميرا", "reserve": "محمية", "campsite": "مخيم", "parking": "مواقف", "lodging": "فندق", "car": "كراج", "tyres": "تواير", "car_wash": "غسيل سيارات", "park": "حديقة", "airport": "مطار", "harbor": "ميناء", "military": "عسكري", "fire_station": "إطفاء", "cinema": "سينما", "post": "بريد", "swimming": "شاطئ", "stadium": "ملعب", "golf": "قولف", "laundry": "مصبغة"}, EMO={"fuel": "⛽", "fast_food": "🍔", "restaurant": "🍽", "cafe": "☕", "place_of_worship": "🕌", "hospital": "🏥", "pharmacy": "💊", "grocery": "🛒", "mall": "🏬", "camera": "📸", "campsite": "⛺", "parking": "🅿️"};
