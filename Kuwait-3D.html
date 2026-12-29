@@ -212,6 +212,8 @@ const S = {me:null, dest:null, destName:'', routes:[], ri:0, nav:false, sim:null
            spoken:{}, off:0, lastStep:-1, is3d:true, sat:false, voice:true, spd:true, wake:null, rerouting:false};
 
 /* ===== الخريطة ===== */
+// تشكيل الحروف العربية (عشان الكتابة على الخريطة تطلع متصلة مو مقطّعة)
+try{ maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js', false)?.catch?.(()=>{}); }catch{}
 const map = new maplibregl.Map({
   container:'map',
   style:'https://tiles.openfreemap.org/styles/liberty',
