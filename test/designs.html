@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تصاميم خريطة الكويت 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#111418;color:#eee;font-family:-apple-system,system-ui,sans-serif;padding:16px 0 40px}
+h1{font-size:20px;text-align:center;margin-bottom:4px}
+.lead{text-align:center;color:#9aa4ae;font-size:14px;margin:0 16px 14px}
+.strip{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 calc(50vw - 170px) 10px}
+.opt{scroll-snap-align:center;flex:none;width:340px}
+.opt h2{font-size:17px;text-align:center;margin:6px 0 2px}
+.opt p{font-size:13px;color:#9aa4ae;text-align:center;margin-bottom:8px;min-height:36px}
+.phone{position:relative;width:340px;height:700px;border-radius:38px;overflow:hidden;border:6px solid #000;box-shadow:0 10px 40px #000a}
+.mapbg{position:absolute;inset:0}
+.hint{text-align:center;color:#6c7680;font-size:12px;margin-top:6px}
+/* عناصر مشتركة */
+.top{position:absolute;top:44px;left:12px;right:12px;display:flex;flex-direction:column;gap:8px}
+.search{display:flex;align-items:center;gap:8px;height:48px;padding:0 14px}
+.banner{display:flex;align-items:center;gap:12px;padding:10px 14px}
+.banner .arr{font-size:30px;width:44px;text-align:center}
+.side{position:absolute;left:12px;top:220px;display:flex;flex-direction:column;gap:10px}
+.side b{width:48px;height:48px;display:grid;place-items:center;font-size:19px}
+.speed{position:absolute;right:14px;top:220px;width:76px;height:76px;display:grid;place-items:center;text-align:center;line-height:1}
+.speed big{font-size:28px;display:block}.speed small{font-size:11px}
+.sheet{position:absolute;left:0;right:0;bottom:0;padding:16px 16px 28px}
+.sheet .name{font-size:19px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:10px 0}
+.stats div{padding:8px;text-align:center}.stats b{display:block;font-size:18px}.stats span{font-size:11px}
+.prof{height:54px;margin:6px 0 10px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btns i{font-style:normal;height:50px;display:grid;place-items:center;font-size:15px}
+.btns i.main{grid-column:1/-1;height:56px;font-size:17px}
+.pin{position:absolute;font-size:12px;padding:3px 8px;white-space:nowrap;transform:translate(50%,-50%)}
+.me{position:absolute;width:22px;height:22px;border-radius:50%;transform:translate(50%,-50%)}
+
+/* ===== ١ رملي ===== */
+.sand{font-family:'Tajawal',system-ui,sans-serif}
+.sand .search,.sand .banner,.sand .side b,.sand .sheet,.sand .speed{background:#f6ecd9;color:#4a2f14;box-shadow:0 4px 14px #5a3a1a40}
+.sand .search{border-radius:24px;font-size:16px;color:#8b6a45}
+.sand .banner{border-radius:20px;background:#8b4a17;color:#fff6e8}.sand .banner b{font-size:24px}
+.sand .side b{border-radius:16px;border:1px solid #e2d0b0}.sand .side b.on{background:#c8691c;color:#fff}
+.sand .speed{border-radius:50%;border:4px solid #c8691c}
+.sand .sheet{border-radius:26px 26px 0 0;border-top:3px solid #c8691c}
+.sand .stats div{background:#ecdcbf;border-radius:12px}.sand .stats span{color:#8b6a45}
+.sand .btns i{background:#ecdcbf;border-radius:14px;font-weight:700}.sand .btns i.main{background:#c8691c;color:#fff}
+.sand .pin{background:#4a2f14;color:#f6ecd9;border-radius:10px;font-weight:700}
+.sand .me{background:#2a7de1;border:4px solid #fff}
+
+/* ===== ٢ ألعاب ===== */
+.hud{font-family:'Cairo',system-ui,sans-serif}
+.hud .search,.hud .banner,.hud .side b,.hud .sheet,.hud .speed,.hud .stats div,.hud .btns i{background:rgba(8,14,22,.78);color:#e8fbff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.hud .search{clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);border:0;box-shadow:inset 0 0 0 1px #29e3ff80;color:#7fdcf0;font-weight:700}
+.hud .banner{clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);box-shadow:inset 0 0 0 2px #ff8a00;color:#fff}
+.hud .banner b{font-size:26px;font-weight:900;color:#ffb347;text-shadow:0 0 10px #ff8a00aa}.hud .banner .arr{color:#ffb347;text-shadow:0 0 12px #ff8a00}
+.hud .side b{clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);box-shadow:inset 0 0 0 1px #29e3ff66}
+.hud .side b.on{box-shadow:inset 0 0 0 2px #29e3ff;color:#29e3ff;text-shadow:0 0 8px #29e3ff}
+.hud .speed{border-radius:50%;box-shadow:0 0 0 3px #29e3ff,0 0 20px #29e3ff88}.hud .speed big{font-weight:900;color:#29e3ff;text-shadow:0 0 10px #29e3ff}
+.hud .sheet{border-top:2px solid #29e3ff;box-shadow:0 -6px 30px #29e3ff33}
+.hud .name{font-weight:900;letter-spacing:0}
+.hud .stats div{clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);box-shadow:inset 0 0 0 1px #29e3ff55}
+.hud .stats b{color:#29e3ff;font-weight:900}.hud .stats span{color:#7fa8b5}
+.hud .btns i{clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);box-shadow:inset 0 0 0 1px #29e3ff66;font-weight:700}
+.hud .btns i.main{background:linear-gradient(90deg,#ff8a00,#ff5e00);color:#1a0d00;font-weight:900;box-shadow:0 0 18px #ff8a00aa}
+.hud .pin{background:#0b141d;color:#ffb347;border:1px solid #ff8a00;font-weight:700;box-shadow:0 0 10px #ff8a0088}
+.hud .me{background:#29e3ff;border:3px solid #fff;box-shadow:0 0 0 8px #29e3ff44,0 0 20px #29e3ff}
+
+/* ===== ٣ نظيف ===== */
+.clean{font-family:'Tajawal',system-ui,sans-serif}
+.clean .search,.clean .banner,.clean .side b,.clean .sheet,.clean .speed{background:rgba(255,255,255,.92);color:#111;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 6px 24px #0003}
+.clean .search{border-radius:16px;color:#888;font-size:16px}
+.clean .banner{border-radius:18px;background:#0a7cff;color:#fff}.clean .banner b{font-size:26px;font-weight:800}
+.clean .side b{border-radius:50%}.clean .side b.on{background:#0a7cff;color:#fff}
+.clean .speed{border-radius:18px}.clean .speed big{font-weight:800}
+.clean .sheet{border-radius:24px 24px 0 0}
+.clean .sheet::before{content:'';display:block;width:40px;height:5px;border-radius:3px;background:#ccc;margin:-6px auto 10px}
+.clean .name{font-weight:800}
+.clean .stats div{background:#f2f3f5;border-radius:14px}.clean .stats b{font-weight:800}.clean .stats span{color:#777}
+.clean .btns i{background:#f2f3f5;border-radius:14px;font-weight:700;color:#0a7cff}.clean .btns i.main{background:#0a7cff;color:#fff}
+.clean .pin{background:#fff;color:#111;border-radius:999px;font-weight:700;box-shadow:0 2px 8px #0004}
+.clean .me{background:#0a7cff;border:4px solid #fff;box-shadow:0 0 0 10px #0a7cff33}
+</style>
+</head>
+<body>
+<h1>اختر شكل الخريطة</h1>
+<div class="lead">ثلاث أشكال لنفس الشاشة: البحث، الاتجاه، الأزرار، ولوحة الدرب. اسحب يمين ويسار وقل لي رقم اللي عجبك، أو اخلط بينهم.</div>
+<div class="strip" id="strip"></div>
+<div class="hint">هذي صور تصميم بس، والخريطة نفسها ما تغيرت.</div>
+
+<template id="screen">
+  <div class="phone">
+    <svg class="mapbg" viewBox="0 0 340 700" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b98a"/><stop offset="1" stop-color="#c79b63"/></linearGradient>
+        <pattern id="dn" width="120" height="60" patternUnits="userSpaceOnUse"><path d="M0 40 Q30 18 60 38 T120 36" fill="none" stroke="#b5864e" stroke-width="3" opacity=".55"/><path d="M-20 58 Q20 40 50 56 T120 54" fill="none" stroke="#e8cfa4" stroke-width="2" opacity=".6"/></pattern>
+      </defs>
+      <rect width="340" height="700" fill="url(#sky)"/><rect width="340" height="700" fill="url(#dn)"/>
+      <path d="M-10 610 C80 560 120 520 150 450 S230 330 360 300" stroke="#7a5a3a" stroke-width="2" stroke-dasharray="7 5" fill="none" opacity=".7"/>
+      <path d="M40 700 C70 600 150 560 170 470 S180 360 250 300 S300 240 330 180" class="trk" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <path d="M-10 250 L360 330" stroke="#f4f1ea" stroke-width="8" opacity=".85"/><path d="M-10 250 L360 330" stroke="#c9c2b4" stroke-width="1"/>
+    </svg>
+    <div class="pin" style="right:250px;top:300px">⛺ المخيم</div>
+    <div class="pin" style="right:150px;top:400px">⚠️ طعس صعب</div>
+    <div class="pin" style="right:60px;top:180px">جال الزور</div>
+    <div class="me" style="right:170px;top:470px"></div>
+    <div class="top">
+      <div class="search">🔍 وين رايح؟</div>
+      <div class="banner"><div class="arr">↰</div><div><b>350 م</b><div>لف يسار على الدرب</div></div></div>
+    </div>
+    <div class="side"><b class="on">3D</b><b>🛰</b><b>◎</b><b class="on">🔊</b><b>🏜</b><b>📻</b></div>
+    <div class="speed"><div><big>64</big><small>كم/س</small></div></div>
+    <div class="sheet">
+      <div class="name">درب الطعوس</div>
+      <div class="stats"><div><b>42 كم</b><span>المسافة</span></div><div><b>1:35</b><span>المدة</span></div><div><b>58</b><span>أعلى سرعة</span></div></div>
+      <svg class="prof" viewBox="0 0 300 54" preserveAspectRatio="none" width="100%"><path d="M0 50 L0 34 C30 30 45 12 70 18 S110 40 140 30 S190 6 220 14 S270 36 300 26 L300 54 L0 54Z" class="pf"/></svg>
+      <div class="btns"><i class="main">↩︎ ارجعني على الدرب</i><i>📍 حط علامة</i><i>📤 شارك</i></div>
+    </div>
+  </div>
+</template>
+<script>
+const opts=[
+  ['sand','١ رملي','ألوان البر: بيج وبني وبرتقالي، زوايا ناعمة، ومريح للعين بالشمس.','#c8691c','#c8691c'],
+  ['hud','٢ ألعاب','زجاج غامق وخطوط مضيئة وزوايا مقصوصة، مثل شاشات ألعاب السيارات.','#ff8a00','#29e3ff'],
+  ['clean','٣ نظيف','أبيض وأزرق وخط كبير، مثل تطبيقات الخرائط الحديثة، وأوضح شي بالسواقة.','#0a7cff','#0a7cff'],
+];
+const strip=document.getElementById('strip'), tpl=document.getElementById('screen');
+for(const [cls,title,desc,trk,pf] of opts){
+  const o=document.createElement('div'); o.className='opt';
+  o.innerHTML=`<h2>${title}</h2><p>${desc}</p>`;
+  const s=tpl.content.cloneNode(true); const ph=s.querySelector('.phone'); ph.classList.add(cls);
+  s.querySelector('.trk').setAttribute('stroke',trk); const p=s.querySelector('.pf'); p.setAttribute('fill',pf); p.setAttribute('fill-opacity','.35'); p.setAttribute('stroke',pf); p.setAttribute('stroke-width','2');
+  o.append(s); strip.append(o);
+}
+</script>
+</body>
+</html>
