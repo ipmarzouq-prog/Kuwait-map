@@ -169,6 +169,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       <button class="btn" id="oRen">غيّر الاسم</button>
       <button class="btn" id="oDel" style="color:#ff8a8d">احذف</button>
     </div>
+    <button class="btn" id="oSend" style="width:100%;margin-top:8px">📤 أرسل دربي لخريطة الكويت</button>
   </div>
 
   <!-- أثناء التسجيل -->
@@ -806,6 +807,7 @@ $('oGpx').onclick = () => shareGpx(T.sel);
 $('oRen').onclick = async () => { const n=prompt('اسم الدرب', T.sel.name); if(n && n.trim()){ T.sel.name=n.trim().slice(0,60); await DB.put(T.sel).catch(()=>{}); openOne(T.sel); } };
 $('oDel').onclick = async () => { if(!confirm('أحذف "'+T.sel.name+'"؟ ما ينرجع.')) return; await DB.del(T.sel.id).catch(()=>{}); showTrk(null); T.sel=null; openList(); };
 $('oResume').onclick = () => recStart(T.sel);
+$('oSend').onclick = () => sendToMap(T.sel);
 
 /* ----- التسجيل ----- */
 $('tRec').onclick = () => recStart(null);
@@ -991,6 +993,50 @@ async function shareGpx(t){
   try{ if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:t.name}); return; } }catch(e){ if(e.name==='AbortError') return; }
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.append(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),20000);
+}
+
+/* ----- أرسل دربك لخريطة الكويت (دروب الناس) -----
+   ما ينرسل شي إلا إذا ضغط صاحب الدرب الزر بنفسه واختار لمن يرسله.
+   نقص أول كيلو وآخر كيلو (عشان ما يبين البيت أو المخيم)، وبدون صور ولا أوقات. */
+const SEND_TRIM=1000;
+function trimEnds(pts, m){
+  const c=pts.map(xy); let a=0, d=0; while(a<c.length-1 && d<m){ d+=dist(c[a],c[a+1]); a++; }
+  let b=c.length-1; d=0; while(b>a && d<m){ d+=dist(c[b-1],c[b]); b--; }
+  return b>a ? pts.slice(a,b+1) : [];
+}
+async function sendToMap(t){
+  if(!t) return; if(t.live) return toast('خلّص تسجيل الدرب أول');
+  if(t.dist < 3*SEND_TRIM) return toast('الدرب قصير. لازم يكون أطول من 3 كم عشان نقص أوله وآخره');
+  if(!confirm('بترسل هالدرب لخريطة الكويت عشان يطلع للكل بعد المراجعة.\n\n• بنقص أول كيلو وآخر كيلو عشان ما يبين بيتك أو مخيمك\n• بدون الصور وبدون الأوقات وبدون علامة المخيم\n\nكمّل؟')) return;
+  const by=((prompt('اسمك يطلع مع الدرب (اختياري)','')||'').trim()).slice(0,30);
+  const s0=xy(t.pts[0]), e0=xy(t.pts[t.pts.length-1]);
+  const pts=trimEnds(t.pts,SEND_TRIM).map(p=>[p[0],p[1],0]); if(pts.length<2) return toast('الدرب قصير');
+  const marks=t.marks.filter(m=>m.k!=='camp' && dist(m.ll,s0)>SEND_TRIM && dist(m.ll,e0)>SEND_TRIM).map(m=>({n:m.n,k:m.k,ll:m.ll}));
+  let gpx=await toGPX(newTrk(t.name, pts, marks));
+  gpx=gpx.replace('</name></metadata>', `</name><desc>kmap:community</desc>${by?`<author><name>${xmlEsc(by)}</name></author>`:''}<time>${new Date().toISOString()}</time></metadata>`);
+  const name='darb-'+((t.name.replace(/[\\/:*?"<>|]/g,' ').trim()||'darb').slice(0,40))+'.gpx', blob=new Blob([gpx],{type:'application/gpx+xml'});
+  const file=new File([blob],name,{type:'application/gpx+xml'});
+  try{ if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:'درب لخريطة الكويت 3D', text:'درب "'+t.name+'" لخريطة الكويت 3D'}); return; } }catch(e){ if(e.name==='AbortError') return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.append(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),20000); toast('نزل الملف، أرسله لصاحب الخريطة');
+}
+
+/* ----- دروب الناس: من ملف community-tracks.geojson بالموقع، بلون فيروزي غير عن دروبك ----- */
+const COMM={url:'./community-tracks.geojson', data:null};
+map.on('load', async () => {
+  const lay={'line-cap':'round','line-join':'round'}, w=(a,b)=>['interpolate',['linear'],['zoom'],6,a,15,b];
+  map.addSource('comm',{type:'geojson',data:fc([])});
+  map.addLayer({id:'comm-case',type:'line',source:'comm',layout:lay,paint:{'line-color':'#0b3d3a','line-width':w(3,9)}}, 'trk-case');
+  map.addLayer({id:'comm',type:'line',source:'comm',layout:lay,paint:{'line-color':'#19c3b1','line-width':w(1.5,5)}}, 'trk-case');
+  map.on('click','comm', e => { const f=e.features && e.features[0]; if(f) commOpen(f.properties.id); });
+  try{ const r=await fetch(COMM.url,{cache:'no-cache'}); if(!r.ok) return; const j=await r.json();
+    if(j && Array.isArray(j.features)){ COMM.data=j; map.getSource('comm').setData(j); } }catch{}
+});
+function commOpen(id){
+  const f=COMM.data && COMM.data.features.find(x=>x.properties && x.properties.id===id); if(!f || T.rec || T.fol) return;
+  const g=f.geometry, c=g.type==='MultiLineString' ? g.coordinates.flat() : g.coordinates; if(!c || c.length<2) return;
+  const p=f.properties, t=newTrk(String(p.name||'درب').slice(0,60), c.filter(okLL).map(q=>[r6(q[0]),r6(q[1]),0]), []);
+  showGot(t, 'من دروب الناس · '+(p.by?p.by+' · ':'')+(p.date?p.date+' · ':''));
 }
 
 /* ----- الخريطة بدون نت ----- */
