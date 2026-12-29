@@ -215,6 +215,11 @@ body.dash .maplibregl-ctrl-bottom-right,body.dash .maplibregl-ctrl-bottom-left{b
 #uCells button{width:100%;height:56px;border-radius:14px;font-size:20px;color:#ffe3ae;background:linear-gradient(180deg,#3a3d44,#1a1c20 48%,#0c0d10);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.3),0 6px 12px rgba(0,0,0,.5)}
 #uCells button.on{color:#1a0f02;background:linear-gradient(180deg,#ffe79f,#ffb42a 48%,#e07f00);box-shadow:0 0 18px rgba(255,166,30,.45),inset 0 1.5px 0 rgba(255,255,255,.9)}
 #uUI{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#uGo{position:fixed;z-index:6;left:50%;transform:translateX(-50%);white-space:nowrap;bottom:calc(var(--db) + 118px*var(--s) + env(safe-area-inset-bottom));min-height:52px;padding:0 20px;border:0;border-radius:26px;background:linear-gradient(#ffd76a,#ff9d00);color:#1a1000;font:800 17px Cairo,Tajawal,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.6)}
+body[data-ui=lamp] #uGo{bottom:calc(var(--db) + 56px*var(--s) + env(safe-area-inset-bottom))}
+body[data-ui=book] #uGo{bottom:calc(var(--db) + 14px + env(safe-area-inset-bottom))}
+body.mini #uGo{left:auto;right:14px;transform:none;bottom:calc(26px + env(safe-area-inset-bottom))}
+#uGo.hide{display:none}
 #uView{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #uUI button,#uView button{min-height:64px;border-radius:14px;font-weight:800;font-size:15px;line-height:1.35;color:#ffe3ae;background:#0a0b0d;box-shadow:inset 0 0 0 1.5px #4a4338}
 #uUI button.on,#uView button.on{color:#ffc861;box-shadow:inset 0 0 0 2.5px #ffb42a,0 0 18px rgba(255,166,30,.35)}
@@ -2170,8 +2175,8 @@ function uiPad(){ if(document.body.classList.contains('mini')) return {top:inner
 function uiSpeed(){ if(UI.W!=null || !navigator.geolocation) return;
   UI.W=navigator.geolocation.watchPosition(p=>{ const c=p.coords; if(S.sim || D.demo) return; const m=driveMotion(c,p.timestamp); UI.kmh=m.sp==null?null:Math.round(m.sp*3.6); UI.hd=m.hd;
     if(!S.nav && !T.rec && !T.fol){ S.me=m.ll; car.setLngLat(S.me).addTo(map); if(m.hd!=null) car.setRotation(m.hd); }
-    driveFix(m, c.accuracy);
-  }, e=>{ if(e.code===1){ navigator.geolocation.clearWatch(UI.W); UI.W=null; } }, {enableHighAccuracy:true, maximumAge:1500}); }
+    D.err=''; D.fix=Date.now(); D.acc=c.accuracy; driveFix(m, c.accuracy);
+  }, e=>{ D.err=e.code===1?'no':'weak'; if(e.code===1){ navigator.geolocation.clearWatch(UI.W); UI.W=null; } goTick(); }, {enableHighAccuracy:true, maximumAge:1500, timeout:20000}); }
 function uiSpeedOff(){ if(UI.W!=null) navigator.geolocation.clearWatch(UI.W); UI.W=null; UI.kmh=null; }
 document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'?uiSpeed():uiSpeedOff());
 const setT=(e,t)=>{ if(e.textContent!==t) e.textContent=t; };
@@ -2189,7 +2194,7 @@ function uiRows(){
   else rows.push(['دروبي','⚑','افتح دروبك المحفوظة','trk'],['سجّل','●','ابدأ تسجيل درب جديد','rec'],['بدون نت','⬇','احفظ خريطة المنطقة اللي قدامك','area']);
   return rows; }
 function uiTick(){
-  const b=document.body, p=b.dataset.panel||'idle', drv=!!(S.nav||T.fol||D.demo);
+  const b=document.body, p=b.dataset.panel||'idle', drv=!!(S.nav||T.fol||D.demo||D.on);
   b.classList.toggle('dash',['idle','nav','rec','fol'].includes(p)); b.classList.toggle('drv',drv); b.classList.toggle('navi',!!S.nav); b.classList.toggle('folw',!!T.fol); if(p!=='idle') b.classList.remove('find');
   if(!b.classList.contains('dash')) return;
   const k=UI.kmh; setT($('dV'), k==null?(UI.W!=null||S.sim?'0':'–'):String(k)); $('gArc').setAttribute('stroke-dasharray', Math.min(k||0,160)*1.5+' 360');
@@ -2213,7 +2218,7 @@ $('wBack').onclick=()=>{ if(T.fol) $('fStop').onclick(); else if(T.rec) $('rHome
 $('wMark').onclick=()=>{ if(T.rec) markStart(T.rec); else if(T.fol && T.fol.t && T.sel===T.fol.t) markStart(T.sel); else toast('ابدأ تسجيل درب أول، وبعدها حط العلامة'); uiTick(); };
 $('wCrew').onclick=()=>{ GRP_ON ? grpOpen() : $('bTrk').onclick(); uiTick(); }; if(!GRP_ON) { $('wCrew').lastElementChild.textContent='دروبي'; $('wCrew').querySelector('path').setAttribute('d','M5 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4M19 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4M7 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6H17'); }
 $('wFind').onclick=()=>{ if(document.body.classList.toggle('find')) $('q').focus(); uiTick(); };
-$('uEnd').onclick=()=>{ if(D.demo) return demoStop(); if(S.nav) $('bStop').onclick(); else $('fStop').onclick(); uiTick(); };
+$('uEnd').onclick=()=>{ if(D.demo) return demoStop(); if(D.on && !S.nav && !T.fol) return goStop(); if(S.nav) $('bStop').onclick(); else $('fStop').onclick(); uiTick(); };
 $('uLoc').onclick=()=>$('bLoc').onclick();
 $('uLay').onclick=()=>$('uTray').classList.remove('hide'); $('uX').onclick=()=>$('uTray').classList.add('hide');
 $('uTray').onclick=e=>{ if(e.target===$('uTray')) $('uTray').classList.add('hide'); };
@@ -2260,7 +2265,7 @@ CAR.onMove=end=>{ const n=performance.now(); if(!end && n-D.tt<150) return; D.tt
 function trailAdd(ll){ const l=D.trail[D.trail.length-1]; if(l && dist(l,ll)>400) D.trail=[]; else if(l && dist(l,ll)<4) return; D.trail.push(ll); let d=0,i=D.trail.length-1; while(i>0 && d<3000) d+=dist(D.trail[i],D.trail[--i]); if(i>0) D.trail.splice(0,i); }
 // بعض الأجهزة ما تعطي السرعة أو الاتجاه، فنحسبهم من الحركة
 function driveMotion(c, ts){ const ll=[c.longitude,c.latitude], p=D.prev; let sp=c.speed!=null && c.speed>=0 ? c.speed : null, hd=c.heading!=null && !isNaN(c.heading) && sp>1 ? c.heading : null;
-  if(p){ const m=dist(p.ll,ll), dt=(ts-p.ts)/1000; if(dt>0 && dt<10){ if(sp==null && c.accuracy<=40) sp=m/dt; if(hd==null && m>Math.max(6,c.accuracy*.5) && sp>1.5) hd=bearing(p.ll,ll); } if(m>5 || dt>8) D.prev={ll,ts}; } else D.prev={ll,ts};
+  if(p){ const m=dist(p.ll,ll), dt=(ts-p.ts)/1000; if(dt>0 && dt<10){ if(sp==null && c.accuracy<=40) sp=m/dt; if(hd==null && m>Math.max(6,c.accuracy*.5) && sp>.6) hd=bearing(p.ll,ll); } if(m>Math.max(6,c.accuracy*.5) || dt>8) D.prev={ll,ts}; } else D.prev={ll,ts};
   return {ll, sp, hd}; }
 // عين السايق: الكاميرا نفسها بمكانك، على ارتفاع 3 متر ونص تقريباً، والشارع ايي عليك. بالبر أعلى شوي عشان الطعوس ما تغطي
 function eye(){ const sand=typeof TER!=='undefined' && TER.mode==='desert', d=sand?62:34, p=sand?80:84; return {d, p, z:Math.min(21.9, 14+Math.log2(1.5*innerHeight/d/MPX[0]))}; }
@@ -2272,9 +2277,10 @@ function driveCam(ll, hd, first){ const h=hd==null?map.getBearing():hd, dur={dur
 function driveFix(m, acc){
   if(acc<=40 && m.sp>1) trailAdd(m.ll);
   if(document.body.dataset.panel && document.body.dataset.panel!=='idle' || S.nav || T.rec || T.fol || T.got){ D.on=false; D.n=0; return; }
+  if(D.mute) return;
   if(m.sp>2 && m.hd!=null) D.n++; else if(!D.on) D.n=0;
   if(Date.now()<D.hold || miniBusy()) return;
-  const first=!D.on && D.n>=2; if(first){ D.on=true; wakeOn(); }
+  const first=!D.on && (D.go || D.n>=2); if(first){ D.go=false; D.on=true; wakeOn(); }
   if(D.on) roadsLoad(m.ll);
   if(D.on) driveCam(m.ll, m.hd, first || D.back); D.back=false; }
 map.on('dragstart',e=>{ if(e.originalEvent){ D.hold=Date.now()+12000; D.back=true; } });
@@ -2476,6 +2482,17 @@ function shopFrame(){
     const p=map.project(x.ll), q=map.project([x.ll[0]+o*4/k,x.ll[1]-s*4/111320]); let m=Math.hypot(q.x-p.x,q.y-p.y)/4; if(!(m>0)){ x.cv.style.display='none'; continue; } m=Math.max(m,5);
     x.cv.style.display=''; x.cv.style.zIndex=Math.round(500-f); x.cv.style.opacity=Math.min(1,(420-f)/60)*Math.min(1,(f-lo)/5); x.cv.style.transform='translate('+(p.x-x.W*m/2)+'px,'+(p.y-x.H*m)+'px) scale('+m/40+')'; } }
 map.on('render',shopFrame); setInterval(shopScan,600);
+
+
+/* ----- زر «ابدأ القيادة»: يشغل النظرة بأي سرعة، ويقول شنو الناقص إذا الموقع ما وصل ----- */
+function goTick(){ const e=$('uGo'), b=document.body, idle=(b.dataset.panel||'idle')==='idle' && b.classList.contains('dash') && !b.classList.contains('find'), show=idle && !D.on && !D.demo && !T.got; e.classList.toggle('hide',!show); if(!show) return;
+  setT(e, D.err==='no' ? 'الموقع مسكر، المس هني' : D.go ? (D.err==='weak'?'إشارة GPS ضعيفة…':'أدوّر على موقعك…') : '▶ ابدأ القيادة'); }
+function goStart(){ D.mute=false; D.hold=0; D.back=false; if(!navigator.geolocation){ toast('المتصفح لا يدعم تحديد الموقع'); return; }
+  if(D.err==='no') toast('الموقع مسكر على هالصفحة. افتحها بسفاري، ومن الإعدادات ← الخصوصية ← خدمات الموقع ← مواقع سفاري، اختر: أثناء الاستخدام');
+  D.err=''; D.go=true; uiSpeed();
+  if(S.me && D.fix && Date.now()-D.fix<10000){ D.go=false; D.on=true; D.n=2; wakeOn(); roadsLoad(S.me); driveCam(S.me, UI.hd, true); } goTick(); uiTick(); }
+function goStop(){ D.on=false; D.go=false; D.n=0; D.mute=true; $('strt').classList.add('hide'); if(S.me) map.easeTo({center:S.me, zoom:16, pitch:S.is3d?60:0, duration:900, padding:{top:0,bottom:0,left:0,right:0}}); uiWake(); goTick(); uiTick(); }
+{ const e=document.createElement('button'); e.id='uGo'; e.className='hide'; e.onclick=goStart; document.body.append(e); } setInterval(goTick,400);
 }
 </script>
 </body>
