@@ -2319,12 +2319,12 @@ function feed(ll,hd){ const now=performance.now(); if(UI.kmh!=null) K.v=UI.kmh/3
         if(W.length===7 && Math.abs(ang(hd-W[2][0]))>45 && W.every(x=>Math.abs(ang(x[1]-K.raw))<14)) K.bad=true; } }
   const h=compHd()??hd??K.hd;
   if(K.m && K.m.w.tn && (D.acc||10)>30){ const g=kPath(now); if(g) K.m={...g,lat:K.m.lat}; }        // بالنفق الـGPS يضيع: نكمل على الشارع بنفس السرعة
-  else { const m=RD.ok?match(ll,h):null; K.m=m; if(m){ const w=m.w, L=w.one?[-(w.half-1.3),w.half-1.3]:[Math.min(1.2,w.half/2),Math.max(1.2,w.half-1.1)], t=Math.max(L[0],Math.min(L[1],m.lat)); K.lat=K.lat==null?t:Math.max(L[0],Math.min(L[1],K.lat+(t-K.lat)*.25)); } }
+  else { const m=RD.ok?match(ll,h):null; K.m=m; if(m){ const w=m.w, L=w.one?[-(w.half-1.3),w.half-1.3]:[Math.min(1.2,w.half/2),Math.max(1.2,w.half-1.1)], t=Math.max(L[0],Math.min(L[1],m.lat)); K.lat=K.lat==null||(K.lw&&K.lw!==w.id&&(w.link||K.ll1))?t:Math.max(L[0],Math.min(L[1],K.lat+(t-K.lat)*.25)); K.lw=w.id; K.ll1=w.link; } }
   K.last=null; K.ll=ll; K.hd=h; K.ts=now; RD.cur=K.m?K.m.w:null; if(K.m){ tunAhead(); } pathArrows(); }
 function kPath(now){ const m=K.m; if(!m) return null; let el=(now-K.ts)/1000+.5; if(K.v<.7) return m; if(el<=3) return walk(m.w,m.s,m.dir,K.v*el);
   const p=walk(m.w,m.s,m.dir,K.v*el); if(p.w.tn){ K.last=p; return p; } return K.last||walk(m.w,m.s,m.dir,K.v*3); }
 function kGoal(now){ const p=kPath(now), c=compHd(); if(p){ const q=walk(p.w,p.s,p.dir,5+K.v*.5), a=wayAt(p.w,p.s), b=wayAt(q.w,q.s); let h=dist(a,b)>1.5?bearing(a,b):(K.hd??map.getBearing()); const ref=c??K.hd; if(ref!=null && !p.w.tn && !p.w.rb && Math.abs(ang(ref-h))>(c!=null?28:45)) h=ref;
-    const u=dist(a,b)>1.5?bearing(a,b):h; return {ll:shift(a,u,0,K.lat||0), hd:h, h:hAt(p.w,p.s)}; }
+    const u=dist(a,b)>1.5?bearing(a,b):h; const lm=Math.max(0,p.w.half-1.1); return {ll:shift(a,u,0,Math.max(-lm,Math.min(lm,K.lat||0))), hd:h, h:hAt(p.w,p.s)}; }
   const h=c??K.hd??map.getBearing(), el=K.v<.7?0:Math.min(2.2,(now-K.ts)/1000+.5); return {ll:shift(K.ll,h,K.v*el,0), hd:h, h:0}; }
 /* الكاميرا على ارتفاعك: فوق الجسر ترتفع معاه */
 function kCam(C){ const mini=document.body.classList.contains('mini'); let d,p,z,pad,ahead=0;
@@ -2389,6 +2389,36 @@ async function roadsLoad(ll){
   const q=`[out:json][timeout:25];(way["highway"~"^(motorway|trunk|primary|secondary|motorway_link|trunk_link|primary_link|secondary_link)$"]${far};way["highway"~"^(tertiary|residential|unclassified|living_street|service|tertiary_link)$"]${bb(box)};node["highway"="traffic_signals"]${bb(box)};node["place"~"^(suburb|neighbourhood|quarter|town|village)$"]${bb(bx(4500,0))};);out body geom;`;
   try{ const r=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q)); if(r.ok){ const j=await r.json(); RD.box=box; roadsBuild(j.elements||[]); } }catch(e){ console.warn('roads',e); }
   RD.busy=false; }
+function wayFin(w){ const L=w.L; w.cs=[0]; for(let i=1;i<L.length;i++) w.cs.push(w.cs[i-1]+dist(L[i-1],L[i])); w.len=w.cs[L.length-1]; let a=1e9,b=1e9,c=-1e9,d=-1e9; for(const p of L){ if(p[0]<a)a=p[0]; if(p[0]>c)c=p[0]; if(p[1]<b)b=p[1]; if(p[1]>d)d=p[1]; } w.bb=[a,b,c,d]; }
+function nodesFin(){ RD.nodes=new Map(); for(const w of RD.ways) w.nd.forEach((id,i)=>{ if(id==null) return; let a=RD.nodes.get(id); if(!a) RD.nodes.set(id,a=[]); a.push([w,i]); }); }
+/* تركيبة الشوارع: البيانات ترسم كل شارع بخط بالنص، والمخرج يبدأ من هالنص.
+   هني نعدلها: عدد الحارات ناخذه من نفس الشارع، والمخرج والمدخل يطلعون من طرف الشارع، والخطوط تنقطع عند التقاطع */
+function shapeRoads(){ nodesFin(); const at=id=>RD.nodes.get(id)||[], end=(w,z)=>w.nd[z?w.nd.length-1:0];
+  const same=(a,b)=>a!==b && a.cls===b.cls && a.one===b.one && !a.rb && !b.rb && (a.name||a.ref) && a.name===b.name && a.ref===b.ref;
+  for(let g=0,ch=true;ch&&g<8;g++){ ch=false; const set=[]; for(const w of RD.ways){ if(w.known||w.link||w.rb||w.cls==='service') continue; let b=0; for(const z of [0,1]) for(const [y,i] of at(end(w,z))) if(y.known && same(w,y) && (i===0||i===y.nd.length-1)) b=b?Math.min(b,y.n):y.n; if(b) set.push([w,b]); }
+    for(const [w,n] of set){ w.n=n; w.half=n*w.lw/2; w.known=true; ch=true; } }
+  // المخارج والمداخل
+  let moved=false; const near=(p,m,i0)=>{ const k=mk(p); let bd=1e9, r=null; for(let i=Math.max(1,i0-14);i<=Math.min(m.L.length-1,i0+14);i++){ const a=m.L[i-1], c=m.L[i], dx=(c[0]-a[0])*k, dy=(c[1]-a[1])*111320, l2=dx*dx+dy*dy; if(l2<.01) continue; const x=(p[0]-a[0])*k, y=(p[1]-a[1])*111320, t0=(x*dx+y*dy)/l2, t=Math.max(0,Math.min(1,t0)), ex=x-t*dx, ey=y-t*dy, d=Math.hypot(ex,ey); if(d<bd){ bd=d; const l=Math.sqrt(l2); r={lat:(ex*dy-ey*dx)/l, s:m.cs[i-1]+t*l, q:[a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t], hx:dx/l, hy:dy/l, out:(t0<0&&i===1)||(t0>1&&i===m.L.length-1), k}; } } return r; };
+  for(const w of RD.ways){ w.cut=[]; w.f0=0; w.f1=null; }
+  for(const w of RD.ways){ if(!w.link || w.len<12) continue; for(const z of [0,1]){ if(z && !w.one) continue; const id=end(w,z), C=at(id).filter(([m])=>m!==w && !m.link && !m.rb && m.one && m.cls!=='service');
+      const pts=[]; { let d=0; const src=z?w.L.map((p,i)=>[p,w.nd[i]]).reverse():w.L.map((p,i)=>[p,w.nd[i]]); pts.push(src[0]); for(let i=1;i<src.length;i++){ const a=src[i-1][0], b=src[i][0], l=dist(a,b), n=d<150?Math.max(1,Math.ceil(l/6)):1; for(let j=1;j<=n;j++) pts.push(j===n?src[i]:[[a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n],null]); d+=l; } }
+      // الشارع اللي يمشي معاه المخرج، مو اللي يقطعه
+      const p0=pts[0][0], far=(pts.find(x=>dist(x[0],p0)>18)||pts[pts.length-1])[0], h=z?bearing(far,p0):bearing(p0,far); let ms=C.map(([m,i])=>{ const a=m.L[Math.max(0,i-(z?0:1))], b=m.L[Math.min(m.L.length-1,i+(z?1:0))]; const a2=m.L[Math.max(0,i-1)], b2=m.L[Math.min(m.L.length-1,i+1)]; const A=dist(a,b)>.5?a:a2, B=dist(a,b)>.5?b:b2; return {m,i,df:Math.abs(ang(bearing(A,B)-h))}; }).filter(x=>x.df<50); if(!ms.length) continue;
+      ms.sort((a,b)=>((z?a.i>0:a.i<a.m.L.length-1)?0:1)-((z?b.i>0:b.i<b.m.L.length-1)?0:1)||a.df-b.df); const big=ms[0];
+      // نكمل على الشارع نفسه حتى لو انقسم بالبيانات لقطعتين
+      const chain=[]; { let m=big.m, i=big.i; const fw=z?-1:1; for(let g=0;g<4;g++){ chain.push([m,i]); const e=fw>0?m.L.length-1:0; const nx=at(m.nd[e]).find(([y,j])=>y!==m && !y.link && y.one && (y.name===m.name||y.ref===m.ref) && (fw>0?j===0:j===y.L.length-1)); if(!nx || dist(m.L[i],m.L[e])>160) break; m=nx[0]; i=nx[1]; } }
+      const pr=p=>{ let b=null; for(const [m,i] of chain){ const r=near(p,m,i); if(r && !r.out && (!b||Math.abs(r.lat)<Math.abs(b.lat))) b={...r,m}; } return b; };
+      let side=0; for(const [p] of pts){ const r=pr(p); if(!r) break; if(Math.abs(r.lat)>1.2){ side=Math.sign(r.lat); break; } } if(!side) continue;
+      const nw=pts.map(x=>x.slice()); let free=0, d=0, cut=null; for(let i=0;i<pts.length;i++){ if(i) d+=dist(nw[i-1][0],nw[i][0]); const r=pr(pts[i][0]); if(!r || d>150) break; const lat=r.lat*side, T=Math.max(0,r.m.half-w.half); if(lat>=r.m.half+w.half+.1){ free=d; break; }
+        if(lat<T){ const o=side*T; nw[i][0]=[r.q[0]+r.hy*o/r.k, r.q[1]-r.hx*o/111320]; moved=true; } if(Math.max(lat,T)>r.m.half-w.half+.4 || cut){ if(!cut||cut.m!==r.m){ cut={m:r.m,side,a:r.s,b:r.s}; r.m.cut.push(cut); } cut.a=Math.min(cut.a,r.s); cut.b=Math.max(cut.b,r.s); } free=d; }
+      if(z) nw.reverse(); w.L=nw.map(x=>x[0]); w.nd=nw.map(x=>x[1]); wayFin(w); if(z) w.f1=free; else w.f0=free; } }
+  if(moved) nodesFin();
+  // التقاطعات: خط الطرف ينقطع بس من الجهة اللي يطلع منها الشارع الثاني
+  for(const [,L] of RD.nodes){ if(L.length<2) continue; for(const [w,i] of L){ if(w.cls==='service'||w.link) continue; const s=w.cs[i], hw=bearing(w.L[Math.max(0,i-1)],w.L[Math.min(w.L.length-1,i+1)]);
+      for(const [y,j] of L){ if(y===w||y.link||y.tn!==w.tn||y.br!==w.br) continue; for(const dj of [-1,1]){ const q=y.L[j+dj]; if(!q) continue; const a=ang(bearing(y.L[j],q)-hw); if(Math.abs(a)<30||Math.abs(a)>150) continue; const r=y.half/Math.max(.5,Math.abs(Math.sin(rad(a))))+(y.cls==='service'?0:2.5); w.cut.push({side:Math.sign(a),a:s-r,b:s+r}); } } } } }
+// جزء من الشارع بين مسافتين
+function sub(w,a,b){ a=Math.max(0,a); b=Math.min(w.len,b); if(b-a<.6) return null; const o=[wayAt(w,a)]; for(let i=1;i<w.L.length-1;i++) if(w.cs[i]>a+.05&&w.cs[i]<b-.05) o.push(w.L[i]); o.push(wayAt(w,b)); return o; }
+function parts1(w,side){ let S=[[Math.max(w.f0||0,w.t0||0), w.len-Math.max(w.f1||0,w.t1||0)]]; for(const c of w.cut||[]){ if(side && c.side!==side) continue; if(!side && !w.cut.some(d=>d.side===-c.side && d.a<c.b && d.b>c.a)) continue; S=S.flatMap(([a,b])=>c.b<=a||c.a>=b?[[a,b]]:[[a,c.a],[c.b,b]].filter(x=>x[1]-x[0]>.6)); } return S.map(([a,b])=>sub(w,a,b)).filter(Boolean); }
 function roadsBuild(els){
   RD.ways=[]; RD.nodes=new Map(); RD.sig=[]; RD.pl=(RD.pl||[]).filter(p=>S.me&&dist(p.ll,S.me)<6000); K.nx.clear(); const sp=[];
   for(const e of els){ if(e.type==='node'){ const t=e.tags||{}, ll=[e.lon,e.lat]; if(t.highway==='traffic_signals') RD.sig.push({id:e.id,ll,t}); else if(t.place && (t['name:ar']||t.name) && !RD.pl.some(p=>p.id===e.id)) RD.pl.push({id:e.id,ll,n:(t['name:ar']||t.name).replace(/^(منطقة|ضاحية)\s+/,'')}); continue; }
@@ -2397,23 +2427,28 @@ function roadsBuild(els){
     const one=t.oneway==='yes'||t.oneway==='-1'||rb||(cls==='motorway'&&t.oneway!=='no')||(link&&t.oneway!=='no');
     const def=cls==='motorway'||cls==='trunk'?3:cls==='primary'?(one?3:4):cls==='secondary'?(one?2:4):link?1:cls==='service'?(one?1:2):2;
     const n=Math.max(1,Math.min(8,parseInt(t.lanes)||def)), lw=isBig(cls)||cls.startsWith('secondary')?3.6:cls==='service'?2.6:3.1;
-    const w={id:e.id,L,nd,t,cls,link,rb,one,n,lw,half:n*lw/2,big:isBig(cls),name:t['name:ar']||t.name||'',ref:t.ref||'',lv:parseInt(t.layer)||0, br:!!t.bridge&&t.bridge!=='no', tn:!!t.tunnel&&!/^(no|building_passage|culvert)$/.test(t.tunnel), sp:parseInt(t.maxspeed)||0, rp:[]}; if(w.br) w.lv=Math.max(1,Math.min(4,w.lv)); w.cs=[0]; for(let i=1;i<L.length;i++) w.cs.push(w.cs[i-1]+dist(L[i-1],L[i])); w.len=w.cs[L.length-1]; w.bb=[Math.min(...L.map(p=>p[0])),Math.min(...L.map(p=>p[1])),Math.max(...L.map(p=>p[0])),Math.max(...L.map(p=>p[1]))]; RD.ways.push(w);
-    nd.forEach((id,i)=>{ if(!RD.nodes.has(id)) RD.nodes.set(id,[]); RD.nodes.get(id).push([w,i]); });
+    const w={id:e.id,L,nd,t,cls,link,rb,one,n,lw,half:n*lw/2,big:isBig(cls),name:t['name:ar']||t.name||'',ref:t.ref||'',lv:parseInt(t.layer)||0, br:!!t.bridge&&t.bridge!=='no', tn:!!t.tunnel&&!/^(no|building_passage|culvert)$/.test(t.tunnel), sp:parseInt(t.maxspeed)||0, rp:[]}; if(w.br) w.lv=Math.max(1,Math.min(4,w.lv)); w.known=!!parseInt(t.lanes); wayFin(w); RD.ways.push(w);
     const m=parseInt(t.maxspeed); if(m>0) sp.push({type:'Feature',properties:{sp:m,hw:cls},geometry:{type:'LineString',coordinates:L}}); }
-  RD.ways.sort((a,b)=>a.lv-b.lv||a.half-b.half);
+  shapeRoads(); RD.ways.sort((a,b)=>a.lv-b.lv||a.half-b.half);
   RD.tun=null; RD.tk=''; RD.ak=null; heights(); if(K.m){ const w=RD.ways.find(x=>x.id===K.m.w.id); K.m=w?{...K.m,w}:null; if(K.m) tunAhead(true); } roadsDraw(); gantries(); barriers(); lights(); laneArrows();
   spdFeats=sp; map.getSource('spd')?.setData(fc(sp)); spdBox=RD.box; RD.ok=true; }
+// إذا الشارع يضيق أو يعرض، يتغير شوي شوي على 30 متر بدال ما ينقص مرة وحدة
+function asphalt(as,F,w,i){ const x=w.big?2.4:.8, P=h=>({w:h*2+x,k:i,b:w.big?1:0}); let a=0,b=w.len; w.tp=[]; if(!w.link && !w.rb && w.len>24) for(const z of [0,1]){ const y=(RD.nodes.get(w.nd[z?w.nd.length-1:0])||[]).map(q=>q[0]).find(q=>q!==w&&!q.link&&!q.rb&&q.cls===w.cls&&q.one===w.one&&q.name===w.name&&q.half<w.half-1); if(!y) continue;
+    const T=Math.min(30,w.len*.4), n=10; for(let j=0;j<n;j++){ const h=y.half+(w.half-y.half)*smooth((j+.5)/n), g=z?sub(w,w.len-T*(j+1)/n,w.len-T*j/n):sub(w,T*j/n,T*(j+1)/n); if(g){ as.push(F(g,P(h))); w.tp.push([g,h]); } } w['t'+z]=T; w['h'+z]=y.half; if(z) b=w.len-T; else a=T; }
+  const g=a||b<w.len?sub(w,a,b):w.L; if(g) as.push(F(g,P(w.half))); }
 function roadsDraw(){
   const as=[], ln=[], F=(g,p)=>({type:'Feature',properties:p,geometry:{type:'LineString',coordinates:g}});
-  RD.ways.forEach((w,i)=>{ if(w.br || (w.tn && !(RD.tun && RD.tun.has(w.id))) || (RD.cross && RD.cross.has(w.id))) return; as.push(F(w.L,{w:w.half*2+(w.big?2.4:.8),k:i,b:w.big?1:0})); if(w.cls==='service') return;
-    const e=w.half; if(w.big||w.link||w.cls.startsWith('secondary')){ ln.push(F(w.L,{o:-e,d:0,c:'y'}),F(w.L,{o:e,d:0,c:w.one&&w.big?'y':'w'})); }
-    const mid=w.one?-1:Math.round(w.n/2); for(let j=1;j<w.n;j++) ln.push(F(w.L,{o:j*w.lw-e,d:j===mid?(w.n>2?0:1):1,c:j===mid?'y':'w'})); });
+  RD.ways.forEach((w,i)=>{ if(w.br || (w.tn && !(RD.tun && RD.tun.has(w.id))) || (RD.cross && RD.cross.has(w.id))) return; asphalt(as,F,w,i); if(w.cls==='service') return;
+    const e=w.half; if(w.big||w.link||w.cls.startsWith('secondary')){ for(const [g,h] of w.tp) ln.push(F(g,{o:-h,d:0,c:w.one?'y':'w'}),F(g,{o:h,d:0,c:w.one&&w.big?'y':'w'})); for(const g of parts1(w,-1)) ln.push(F(g,{o:-e,d:0,c:w.one?'y':'w'})); for(const g of parts1(w,1)) ln.push(F(g,{o:e,d:0,c:w.one&&w.big?'y':'w'})); }
+    const mid=w.one?-1:Math.round(w.n/2), P0=w.n>1?parts1(w,0):[]; for(const G of P0) for(let j=1;j<w.n;j++) ln.push(F(G,{o:j*w.lw-e,d:j===mid?(w.n>2?0:1):1,c:j===mid?'y':'w'})); });
   map.getSource('rd')?.setData(fc(as)); map.getSource('rl')?.setData(fc(ln)); bridges(); }
 /* ارتفاع الشارع: الجسر مرفوع، وله صعدة ونزلة قبله وبعده */
 const HL=6.2, smooth=t=>{ t=Math.max(0,Math.min(1,t)); return t*t*(3-2*t); };
 function heights(){ for(const w of RD.ways){ if(!w.br) continue; w.H=w.lv*HL; w.e=[w.H,w.H]; }
   for(const w of RD.ways){ if(!w.br) continue; [0,1].forEach(z=>{ const O=(RD.nodes.get(w.nd[z?w.nd.length-1:0])||[]).map(x=>x[0]).filter(y=>y!==w&&y.br); if(O.length){ w.e[z]=(w.H+Math.max(...O.map(y=>y.H)))/2; return; }
-      const Z=w.H*15; let d0=0, n=wayNext(w,z?1:-1,true); for(let g=0;n && d0<Z && g<12;g++){ if(n.w.br||n.w.tn) break; n.w.rp.push({s:n.s,d:n.dir,d0,H:w.H,Z}); d0+=n.dir>0?n.w.len-n.s:n.s; n=wayNext(n.w,n.dir,true); } }); } }
+      const Z0=w.H*15, first=wayNext(w,z?1:-1,true); let Z=Z0, d0=0, n=first; for(let g=0,d=0;n && d<Z0 && g<12;g++){ const q=n.w; let hit=null; for(let i=0;i<q.nd.length;i++){ if(q.nd[i]==null) continue; const u=(q.cs[i]-n.s)*n.dir; if(u<=.5) continue; if((RD.nodes.get(q.nd[i])||[]).some(([y,j])=>y!==q && !y.link && !y.br && y.cls!=='service' && [-1,1].some(e=>{ const r=y.L[j+e]; if(!r) return false; const v=Math.abs(ang(bearing(y.L[j],r)-tanAt(q,q.cs[i]))); return v>40&&v<140; })) && (hit==null||u<hit)) hit=u; } if(hit!=null){ Z=Math.min(Z0,Math.max(30,d+hit-8)); break; } d+=n.dir>0?q.len-n.s:n.s; n=wayNext(q,n.dir,true); }
+      n=first; for(let g=0;n && d0<Z && g<12;g++){ if(n.w.br||n.w.tn) break; n.w.rp.push({s:n.s,d:n.dir,d0,H:w.H,Z}); d0+=n.dir>0?n.w.len-n.s:n.s; n=wayNext(n.w,n.dir,true); } });
+    w.nd.forEach((id,i)=>{ if(id==null||i===0||i===w.nd.length-1) return; for(const [y,j] of RD.nodes.get(id)||[]) if(y!==w && y.link && !y.br && !y.tn && (j===0||j===y.nd.length-1) && !y.rp.length) y.rp.push({s:y.cs[j],d:j?-1:1,d0:0,H:hAt(w,w.cs[i]),Z:Math.max(30,Math.min(w.H*15,y.len))}); }); } }
 function hAt(w,s){ if(w.br){ const f=Math.max(1,Math.min(w.len/2,55)); return s<f?w.e[0]+(w.H-w.e[0])*smooth(s/f):s>w.len-f?w.e[1]+(w.H-w.e[1])*smooth((w.len-s)/f):w.H; }
   let h=0; for(const r of w.rp||[]){ const x=(s-r.s)*r.d; if(x>=-.01) h=Math.max(h,r.H*(1-smooth((r.d0+x)/r.Z))); } return h; }
 const tanAt=(w,s)=>{ const e=s<=.01?0:s>=w.len-.01?1:-1; let h=bearing(wayAt(w,Math.max(0,s-1.5)),wayAt(w,Math.min(w.len,s+1.5))); if(e>=0){ const n=wayNext(w,e?1:-1,true); if(n){ const a=wayAt(n.w,n.s), b=wayAt(n.w,Math.max(0,Math.min(n.w.len,n.s+n.dir*3))), g=e?bearing(a,b):bearing(b,a); h+=ang(g-h)/2; } } return h; };
