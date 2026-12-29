@@ -2342,15 +2342,15 @@ function barriers(){ const out=[]; for(const w of RD.ways){ if(!w.one || w.link 
     for(let i=1;i<w.L.length;i++){ const a=w.L[i-1], b=w.L[i], k=Math.cos(rad(a[1]))*111320, K=111320, dx=(b[0]-a[0])*k, dy=(b[1]-a[1])*K, l=Math.hypot(dx,dy); if(l<1) continue;
       const nx=-dy/l, ny=dx/l, P=(p,o)=>[p[0]+nx*o/k,p[1]+ny*o/K], o=w.half+1.1; out.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[P(a,o),P(b,o),P(b,o+.5),P(a,o+.5),P(a,o)]]}}); } }
   map.getSource('bar')?.setData(fc(out)); }
-map.on('load',()=>{ try{
+map.on('load',()=>{ const add=(l,x)=>{ try{ map.addLayer(l,x); }catch(e){ console.warn('layer',l.id,e); } }; try{
   const L=map.getStyle().layers, ext=L.find(l=>l.type==='fill-extrusion')?.id||firstSymbol(), cap={'line-cap':'round','line-join':'round'};
-  ['rd','rl','bar','brg'].forEach(s=>map.addSource(s,{type:'geojson',data:fc([]),attribution:s==='rd'?'© OpenStreetMap':undefined}));
-  map.addLayer({id:'rd',type:'line',source:'rd',minzoom:16.5,layout:{...cap,'line-sort-key':['get','k']},paint:{'line-width':mpx(['get','w']),'line-color':['match',['get','b'],1,'#35373c','#404247']}},ext);
+  ['rd','rl','bar','brg'].forEach(s=>map.addSource(s,{type:'geojson',data:fc([])}));
+  add({id:'rd',type:'line',source:'rd',minzoom:16.5,layout:{...cap,'line-sort-key':['get','k']},paint:{'line-width':mpx(['get','w']),'line-color':['match',['get','b'],1,'#35373c','#404247']}},ext);
   const col=['match',['get','c'],'y','#f2b62c','#f4f4f0'], base={'line-color':col,'line-offset':mpx(['get','o'])};
-  map.addLayer({id:'rl-s',type:'line',source:'rl',minzoom:17,filter:['==',['get','d'],0],paint:{...base,'line-width':mpx(.18)}},ext);
-  map.addLayer({id:'rl-d',type:'line',source:'rl',minzoom:17,filter:['==',['get','d'],1],paint:{...base,'line-width':mpx(.18),'line-dasharray':[16,34]}},ext);
-  map.addLayer({id:'bar',type:'fill-extrusion',source:'bar',minzoom:16.5,paint:{'fill-extrusion-color':'#c9c5ba','fill-extrusion-height':.9,'fill-extrusion-opacity':.96}});
-  map.addLayer({id:'brg',type:'fill-extrusion',source:'brg',minzoom:15.5,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':.97}});
+  add({id:'rl-s',type:'line',source:'rl',minzoom:17,filter:['==',['get','d'],0],paint:{...base,'line-width':mpx(.18)}},ext);
+  add({id:'rl-d',type:'line',source:'rl',minzoom:17,filter:['==',['get','d'],1],paint:{...base,'line-width':mpx(.18),'line-dasharray':[16,34]}},ext);
+  add({id:'bar',type:'fill-extrusion',source:'bar',minzoom:16.5,paint:{'fill-extrusion-color':'#c9c5ba','fill-extrusion-height':.9,'fill-extrusion-opacity':.96}});
+  add({id:'brg',type:'fill-extrusion',source:'brg',minzoom:15.5,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':.97}});
   for(const [id,a,b] of [['route-case',13,34],['route',8,24]]) if(map.getLayer(id)) map.setPaintProperty(id,'line-width',['interpolate',['linear'],['zoom'],17,a,20,b]);
 }catch(e){ console.warn('drive layers',e); }
   try{ map.setSky && map.setSky({'sky-color':'#3f6fa8','horizon-color':'#f0b27a','fog-color':'#e8c9a4','sky-horizon-blend':.7,'horizon-fog-blend':.6,'fog-ground-blend':.75}); }catch{} });
@@ -2400,6 +2400,7 @@ const AHEAD={fuel:['⛽','محطة بنزين'],restaurant:['🍽️','مطعم'
 function aheadList(ll, hd, skipRoad){
   const k=Math.cos(rad(ll[1]))*111320, s=Math.sin(rad(hd)), o=Math.cos(rad(hd)), at=p=>{ const x=(p[0]-ll[0])*k, y=(p[1]-ll[1])*111320; return [x*s+y*o, Math.abs(x*o-y*s)]; }, out=[];
   if(POI.vec) try{ const seen=new Set(); for(const f of map.querySourceFeatures(POI.vec,{sourceLayer:'poi'})){ const q=f.properties||{}, a=AHEAD[q.class]; if(!a || f.geometry.type!=='Point') continue; const [d,l]=at(f.geometry.coordinates); if(d<25||d>450||l>70) continue; const n=q['name:ar']||q.name||a[1], id=q.class+n; if(seen.has(id)) continue; seen.add(id); out.push([d,a[0]+' '+n,q.class==='fuel'?0:1]); } }catch{}
+  for(const m of LM) if(m.ll){ const [d,l]=at(m.ll); if(d>80&&d<1800&&l<Math.max(120,d*.45)) out.push([d,'🏙️ '+m.n,-1]); }
   let rb=null; for(const w of RD.ways) if(w.rb) for(const p of w.L){ const [d,l]=at(p); if(d>20&&d<400&&l<25&&(!rb||d<rb)) rb=d; } if(rb) out.push([rb,'🔄 دوار',0]);
   let cur=null, bd=14; for(const w of RD.ways){ if(w.rb) continue; for(let i=1;i<w.L.length;i++){ const a=w.L[i-1], b=w.L[i], h=bearing(a,b), df=Math.abs(((h-hd)%360+540)%360-180), rev=df>150; if((df>30&&!rev)||(rev&&w.one)) continue; const ax=(a[0]-ll[0])*k, ay=(a[1]-ll[1])*111320, dx=(b[0]-a[0])*k, dy=(b[1]-a[1])*111320, l2=dx*dx+dy*dy; if(!l2) continue; const t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l2)), d=Math.hypot(ax+t*dx,ay+t*dy); if(d<bd){ bd=d; cur=[w,i,rev]; } } }
   if(cur){ const [w,i,rev]=cur, P=rev?w.L.slice(0,i).reverse():w.L.slice(i); let d=0, p=ll; for(let j=0;j+1<P.length && d<350;j++){ d+=dist(p,P[j]); p=P[j]; const t=((bearing(P[j],P[j+1])-hd)%360+540)%360-180; if(Math.abs(t)>38){ if(d>25) out.push([d,t>0?'↪️ لفة يمين':'↩️ لفة يسار',0]); break; } }
@@ -2417,6 +2418,26 @@ function prep2(rt){ const c=rt.geometry.coordinates; rt.cum=[0]; for(let i=1;i<c
 function demoStop(){ clearInterval(D.dT); D.demo=false; D.on=false; D.n=0; D.trail=[]; UI.kmh=null; UI.hd=null; map.getSource('trail')?.setData(fc([])); $('strt').classList.add('hide'); CAR.ll=null; locate(true); uiTick(); }
 { const b=document.createElement('button'); b.className='btn go'; b.id='uDemo'; b.style.cssText='width:100%;margin-bottom:10px'; b.textContent='▶ جرب شاشة القيادة وانت قاعد'; b.onclick=demoStart; $('uX').before(b); }
 if(/demo/.test(location.search)) map.on('load',()=>setTimeout(demoStart,2500));
+
+/* ----- معالم الديرة: مجسمات مبسطة من رسمنا، بارتفاعاتها الحقيقية ----- */
+const LM=[
+  {k:'hamra', n:'برج الحمرا', ll:[47.9932,29.3790], h:413},
+  {k:'abraj', n:'أبراج الكويت', ll:[48.00306,29.39000], h:187},
+  {k:'tahrir', n:'برج التحرير', ll:null, h:372, q:['برج التحرير','Liberation Tower']}];     // مكانه من OpenStreetMap، وما ينرسم لين نلقاه
+function ringAt(c,r,n=20,ox=0,oy=0){ const k=Math.cos(rad(c[1]))*111320, g=[]; for(let i=0;i<=n;i++){ const a=i/n*2*Math.PI; g.push([c[0]+(ox+r*Math.cos(a))/k, c[1]+(oy+r*Math.sin(a))/111320]); } return g; }
+function landmarks(){
+  const out=[], F=(g,b,h,c)=>out.push({type:'Feature',properties:{b,h,c},geometry:{type:'Polygon',coordinates:[g]}});
+  const cone=(c,r0,r1,b,h,col,ox,oy,n=8)=>{ for(let i=0;i<n;i++) F(ringAt(c,r0+(r1-r0)*(i+.5)/n,18,ox,oy),b+(h-b)*i/n,b+(h-b)*(i+1)/n,col); };
+  const ball=(c,r,y,ox,oy)=>{ const col=['#2f8f9d','#3aa6a0','#4bb3ae','#2c7fa3','#57b8a6','#3b93b5']; for(let i=0;i<12;i++){ const a=-1+2*(i+.5)/12; F(ringAt(c,r*Math.sqrt(1-a*a),26,ox,oy),y-r+2*r*i/12,y-r+2*r*(i+1)/12,col[i%6]); } };
+  for(const m of LM){ if(!m.ll) continue; const c=m.ll, W='#e9e4d8';
+    if(m.k==='abraj'){ cone(c,9.5,.6,0,187,W,0,0,16); ball(c,16,80,0,0); ball(c,10.5,116,0,0); cone(c,9.5,.6,0,147,W,-62,-22,14); ball(c,15.5,96,-62,-22); cone(c,5.5,.5,0,113,W,-34,40,12); }
+    if(m.k==='tahrir'){ cone(c,17,8,0,300,'#d9d3c4',0,0,14); cone(c,14,25,146,162,'#b9c4cc',0,0,3); F(ringAt(c,26,28),162,176,'#4d6f8c'); cone(c,24,13,176,188,'#b9c4cc',0,0,3); F(ringAt(c,15,24),240,252,'#4d6f8c'); cone(c,4,.7,300,372,'#cfd3d6',0,0,8); }
+    if(m.k==='hamra'){ const k=Math.cos(rad(c[1]))*111320, P=(x,y)=>[c[0]+x/k,c[1]+y/111320]; for(let i=0;i<20;i++){ const t=i/20, s=31-5*t, a=(-150+95*t)*Math.PI/180, q=[], n=28; for(let j=0;j<=n;j++){ const th=a+1.25+(2*Math.PI-1.25)*j/n, r=s/Math.max(Math.abs(Math.cos(th)),Math.abs(Math.sin(th))); q.push(P(Math.min(r,s*1.28)*Math.cos(th),Math.min(r,s*1.28)*Math.sin(th))); } q.push(P(s*.25*Math.cos(a+.6),s*.25*Math.sin(a+.6))); q.push(q[0]); F(q,413*t*.93,413*(t+.05)*.93+(i===19?413*.07:0),i%2?'#9fb0ba':'#b7c4cb'); } } }
+  map.getSource('lm')?.setData(fc(out)); }
+async function lmFind(){ for(const m of LM){ if(m.ll) continue; const key='kmap-lm-'+m.k; try{ m.ll=JSON.parse(localStorage.getItem(key)); }catch{} if(m.ll || !navigator.onLine) continue;
+    for(const q of m.q){ try{ const r=await (await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&bounded=1&viewbox=47.95,29.40,48.02,29.35&q='+encodeURIComponent(q))).json(); if(r[0]){ m.ll=[+r[0].lon,+r[0].lat]; try{ localStorage.setItem(key,JSON.stringify(m.ll)); }catch{} break; } }catch{} await sleepMs(1200); } }
+  landmarks(); }
+map.on('load',()=>{ try{ map.addSource('lm',{type:'geojson',data:fc([])}); map.addLayer({id:'lm',type:'fill-extrusion',source:'lm',minzoom:12,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':1}}); landmarks(); lmFind(); }catch(e){ console.warn('lm',e); } });
 }
 </script>
 </body>
