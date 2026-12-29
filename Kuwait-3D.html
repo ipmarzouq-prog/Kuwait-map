@@ -1059,6 +1059,7 @@ function urlsFor(boxes){
   layer(EOX,6,10,[KW]); layer(EOX,11,14,boxes); // صور القمر الصناعي
   layer(DEM,7,10,[KW]); layer(DEM,11,12,boxes); // التضاريس
   brTilesFor(boxes).forEach(u=>urls.add(u));          // ماركات المحلات
+  urls.add(PL.url);                                     // أسامي مناطق البر
   urls.add('https://tiles.openfreemap.org/styles/liberty'); if(vurl) urls.add(vurl);
   if(st.glyphs){ const fonts=new Set(); st.layers.forEach(l=>{ let f=l.layout && l.layout['text-font']; if(Array.isArray(f) && f[0]==='literal') f=f[1];
       if(Array.isArray(f) && f.every(x=>typeof x==='string')) fonts.add(f.join(',')); });
@@ -1425,6 +1426,65 @@ map.on('load', () => {
   map.addLayer({id:'offroad',type:'line',source:POI.vec,'source-layer':'transportation',minzoom:10,filter:trk,
     layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#8b5a2b','line-width':['interpolate',['linear'],['zoom'],10,1,16,3.5],'line-dasharray':[2.2,1.4]}}, below);
 });
+/* ----- أسامي مناطق البر والمعالم (من OpenStreetMap): مناطق، طعوس، جال، وديان، قارات، سبخات، جزر -----
+   سؤال واحد لكل الكويت، ينحفظ بالجهاز ويشتغل بدون نت، ويتجدد كل شهر إذا فيه نت. */
+const PL = (()=>{ const b=`${KW[1]},${KW[0]},${KW[3]},${KW[2]}`;
+  const q=`[out:json][timeout:90];(`+
+    `node["place"~"^(locality|isolated_dwelling|plateau|region|island|islet)$"]["name"](${b});`+
+    `way["place"~"^(locality|plateau|region|island|islet)$"]["name"](${b});`+
+    `nwr["natural"~"^(valley|ridge|dune|sand|hill|peak|saddle|cliff|desert|plateau|depression|spring|wetland|bare_rock|scree|cape|bay)$"]["name"](${b});`+
+    `nwr["landuse"="salt_pond"]["name"](${b});nwr["man_made"="water_well"]["name"](${b});`+
+    `way["waterway"~"^(wadi|dry_river|stream|river)$"]["name"](${b});)->.a;`+
+    `(way.a["natural"~"^(ridge|valley|cliff|arete)$"];way.a["waterway"];)->.l;(.a; - .l;)->.p;.p out center tags;.l out tags geom;`;
+  return {url:'https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q), done:false}; })();
+function plKind(t){
+  const n=t.natural, w=t.wetland;
+  if(t.waterway || n==='valley') return ['valley',3];
+  if(n==='ridge' || n==='cliff' || n==='arete') return ['ridge',2];
+  if(n==='desert' || n==='depression' || n==='plateau' || t.place==='plateau' || t.place==='region') return ['area',1];
+  if(n==='sand' || n==='dune') return ['sand',2];
+  if(n==='hill' || n==='peak' || n==='saddle' || n==='bare_rock' || n==='scree') return ['hill',3];
+  if(t.landuse==='salt_pond' || (n==='wetland' && (w==='saltmarsh'||w==='saltern'||w==='tidalflat'||!w))) return ['salt',2];
+  if(t.man_made==='water_well' || n==='spring') return ['well',4];
+  if(t.place==='island' || t.place==='islet' || n==='cape' || n==='bay') return ['sea',2];
+  return ['loc',3];
+}
+function plFeatures(j){
+  const out=[];
+  for(const e of j.elements||[]){ const t=e.tags||{}, nm=(t['name:ar']||t.name||'').trim(); if(!nm) continue;
+    const [k,r]=plKind(t), p={n:nm.slice(0,40), k, r};
+    if(e.geometry && e.geometry.length>1){ out.push({type:'Feature',properties:p,geometry:{type:'LineString',coordinates:e.geometry.map(g=>[g.lon,g.lat])}}); continue; }
+    const lon=e.lon ?? e.center?.lon, lat=e.lat ?? e.center?.lat; if(!isFinite(lon) || !isFinite(lat)) continue;
+    out.push({type:'Feature',properties:p,geometry:{type:'Point',coordinates:[lon,lat]}}); }
+  return out;
+}
+async function plLoad(){
+  if(PL.done || PL.busy) return; PL.busy=true;
+  try{
+    let r=await caches.match(PL.url); const age=Date.now()-(+localStorage.getItem('kmapPlacesAt')||0);
+    if((!r || age>30*864e5) && navigator.onLine){ try{ const net=await fetch(PL.url); if(net.ok){ (await caches.open('kmap-brands')).put(PL.url, net.clone()).catch(()=>{}); localStorage.setItem('kmapPlacesAt', Date.now()); r=net; } }catch{} }
+    if(r){ const f=plFeatures(await r.json()); map.getSource('dnames')?.setData(fc(f)); PL.done=true; }
+  }catch{}
+  PL.busy=false;
+}
+map.on('load', () => {
+  map.addSource('dnames',{type:'geojson',data:fc([])});
+  const col=['match',['get','k'],'valley','#1f5f8b','ridge','#5b3716','hill','#5b3716','sand','#8a4b14','salt','#3d6f73','well','#1f5f8b','sea','#1f5f8b','area','#6b3b10','#3b2a1a'];
+  const mz=['match',['get','k'],'area',8,'sand',9,'salt',9,'sea',9,'loc',10,'ridge',9,'valley',10,'hill',11,'well',12,10];
+  const lbl=['case',['==',['get','k'],'hill'],['concat','▲ ',['get','n']],['==',['get','k'],'well'],['concat','◉ ',['get','n']],['get','n']];
+  const below=firstSymbol();
+  map.addLayer({id:'dn-ln',type:'symbol',source:'dnames',minzoom:9,filter:['==',['geometry-type'],'LineString'],
+    layout:{'symbol-placement':'line','symbol-spacing':400,'text-field':['get','n'],'text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],9,12,14,16],
+      'text-max-angle':35,'text-keep-upright':true,'text-pitch-alignment':'viewport'},
+    paint:{'text-color':col,'text-halo-color':'rgba(255,248,235,.95)','text-halo-width':1.8}}, below);
+  map.addLayer({id:'dn-pt',type:'symbol',source:'dnames',minzoom:8,filter:['all',['==',['geometry-type'],'Point'],['>=',['zoom'],mz]],
+    layout:{'text-field':lbl,'text-font':['Noto Sans Bold'],'symbol-sort-key':['get','r'],
+      'text-size':['interpolate',['linear'],['zoom'],8,['match',['get','k'],'area',15,12],14,['match',['get','k'],'area',20,'well',13,16]],
+      'text-max-width':8,'text-padding':6,'text-pitch-alignment':'viewport','text-variable-anchor':['center','top','bottom'],'text-radial-offset':.4},
+    paint:{'text-color':col,'text-halo-color':'rgba(255,248,235,.95)','text-halo-width':1.8,'text-opacity':['match',['get','k'],'area',.85,1]}}, below);
+  plLoad();
+});
+window.addEventListener('online', () => plLoad());
 const ELEV = {tiles:new Map()};
 function demTile(z,x,y){
   const k=z+'/'+x+'/'+y; if(ELEV.tiles.has(k)) return ELEV.tiles.get(k);
