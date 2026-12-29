@@ -324,6 +324,11 @@ body.mini #mS.on{opacity:1;visibility:visible;transform:none}
 #mS b{flex:none;font:900 22px Orbitron,Cairo,sans-serif;color:#fff;white-space:nowrap}
 #mS span{min-width:0;font-size:15.5px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media (prefers-reduced-motion:reduce){#unit,#top,#dash,.uT,#uEnd,#hudfx,#mini,#mS{transition:none}}
+/* شاشة القيادة */
+#gan{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+#gan canvas{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.carS.low{background-image:url(ui/car2.webp);background-size:1300% 100%}
+#strt span i{font-style:normal;display:block}
 #strt{position:fixed;z-index:4;left:14px;bottom:calc(env(safe-area-inset-bottom) + 116px);max-width:min(74vw,340px);padding:7px 14px;border-radius:16px;color:#fff3dc;background:rgba(8,8,10,.82);box-shadow:inset 0 1px 0 rgba(255,236,190,.35);opacity:0;visibility:hidden;transition:opacity .3s}
 body.mini #strt{opacity:1;visibility:visible}
 #strt b{display:block;font-size:18px;font-weight:800;line-height:1.3}#strt span{display:block;font-size:14px;font-weight:700;line-height:1.35;color:var(--gold)}#strt b:empty,#strt span:empty{display:none}
@@ -384,6 +389,7 @@ body.mini #strt{opacity:1;visibility:visible}
   <button class="sw" id="wCrew" aria-pressed="false"><i><svg viewBox="0 0 24 24"><path d="M12 13V21M9 10a3 3 0 1 1 6 0 3 3 0 1 1-6 0M6.500 15a7.500 7.500 0 0 1 0-10M17.500 5a7.500 7.500 0 0 1 0 10"/></svg></i><span>ربعي</span></button>
   <button class="sw" id="wFind" aria-pressed="false"><i><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg></i><span>بحث</span></button>
 </div>
+<div id="gan" aria-hidden="true"></div>
 <div id="strt" class="hide"><b></b><span></span></div>
 <div id="mS" aria-hidden="true"><i></i><b></b><span></span></div>
 <button id="mini" aria-label="اظهر الأزرار"><div id="mG"><svg viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-width="13"><circle cx="100" cy="100" r="86" stroke="#3b2c18" pathLength="360" stroke-dasharray="240 120" transform="rotate(150 100 100)"/><circle id="mA" cx="100" cy="100" r="86" stroke="url(#gA)" pathLength="360" stroke-dasharray="0 360" transform="rotate(150 100 100)"/></g></svg><div id="mV">0</div><small>كم/س</small></div><div id="mL" class="hide"></div><div id="mR" class="hide"></div></button>
@@ -580,6 +586,7 @@ map.on('load', () => {
 let spdBox=null, spdT, spdFeats=[];
 map.on('moveend', () => { clearTimeout(spdT); spdT=setTimeout(loadSpeeds, S.nav?2500:700); });
 async function loadSpeeds(){
+  if(typeof D!=='undefined' && RD.ok && driving()) return;
   if(!S.spd || map.getZoom()<13) return;
   const b=map.getBounds(), w=b.getWest(), e=b.getEast(), so=b.getSouth(), n=b.getNorth();
   if(spdBox && w>=spdBox[0] && so>=spdBox[1] && e<=spdBox[2] && n<=spdBox[3]) return;
@@ -612,7 +619,10 @@ const line = c => ({type:'Feature',properties:{},geometry:{type:'LineString',coo
 const carEl = document.createElement('div'), carIn = document.createElement('div'); carIn.className='carS'; carEl.append(carIn);
 const carM = new maplibregl.Marker({element:carEl, rotationAlignment:'viewport', pitchAlignment:'viewport'});
 const CAR = {ll:null, from:null, to:null, t0:0, dur:1000, last:0, h:0, hTo:0, raf:0, fr:-1, onMove:null};
-function carFrame(){ const n=((Math.round((CAR.h-map.getBearing())/10)%36)+36)%36; if(n!==CAR.fr){ CAR.fr=n; carIn.style.backgroundPosition=(n%6)*20+'% '+Math.floor(n/6)*20+'%'; } }
+function carFrame(){ const z=map.getZoom(), sc=Math.max(.8,Math.min(1.5,pxpm(z)*7.4/128)), rel=((CAR.h-map.getBearing())%360+540)%360-180, low=z>=18.4&&map.getPitch()>58&&Math.abs(rel)<=64;
+  carIn.style.transform='scale('+sc.toFixed(3)+')'; if(low!==CAR.low){ CAR.low=low; CAR.fr=-1; carIn.classList.toggle('low',low); }
+  if(low){ const f=Math.round(rel/10)+6; if(f!==CAR.fr){ CAR.fr=f; carIn.style.backgroundPosition=(Math.max(0,Math.min(12,f))/12*100)+'% 0'; } return; }
+  const n=((Math.round((CAR.h-map.getBearing())/10)%36)+36)%36; if(n!==CAR.fr){ CAR.fr=n; carIn.style.backgroundPosition=(n%6)*20+'% '+Math.floor(n/6)*20+'%'; } }
 function carStep(){ CAR.raf=0; const k=Math.min(1,(performance.now()-CAR.t0)/CAR.dur); let more=k<1;
   if(CAR.to){ CAR.ll=[CAR.from[0]+(CAR.to[0]-CAR.from[0])*k, CAR.from[1]+(CAR.to[1]-CAR.from[1])*k]; carM.setLngLat(CAR.ll); CAR.onMove && CAR.onMove(k>=1); }
   const d=((CAR.hTo-CAR.h)%360+540)%360-180; if(Math.abs(d)>1){ CAR.h=(CAR.h+d*.12+360)%360; more=true; } else CAR.h=CAR.hTo;
@@ -623,7 +633,7 @@ const car = {
     if(!CAR.ll || document.hidden || gap>6000 || dist(CAR.ll,ll)>200){ CAR.ll=CAR.from=CAR.to=[ll[0],ll[1]]; carM.setLngLat(ll); }
     else { CAR.from=CAR.ll; CAR.to=[ll[0],ll[1]]; CAR.t0=n; CAR.dur=Math.max(300,Math.min(1200,gap)); carGo(); } return car; },
   setRotation(h){ CAR.hTo=h; carGo(); return car; },
-  addTo(m){ if(!CAR.on){ CAR.on=true; carM.addTo(m); map.on('rotate',carFrame); carFrame(); } return car; } };
+  addTo(m){ if(!CAR.on){ CAR.on=true; carM.addTo(m); ['rotate','zoom','pitch'].forEach(v=>map.on(v,carFrame)); carFrame(); } return car; } };
 const destM = new maplibregl.Marker({color:'#e5484d'});
 
 /* ===== الموقع ===== */
@@ -765,7 +775,7 @@ async function onPos(ll, speed){
   const heading = bearing(c[seg], c[Math.min(seg+1,c.length-1)]);
   car.setLngLat(ll).setRotation(heading).addTo(map);
   const kmh = Math.round(Math.max(0,(speed||0))*3.6);
-  $('spd').textContent = kmh; UI.kmh = kmh; $('speed').style.setProperty('--v', Math.min(kmh,180)/180);
+  $('spd').textContent = kmh; UI.kmh = kmh; UI.hd = heading; roadsLoad(ll); $('speed').style.setProperty('--v', Math.min(kmh,180)/180);
   const ms = rt.legs.length===1 ? rt.legs[0].annotation?.maxspeed?.[seg] : null;
   let lim = ms && ms.speed ? (ms.unit==='mph'? Math.round(ms.speed*1.609) : ms.speed) : null;
   if(!lim) lim = nearSpeed(ll);
@@ -774,7 +784,7 @@ async function onPos(ll, speed){
   $('speed').classList.toggle('over', !!over);
   if(over && Date.now() - (S.warnT||0) > 30000){ S.warnT = Date.now(); say('انتبه، السرعة المسموحة ' + lim); }
 
-  map.easeTo({center:ll, bearing:heading, pitch:S.is3d?68:0, zoom:S.is3d?17.5:16.5, duration:1000, easing:LIN,
+  map.easeTo({center:ll, bearing:heading, pitch:S.is3d?76:0, zoom:S.is3d?driveZoom():16.5, duration:1000, easing:LIN,
     padding:uiPad()});
 
   // خروج عن المسار → إعادة حساب
@@ -2152,7 +2162,7 @@ function uiPad(){ if(document.body.classList.contains('mini')) return {top:inner
   const s=+getComputedStyle(document.documentElement).getPropertyValue('--s')||1, b=s*({cab:346,lamp:190,book:400}[document.body.dataset.ui]||346);
   return {top:Math.max(0,innerHeight-b-150), bottom:b, left:0, right:0}; }
 function uiSpeed(){ if(UI.W!=null || !navigator.geolocation) return;
-  UI.W=navigator.geolocation.watchPosition(p=>{ const c=p.coords; if(S.sim) return; const m=driveMotion(c,p.timestamp); UI.kmh=m.sp==null?null:Math.round(m.sp*3.6); UI.hd=m.hd;
+  UI.W=navigator.geolocation.watchPosition(p=>{ const c=p.coords; if(S.sim || D.demo) return; const m=driveMotion(c,p.timestamp); UI.kmh=m.sp==null?null:Math.round(m.sp*3.6); UI.hd=m.hd;
     if(!S.nav && !T.rec && !T.fol){ S.me=m.ll; car.setLngLat(S.me).addTo(map); if(m.hd!=null) car.setRotation(m.hd); }
     driveFix(m, c.accuracy);
   }, e=>{ if(e.code===1){ navigator.geolocation.clearWatch(UI.W); UI.W=null; } }, {enableHighAccuracy:true, maximumAge:1500}); }
@@ -2173,7 +2183,7 @@ function uiRows(){
   else rows.push(['دروبي','⚑','افتح دروبك المحفوظة','trk'],['سجّل','●','ابدأ تسجيل درب جديد','rec'],['بدون نت','⬇','احفظ خريطة المنطقة اللي قدامك','area']);
   return rows; }
 function uiTick(){
-  const b=document.body, p=b.dataset.panel||'idle', drv=!!(S.nav||T.fol);
+  const b=document.body, p=b.dataset.panel||'idle', drv=!!(S.nav||T.fol||D.demo);
   b.classList.toggle('dash',['idle','nav','rec','fol'].includes(p)); b.classList.toggle('drv',drv); b.classList.toggle('navi',!!S.nav); b.classList.toggle('folw',!!T.fol); if(p!=='idle') b.classList.remove('find');
   if(!b.classList.contains('dash')) return;
   const k=UI.kmh; setT($('dV'), k==null?(UI.W!=null||S.sim?'0':'–'):String(k)); $('gArc').setAttribute('stroke-dasharray', Math.min(k||0,160)*1.5+' 360');
@@ -2197,7 +2207,7 @@ $('wBack').onclick=()=>{ if(T.fol) $('fStop').onclick(); else if(T.rec) $('rHome
 $('wMark').onclick=()=>{ if(T.rec) markStart(T.rec); else if(T.fol && T.fol.t && T.sel===T.fol.t) markStart(T.sel); else toast('ابدأ تسجيل درب أول، وبعدها حط العلامة'); uiTick(); };
 $('wCrew').onclick=()=>{ GRP_ON ? grpOpen() : $('bTrk').onclick(); uiTick(); }; if(!GRP_ON) { $('wCrew').lastElementChild.textContent='دروبي'; $('wCrew').querySelector('path').setAttribute('d','M5 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4M19 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4M7 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6H17'); }
 $('wFind').onclick=()=>{ if(document.body.classList.toggle('find')) $('q').focus(); uiTick(); };
-$('uEnd').onclick=()=>{ if(S.nav) $('bStop').onclick(); else $('fStop').onclick(); uiTick(); };
+$('uEnd').onclick=()=>{ if(D.demo) return demoStop(); if(S.nav) $('bStop').onclick(); else $('fStop').onclick(); uiTick(); };
 $('uLoc').onclick=()=>$('bLoc').onclick();
 $('uLay').onclick=()=>$('uTray').classList.remove('hide'); $('uX').onclick=()=>$('uTray').classList.add('hide');
 $('uTray').onclick=e=>{ if(e.target===$('uTray')) $('uTray').classList.add('hide'); };
@@ -2248,13 +2258,14 @@ function trailAdd(ll){ const l=D.trail[D.trail.length-1]; if(l && dist(l,ll)>400
 function driveMotion(c, ts){ const ll=[c.longitude,c.latitude], p=D.prev; let sp=c.speed!=null && c.speed>=0 ? c.speed : null, hd=c.heading!=null && !isNaN(c.heading) && sp>1 ? c.heading : null;
   if(p){ const m=dist(p.ll,ll), dt=(ts-p.ts)/1000; if(dt>0 && dt<10){ if(sp==null && c.accuracy<=40) sp=m/dt; if(hd==null && m>Math.max(6,c.accuracy*.5) && sp>1.5) hd=bearing(p.ll,ll); } if(m>5 || dt>8) D.prev={ll,ts}; } else D.prev={ll,ts};
   return {ll, sp, hd}; }
-function driveCam(ll, hd, first){ map.easeTo({center:ll, bearing:hd==null?map.getBearing():hd, pitch:S.is3d?68:0, ...(first?{zoom:17.3}:{}), duration:first?1400:1000, easing:LIN, padding:uiPad()}); }
+function driveCam(ll, hd, first){ map.easeTo({center:ll, bearing:hd==null?map.getBearing():hd, pitch:S.is3d?76:0, zoom:S.is3d?driveZoom():17.3, duration:first?1400:1000, easing:LIN, padding:uiPad()}); }
 function driveFix(m, acc){
   if(acc<=40 && m.sp>1) trailAdd(m.ll);
   if(document.body.dataset.panel && document.body.dataset.panel!=='idle' || S.nav || T.rec || T.fol || T.got){ D.on=false; D.n=0; return; }
   if(m.sp>2 && m.hd!=null) D.n++; else if(!D.on) D.n=0;
   if(Date.now()<D.hold || miniBusy()) return;
   const first=!D.on && D.n>=2; if(first){ D.on=true; wakeOn(); }
+  if(D.on) roadsLoad(m.ll);
   if(D.on) driveCam(m.ll, m.hd, first || D.back); D.back=false; }
 map.on('dragstart',e=>{ if(e.originalEvent){ D.hold=Date.now()+12000; D.back=true; } });
 ['zoomstart','rotatestart','pitchstart'].forEach(v=>map.on(v,e=>{ if(e.originalEvent) D.hold=Math.max(D.hold,Date.now()+4000); }));
@@ -2271,8 +2282,141 @@ function streetTick(){ const e=$('strt'); if(!S.me || document.hidden || Date.no
   const hd=S.sim||S.nav ? CAR.hTo : UI.hd; if(!(UI.kmh>4) || hd==null) return;                    // واقف: يبقى آخر اسم
   const rs=roadsNear(), here=roadAt(rs,S.me,25,hd); let next=null;
   if(!S.nav){ const k=Math.cos(rad(S.me[1]))*111320; for(let m=40;m<=500 && !next;m+=20){ const p=[S.me[0]+Math.sin(rad(hd))*m/k, S.me[1]+Math.cos(rad(hd))*m/111320], n=roadAt(rs,p,12,null,here); if(n) next=[n,m]; } }
-  setT(e.children[0], here||''); setT(e.children[1], next ? 'قدامك '+next[0]+' · '+fmtDist(next[1]) : ''); e.classList.toggle('hide', !here && !next); }
+  const L=aheadList(S.me,hd); if(next) L.push([next[1],'🛣️ '+next[0],0]); L.sort((a,b)=>(a[0]+a[2]*60)-(b[0]+b[2]*60));
+  const w=RD.cur, info=w && w.cls!=='service' ? (w.one?w.n+(w.n===1?' حارة':w.n===2?' حارتين':' حارات').replace(/^ /,' '):'رايح راجع') : '';
+  setT(e.children[0], [here||(w&&w.name)||'', info.replace('2 حارتين','حارتين').replace('1 حارة','حارة وحدة')].filter(Boolean).join(' · ')); const tx=L.slice(0,2).map(x=>x[1]+' · '+fmtDist(x[0])), key=tx.join('|'); if(e.dataset.k!==key){ e.dataset.k=key; e.children[1].textContent=''; tx.forEach(t=>{ const i=document.createElement('i'); i.textContent=t; e.children[1].append(i); }); }
+  e.classList.toggle('hide', !e.children[0].textContent && !tx.length); }
 setInterval(streetTick,500);
+
+/* =====================================================================
+   شاشة القيادة: الشارع بحاراته، والحاجز، واللوحات، والكاميرا ورا السيارة.
+   كل شي من بيانات OpenStreetMap: اللي مو مسجل فيها ما يطلع، وما نخترع لوحات.
+   ===================================================================== */
+const RD={ways:[], box:null, busy:false, t:0, gan:[], nodes:new Map(), ok:false};
+const MPX=[.24,61.45];                                            // بكسل لكل متر عند زوم 14 و22 (عرض الكويت)
+const mpx=e=>['interpolate',['exponential',2],['zoom'],14,['*',e,MPX[0]],22,['*',e,MPX[1]]];
+const pxpm=z=>MPX[0]*2**(z-14);
+const isBig=c=>/^(motorway|trunk|primary)/.test(c);
+function driveZoom(){ const k=UI.kmh||0; return 20-Math.min(1,Math.max(0,(k-30)/90))*.7; }
+const driving=()=>D.on||D.demo||S.nav;
+
+/* ----- بيانات الشوارع حول السيارة ----- */
+async function roadsLoad(ll){
+  if(RD.busy || !navigator.onLine || Date.now()-RD.t<6000) return;
+  const k=Math.cos(rad(ll[1]))*111320, b=RD.box; if(b && ll[0]>b[0]+350/k && ll[0]<b[2]-350/k && ll[1]>b[1]+350/111320 && ll[1]<b[3]-350/111320) return;
+  RD.busy=true; RD.t=Date.now(); const hd=UI.hd, ax=hd==null?0:Math.sin(rad(hd))*500, ay=hd==null?0:Math.cos(rad(hd))*500;    // أبعد شوي لقدام
+  const c=[ll[0]+ax/k, ll[1]+ay/111320], R0=1100, box=[c[0]-R0/k,c[1]-R0/111320,c[0]+R0/k,c[1]+R0/111320];
+  const q=`[out:json][timeout:25];way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street|service|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$"](${box[1]},${box[0]},${box[3]},${box[2]});out body geom;`;
+  try{ const r=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q)); if(r.ok){ const j=await r.json(); RD.box=box; roadsBuild(j.elements||[]); } }catch{}
+  RD.busy=false; }
+function roadsBuild(els){
+  RD.ways=[]; RD.nodes=new Map(); const sp=[];
+  for(const e of els){ if(!e.geometry || e.geometry.length<2) continue; const t=e.tags||{}, cls=t.highway, link=cls.endsWith('_link'), rb=t.junction==='roundabout'||t.junction==='circular';
+    let L=e.geometry.map(p=>[p.lon,p.lat]), nd=e.nodes||[]; if(t.oneway==='-1'){ L=L.reverse(); nd=nd.slice().reverse(); }
+    const one=t.oneway==='yes'||t.oneway==='-1'||rb||(cls==='motorway'&&t.oneway!=='no')||(link&&t.oneway!=='no');
+    const def=cls==='motorway'||cls==='trunk'?3:cls==='primary'?(one?3:4):cls==='secondary'?(one?2:4):link?1:cls==='service'?(one?1:2):2;
+    const n=Math.max(1,Math.min(8,parseInt(t.lanes)||def)), lw=isBig(cls)||cls.startsWith('secondary')?3.6:cls==='service'?2.6:3.1;
+    const w={id:e.id,L,nd,t,cls,link,rb,one,n,lw,half:n*lw/2,big:isBig(cls),name:t['name:ar']||t.name||'',ref:t.ref||'',lv:parseInt(t.layer)||0, br:!!t.bridge&&t.bridge!=='no'}; if(w.br) w.lv=Math.max(1,w.lv); RD.ways.push(w);
+    nd.forEach((id,i)=>{ if(!RD.nodes.has(id)) RD.nodes.set(id,[]); RD.nodes.get(id).push([w,i]); });
+    const m=parseInt(t.maxspeed); if(m>0) sp.push({type:'Feature',properties:{sp:m,hw:cls},geometry:{type:'LineString',coordinates:L}}); }
+  RD.ways.sort((a,b)=>a.lv-b.lv||a.half-b.half);
+  RD.up=null; roadsDraw(); gantries(); barriers();
+  spdFeats=sp; map.getSource('spd')?.setData(fc(sp)); spdBox=RD.box; RD.ok=true; }
+function roadsDraw(){
+  const as=[], ln=[], F=(g,p)=>({type:'Feature',properties:p,geometry:{type:'LineString',coordinates:g}});
+  RD.ways.forEach((w,i)=>{ if(w.br && !(RD.up && RD.up.has(w.id))) return; as.push(F(w.L,{w:w.half*2+(w.big?2.4:.8),k:i,b:w.big?1:0})); if(w.cls==='service') return;
+    const e=w.half; if(w.big||w.link||w.cls.startsWith('secondary')){ ln.push(F(w.L,{o:-e,d:0,c:'y'}),F(w.L,{o:e,d:0,c:w.one&&w.big?'y':'w'})); }
+    const mid=w.one?-1:Math.round(w.n/2); for(let j=1;j<w.n;j++) ln.push(F(w.L,{o:j*w.lw-e,d:j===mid?(w.n>2?0:1):1,c:j===mid?'y':'w'})); });
+  map.getSource('rd')?.setData(fc(as)); map.getSource('rl')?.setData(fc(ln)); bridges(); }
+/* الجسور: سطح مرفوع وحاجز وأعمدة. الجسر اللي انت فوقه ينرسم شارع عادي تحت سيارتك */
+function bridges(){ const out=[], Q=(a,b,k,K,nx,ny,o1,o2,p)=>{ const P=(q,o)=>[q[0]+nx*o/k,q[1]+ny*o/K]; out.push({type:'Feature',properties:p,geometry:{type:'Polygon',coordinates:[[P(a,o1),P(b,o1),P(b,o2),P(a,o2),P(a,o1)]]}}); };
+  for(const w of RD.ways){ if(!w.br || (RD.up && RD.up.has(w.id)) || out.length>1500) continue; const h=w.lv*6.2, e=w.half+1.1; let run=18;
+    for(let i=1;i<w.L.length;i++){ const a=w.L[i-1], b=w.L[i], k=Math.cos(rad(a[1]))*111320, K=111320, dx=(b[0]-a[0])*k, dy=(b[1]-a[1])*K, l=Math.hypot(dx,dy); if(l<.5) continue; const nx=-dy/l, ny=dx/l;
+      Q(a,b,k,K,nx,ny,-e,e,{c:'#5b5c5e',b:h-1.3,h}); Q(a,b,k,K,nx,ny,-e-.35,-e,{c:'#e2cfa6',b:h-1.7,h:h+1}); Q(a,b,k,K,nx,ny,e,e+.35,{c:'#e2cfa6',b:h-1.7,h:h+1});
+      while(run<l){ const t=run/l, m=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t], u=.9/l, m2=[m[0]+(b[0]-a[0])*u,m[1]+(b[1]-a[1])*u]; if(l>3) Q(m,m2,k,K,nx,ny,-1.3,1.3,{c:'#d3c5a4',b:0,h:h-1.3}); run+=36; } run-=l; } }
+  map.getSource('brg')?.setData(fc(out)); }
+// إذا طلعت على جسر، نعرف كل قطعه المتصلة عشان ما تغطي عليك
+function bridgeUnder(w){ const id=w&&w.br?w.id:null; if(id===RD.upId) return; RD.upId=id; if(!id) RD.up=null; else { const seen=new Set([id]), q=[w]; while(q.length){ const x=q.pop(); for(const n of [x.nd[0],x.nd[x.nd.length-1]]) for(const [y] of RD.nodes.get(n)||[]) if(y.br && !seen.has(y.id)){ seen.add(y.id); q.push(y); } } RD.up=seen; } roadsDraw(); }
+/* الحاجز بين الرايح والراجع على الطرق السريعة */
+function barriers(){ const out=[]; for(const w of RD.ways){ if(!w.one || w.link || w.rb || !/^(motorway|trunk)$/.test(w.cls) || out.length>900 || (w.br && !(RD.up && RD.up.has(w.id)))) continue;
+    for(let i=1;i<w.L.length;i++){ const a=w.L[i-1], b=w.L[i], k=Math.cos(rad(a[1]))*111320, K=111320, dx=(b[0]-a[0])*k, dy=(b[1]-a[1])*K, l=Math.hypot(dx,dy); if(l<1) continue;
+      const nx=-dy/l, ny=dx/l, P=(p,o)=>[p[0]+nx*o/k,p[1]+ny*o/K], o=w.half+1.1; out.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[P(a,o),P(b,o),P(b,o+.5),P(a,o+.5),P(a,o)]]}}); } }
+  map.getSource('bar')?.setData(fc(out)); }
+map.on('load',()=>{ try{
+  const L=map.getStyle().layers, ext=L.find(l=>l.type==='fill-extrusion')?.id||firstSymbol(), cap={'line-cap':'round','line-join':'round'};
+  ['rd','rl','bar','brg'].forEach(s=>map.addSource(s,{type:'geojson',data:fc([]),attribution:s==='rd'?'© OpenStreetMap':undefined}));
+  map.addLayer({id:'rd',type:'line',source:'rd',minzoom:16.5,layout:{...cap,'line-sort-key':['get','k']},paint:{'line-width':mpx(['get','w']),'line-color':['match',['get','b'],1,'#35373c','#404247']}},ext);
+  const col=['match',['get','c'],'y','#f2b62c','#f4f4f0'], base={'line-color':col,'line-offset':mpx(['get','o'])};
+  map.addLayer({id:'rl-s',type:'line',source:'rl',minzoom:17,filter:['==',['get','d'],0],paint:{...base,'line-width':mpx(.18)}},ext);
+  map.addLayer({id:'rl-d',type:'line',source:'rl',minzoom:17,filter:['==',['get','d'],1],paint:{...base,'line-width':mpx(.18),'line-dasharray':[16,34]}},ext);
+  map.addLayer({id:'bar',type:'fill-extrusion',source:'bar',minzoom:16.5,paint:{'fill-extrusion-color':'#c9c5ba','fill-extrusion-height':.9,'fill-extrusion-opacity':.96}});
+  map.addLayer({id:'brg',type:'fill-extrusion',source:'brg',minzoom:15.5,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':.97}});
+  for(const [id,a,b] of [['route-case',13,34],['route',8,24]]) if(map.getLayer(id)) map.setPaintProperty(id,'line-width',['interpolate',['linear'],['zoom'],17,a,20,b]);
+}catch(e){ console.warn('drive layers',e); }
+  try{ map.setSky && map.setSky({'sky-color':'#3f6fa8','horizon-color':'#f0b27a','fog-color':'#e8c9a4','sky-horizon-blend':.7,'horizon-fog-blend':.6,'fog-ground-blend':.75}); }catch{} });
+
+/* ----- اللوحات: خضر للطرق السريعة والمرقمة، وزرق للمناطق والشوارع الداخلية ----- */
+const AR=/[\u0600-\u06FF]/, parts=v=>(v||'').split(/;|\|/).map(x=>x.trim()).filter(Boolean);
+function destOf(w){ const t=w.t; let ar=parts(t['destination:ar']), en=parts(t['destination:en']); const d=parts(t.destination||t['destination:forward']); if(!ar.length) ar=d.filter(x=>AR.test(x)); if(!en.length) en=d.filter(x=>!AR.test(x));
+  if(!ar.length && !en.length) return null; return {ar:[...new Set(ar)].slice(0,2), en:[...new Set(en)].slice(0,2), ref:parts(t['destination:ref']||t.ref)[0]||'', col:t['destination:colour']||t['destination:color']||''}; }
+function leadsTo(w){ let q=[[w,0]], seen=new Set([w.id]); while(q.length){ const [x,h]=q.shift(); if(h>4) break; const end=x.nd[x.nd.length-1]; for(const [y,i] of RD.nodes.get(end)||[]){ if(seen.has(y.id) || (i===y.nd.length-1 && y.one)) continue; seen.add(y.id); if(!y.link) return y; q.push([y,h+1]); } } return null; }
+function gantries(){
+  RD.gan.forEach(g=>g.cv&&g.cv.remove()); RD.gan=[]; const at=new Map();
+  for(const w of RD.ways){ if(!w.link) continue; const s=w.nd[0], main=(RD.nodes.get(s)||[]).find(([m,i])=>!m.link && m.one && m.big && i>0); if(!main) continue;
+    const to=leadsTo(w); let d=destOf(w); if(!d && to && (to.name||to.ref)) d={ar:to.name&&AR.test(to.name)?[to.name]:[], en:to.t['name:en']?[to.t['name:en']]:[], ref:parts(to.ref)[0]||'', col:''};
+    if(!d || (!d.ar.length && !d.en.length)) continue; const green=d.col?/green/i.test(d.col)||!/blue/i.test(d.col):!!(d.ref || (to && /^(motorway|trunk)$/.test(to.cls)));
+    if(!at.has(s)) at.set(s,{main,P:[]}); at.get(s).P.push({...d,green,dir:1}); }
+  for(const [,{main:[m,i],P}] of at){ const k=Math.cos(rad(m.L[i][1]))*111320; let j=i, left=70, p=m.L[i];                       // قبل المخرج بـ70 متر
+    while(j>0){ const q=m.L[j-1], l=dist(p,q); if(l>=left){ p=[p[0]+(q[0]-p[0])*left/l,p[1]+(q[1]-p[1])*left/l]; break; } left-=l; p=q; j--; }
+    const a=m.L[Math.max(0,j-1)], b=m.L[Math.max(1,j)], hd=bearing(a,b); const nx=(RD.nodes.get(m.nd[i])||[]).map(x=>x[0]).find(x=>x!==m&&!x.link&&x.one)||m, d=destOf(nx)||destOf(m)||(m.name?{ar:AR.test(m.name)?[m.name]:[],en:m.t['name:en']?[m.t['name:en']]:[],ref:parts(m.ref)[0]||''}:null);
+    if(d && (d.ar.length||d.en.length)) P.unshift({...d,green:true,dir:0,n:Math.min(3,m.n)});
+    if(!RD.gan.some(g=>dist(g.ll,p)<60 && Math.abs(((g.hd-hd)%360+540)%360-180)<40)) RD.gan.push({ll:p,hd,w:m.half*2+3,P:P.slice(0,3)}); } }
+function drawGantry(g){
+  const S1=34, H=9.4, pw=g.P.map(p=>Math.max(4.6, 1.5+.42*Math.max(...p.ar.map(x=>x.length),...p.en.map(x=>x.length*.82),6)+(p.ref?1.5:0))), tot=pw.reduce((a,b)=>a+b+.25,0), W=Math.max(g.w,tot+1.6);
+  const cv=document.createElement('canvas'); cv.width=W*S1; cv.height=H*S1; const c=cv.getContext('2d'); c.scale(S1,S1); g.W=W; g.H=H;
+  const steel=(x,y,w,h,v)=>{ const q=v?c.createLinearGradient(x,0,x+w,0):c.createLinearGradient(0,y,0,y+h); q.addColorStop(0,'#77797a'); q.addColorStop(.35,'#d3d2cc'); q.addColorStop(1,'#66686a'); c.fillStyle=q; c.fillRect(x,y,w,h); };
+  c.strokeStyle='#9b9c99'; c.lineWidth=.07; for(let x=.5;x<W-1;x+=1.1){ c.beginPath(); c.moveTo(x,1.3); c.lineTo(x+1.1,3.2); c.moveTo(x+1.1,1.3); c.lineTo(x,3.2); c.stroke(); }
+  steel(.1,1.2,W-.2,.17); steel(.1,3.15,W-.2,.2); for(const x of [.05,.55,W-.8,W-.3]) steel(x,1,.25,H-1,1);
+  let x=(W-tot)/2; g.P.forEach((p,i)=>{ const w=pw[i], rows=p.ar.length+p.en.length, h=Math.min(3.5,.95+rows*.62+.25), y=3.55-h+.1, col=p.green?['#0b8a5c','#06694a']:['#1d62b8','#134a92'];
+    const q=c.createLinearGradient(0,y,0,y+h); q.addColorStop(0,col[0]); q.addColorStop(1,col[1]); c.shadowColor='rgba(0,0,0,.45)'; c.shadowBlur=8; c.fillStyle='#f6f6f2'; c.beginPath(); c.roundRect(x,y,w,h,.16); c.fill(); c.shadowBlur=0; c.fillStyle=q; c.beginPath(); c.roundRect(x+.07,y+.07,w-.14,h-.14,.11); c.fill();
+    c.fillStyle='#f6f6f2'; c.textAlign='center'; c.textBaseline='middle'; const tw=p.ref?w-1.45:w, cx=x+tw/2; let ty=y+.42;
+    for(let r=0;r<Math.max(p.ar.length,p.en.length);r++){ if(p.ar[r]){ c.direction='rtl'; c.font='800 .55px Cairo,Tajawal,sans-serif'; c.fillText(p.ar[r],cx,ty,tw-.35); ty+=.6; } if(p.en[r]){ c.direction='ltr'; c.font='700 .43px Arial,sans-serif'; c.fillText(p.en[r],cx,ty,tw-.35); ty+=.6; } }
+    if(p.ref){ const rx=x+w-1.4; c.beginPath(); c.roundRect(rx,y+.35,1.1,.95,.15); c.fill(); c.fillStyle=col[1]; c.direction='rtl'; c.font='700 .24px Cairo,sans-serif'; c.fillText('طريق',rx+.55,y+.52); c.direction='ltr'; c.font='800 .5px Arial,sans-serif'; c.fillText(p.ref.slice(0,4),rx+.55,y+.93,1); c.fillStyle='#f6f6f2'; }
+    c.fillRect(x+.07,y+h-.66,w-.14,.05); const A=(ax,ay,r)=>{ c.save(); c.translate(ax,ay); c.rotate(r); c.beginPath(); c.moveTo(-.09,-.2); c.lineTo(.09,-.2); c.lineTo(.09,-.03); c.lineTo(.36,-.03); c.lineTo(0,.21); c.lineTo(-.36,-.03); c.lineTo(-.09,-.03); c.fill(); c.restore(); };
+    if(p.dir) A(x+w/2,y+h-.35,-Math.PI*.75); else for(let j=0;j<p.n;j++) A(x+w*(j+.5)/p.n,y+h-.35,0); x+=w+.25; });
+  $('gan').append(cv); g.cv=cv; }
+// كل لوحة واقفة على الأرض بمقاسها الحقيقي بالمتر، وتكبر وانت تقرب منها
+function ganFrame(){
+  const on=driving() && RD.gan.length, b=map.getBearing(), c=CAR.ll||S.me; if(!on || !c){ if(RD.vis){ RD.gan.forEach(g=>g.cv&&(g.cv.style.display='none')); RD.vis=false; } return; } RD.vis=true;
+  const k=Math.cos(rad(c[1]))*111320, s=Math.sin(rad(b)), o=Math.cos(rad(b));
+  for(const g of RD.gan){ const dx=(g.ll[0]-c[0])*k, dy=(g.ll[1]-c[1])*111320, f=dx*s+dy*o, sd=dx*o-dy*s, turn=Math.abs(((g.hd-b)%360+540)%360-180);
+    if(f<-1 || f>260 || Math.abs(sd)>45 || turn>50){ if(g.cv) g.cv.style.display='none'; continue; }
+    if(!g.cv) drawGantry(g); const p=map.project(g.ll), q=map.project([g.ll[0]+o*6/k, g.ll[1]-s*6/111320]), m=Math.hypot(q.x-p.x,q.y-p.y)/6; if(!(m>.2)){ g.cv.style.display='none'; continue; }
+    g.cv.style.display=''; g.cv.style.zIndex=Math.round(300-f); g.cv.style.opacity=Math.min(1,(260-f)/40)*Math.min(1,Math.max(0,(f+1)/9)); g.cv.style.transform='translate('+(p.x-g.W*m/2)+'px,'+(p.y-g.H*m)+'px) scale('+m/34+')'; } }
+map.on('render',ganFrame);
+
+/* ----- شنو قدامك: محطة، مطعم، دوار، لفة ----- */
+const AHEAD={fuel:['⛽','محطة بنزين'],restaurant:['🍽️','مطعم'],fast_food:['🍔','مطعم'],cafe:['☕','كوفي'],hospital:['🏥','مستشفى'],place_of_worship:['🕌','مسجد']};
+function aheadList(ll, hd, skipRoad){
+  const k=Math.cos(rad(ll[1]))*111320, s=Math.sin(rad(hd)), o=Math.cos(rad(hd)), at=p=>{ const x=(p[0]-ll[0])*k, y=(p[1]-ll[1])*111320; return [x*s+y*o, Math.abs(x*o-y*s)]; }, out=[];
+  if(POI.vec) try{ const seen=new Set(); for(const f of map.querySourceFeatures(POI.vec,{sourceLayer:'poi'})){ const q=f.properties||{}, a=AHEAD[q.class]; if(!a || f.geometry.type!=='Point') continue; const [d,l]=at(f.geometry.coordinates); if(d<25||d>450||l>70) continue; const n=q['name:ar']||q.name||a[1], id=q.class+n; if(seen.has(id)) continue; seen.add(id); out.push([d,a[0]+' '+n,q.class==='fuel'?0:1]); } }catch{}
+  let rb=null; for(const w of RD.ways) if(w.rb) for(const p of w.L){ const [d,l]=at(p); if(d>20&&d<400&&l<25&&(!rb||d<rb)) rb=d; } if(rb) out.push([rb,'🔄 دوار',0]);
+  let cur=null, bd=14; for(const w of RD.ways){ if(w.rb) continue; for(let i=1;i<w.L.length;i++){ const a=w.L[i-1], b=w.L[i], h=bearing(a,b), df=Math.abs(((h-hd)%360+540)%360-180), rev=df>150; if((df>30&&!rev)||(rev&&w.one)) continue; const ax=(a[0]-ll[0])*k, ay=(a[1]-ll[1])*111320, dx=(b[0]-a[0])*k, dy=(b[1]-a[1])*111320, l2=dx*dx+dy*dy; if(!l2) continue; const t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l2)), d=Math.hypot(ax+t*dx,ay+t*dy); if(d<bd){ bd=d; cur=[w,i,rev]; } } }
+  if(cur){ const [w,i,rev]=cur, P=rev?w.L.slice(0,i).reverse():w.L.slice(i); let d=0, p=ll; for(let j=0;j+1<P.length && d<350;j++){ d+=dist(p,P[j]); p=P[j]; const t=((bearing(P[j],P[j+1])-hd)%360+540)%360-180; if(Math.abs(t)>38){ if(d>25) out.push([d,t>0?'↪️ لفة يمين':'↩️ لفة يسار',0]); break; } }
+    RD.cur=w; bridgeUnder(w); } else { RD.cur=null; bridgeUnder(null); }
+  return out.sort((a,b)=>(a[0]+a[2]*60)-(b[0]+b[2]*60)); }
+
+/* ----- تجربة القيادة وانت قاعد: مسار حقيقي، بدون GPS ----- */
+async function demoStart(){
+  $('uTray').classList.add('hide'); toast('أجهز لك تجربة…'); const A=[47.9335,29.3375], B=[47.9905,29.3790];
+  try{ const r=await (await fetch(`https://router.project-osrm.org/route/v1/driving/${A};${B}?overview=full&geometries=geojson`)).json(); const rt=r.routes[0]; prep2(rt); let d=0; D.demo=true; D.on=true; D.n=2; D.hold=0; D.trail=[]; CAR.ll=null;
+    toast('تجربة: هذا مو مكانك الحقيقي'); clearInterval(D.dT);
+    D.dT=setInterval(()=>{ d+=17; if(d>=rt.distance-60) return demoStop(); const ll=pointAt(rt,d), h=bearing(ll,pointAt(rt,d+14)); UI.kmh=61; UI.hd=h; S.me=ll; car.setLngLat(ll).addTo(map); car.setRotation(h); trailAdd(ll); if(Date.now()>D.hold) driveCam(ll,h,D.back||d<20); D.back=false; roadsLoad(ll); },1000); }
+  catch{ toast('ما قدرت أجهز التجربة، تأكد من النت'); demoStop(); } }
+function prep2(rt){ const c=rt.geometry.coordinates; rt.cum=[0]; for(let i=1;i<c.length;i++) rt.cum.push(rt.cum[i-1]+dist(c[i-1],c[i])); rt.distance=rt.cum[rt.cum.length-1]; }
+function demoStop(){ clearInterval(D.dT); D.demo=false; D.on=false; D.n=0; D.trail=[]; UI.kmh=null; UI.hd=null; map.getSource('trail')?.setData(fc([])); $('strt').classList.add('hide'); CAR.ll=null; locate(true); uiTick(); }
+{ const b=document.createElement('button'); b.className='btn go'; b.id='uDemo'; b.style.cssText='width:100%;margin-bottom:10px'; b.textContent='▶ جرب شاشة القيادة وانت قاعد'; b.onclick=demoStart; $('uX').before(b); }
+if(/demo/.test(location.search)) map.on('load',()=>setTimeout(demoStart,2500));
 }
 </script>
 </body>
