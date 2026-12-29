@@ -55,7 +55,7 @@ self.addEventListener('fetch',e=>{
   if(u.hostname==='server.arcgisonline.com') return;     // Esri: من النت بس
   if(u.hostname==='unpkg.com' || u.hostname==='fonts.googleapis.com' || u.hostname==='fonts.gstatic.com'){
     e.respondWith(cacheFirst(req,req.url,SHELL)); return; }
-  const map = u.hostname==='tiles.openfreemap.org' || u.hostname==='tiles.maps.eox.at'
+  const map = u.hostname==='tiles.openfreemap.org' || u.hostname==='tiles.maps.eox.at' || u.hostname==='upload.wikimedia.org'
     || (u.hostname==='s3.amazonaws.com' && u.pathname.startsWith('/elevation-tiles-prod/'));
   if(!map) return;                                       // البحث والمسارات والسرعات: من النت بس
   const key=tileKey(req.url);

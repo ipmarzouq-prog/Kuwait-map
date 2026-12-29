@@ -226,7 +226,8 @@ setTimeout(()=>{ if(!mapOk) toast('الخريطة ما حمّلت: افتح ال
 map.on('error', e => console.warn('map:', e && e.error && e.error.message));
 map.on('load', () => {
   // تضاريس حقيقية
-  map.addSource('dem',{type:'raster-dem',encoding:'terrarium',tileSize:256,maxzoom:15,
+  map.addSource('dem',{type:'raster-dem',encoding:'terrarium',tileSize:256,maxzoom:12,
+    attribution:'<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank">Terrain Tiles</a>: SRTM data courtesy of the U.S. Geological Survey, GMTED2010, ETOPO1 NOAA',
     tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png']});
   map.setTerrain({source:'dem',exaggeration:1.3});
   map.addLayer({id:'hill',type:'hillshade',source:'dem',paint:{'hillshade-exaggeration':.25}}, firstSymbol());
@@ -1003,7 +1004,8 @@ function urlsFor(boxes){
   layer(vec,5,Math.min(10,vmax),[KW]);        // الكويت كلها بشكل عام
   layer(vec,11,vmax,boxes);                   // تفاصيل حول الدرب أو المنطقة
   layer(EOX,6,10,[KW]); layer(EOX,11,14,boxes); // صور القمر الصناعي
-  layer(DEM,8,12,boxes);                      // التضاريس
+  layer(DEM,7,10,[KW]); layer(DEM,11,12,boxes); // التضاريس
+  brTilesFor(boxes).forEach(u=>urls.add(u));          // ماركات المحلات
   urls.add('https://tiles.openfreemap.org/styles/liberty'); if(vurl) urls.add(vurl);
   if(st.glyphs){ const fonts=new Set(); st.layers.forEach(l=>{ let f=l.layout && l.layout['text-font']; if(Array.isArray(f) && f[0]==='literal') f=f[1];
       if(Array.isArray(f) && f.every(x=>typeof x==='string')) fonts.add(f.join(',')); });
@@ -1026,10 +1028,11 @@ async function download(urls, label){
   if(!confirm(label+'\n\nبحمّل '+todo.length+' قطعة (تقريباً '+mb+' ميجا) مع صور القمر الصناعي. الأفضل على واي فاي. أكمل؟')) return;
   try{ await navigator.storage?.persist?.(); }catch{}
   T.dl={n:0, fail:0, all:todo.length, stop:false}; dlUI(); wakeOn();
-  let i=0; const worker = async () => { while(i<todo.length && !T.dl.stop){ const u=todo[i++];
+  const slow=todo.filter(u=>u.includes('overpass-api.de')), fast=todo.filter(u=>!u.includes('overpass-api.de'));
+  let i=0; const worker = async (list, one) => { while(i<list.length && !T.dl.stop){ const u=list[i++];
     try{ const r=await fetch(u,{cache:'no-store'}); if(r.ok) await cache.put(tileKey(u), r); else if(r.status!==404) T.dl.fail++; }catch{ T.dl.fail++; }
-    T.dl.n++; dlUI(); } };
-  await Promise.all(Array.from({length:6}, worker));
+    T.dl.n++; dlUI(); if(one) await new Promise(r=>setTimeout(r,1200)); } };
+  await Promise.all(Array.from({length:6}, ()=>worker(fast,false))); i=0; await worker(slow,true);
   const d=T.dl; T.dl=null; $('prog').classList.add('hide'); wakeOff();
   if(d.stop) toast('وقفت التحميل. اللي تحمّل محفوظ');
   else if(d.fail) toast('تحمّل أغلبها، '+d.fail+' قطعة ما تحمّلت. اضغط تحميل مرة ثانية يكمّل الباقي');
@@ -1068,13 +1071,12 @@ const PCLS = {
   pharmacy:['💊','#2f8cff','صيدلية'], grocery:['🛒','#7b5cff','بقالة / جمعية'], shop:['🛍','#7b5cff','محل']
 };
 function poiIcon(emoji, color){
-  const W=84, H=104, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
-  g.fillStyle='#0006'; g.beginPath(); g.ellipse(W/2,H-5,14,5,0,0,7); g.fill();               // ظل على الأرض
-  g.fillStyle=color; g.strokeStyle='#fff'; g.lineWidth=5;
-  g.beginPath(); g.arc(W/2,38,33,Math.PI*.8,Math.PI*.2); g.lineTo(W/2,H-8); g.closePath(); g.fill(); g.stroke();  // دبوس واقف
-  g.font='34px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign='center'; g.textBaseline='middle';
-  g.fillText(emoji, W/2, 40);
-  return g.getImageData(0,0,W,H);
+  // الرمز نفسه بدون دبوس، مع ظل خفيف وحافة بلون النوع عشان يبين فوق الخريطة
+  const W=88, cv=document.createElement('canvas'); cv.width=cv.height=W; const g=cv.getContext('2d');
+  g.font='64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+  g.shadowColor=color; g.shadowBlur=10; g.fillText(emoji, W/2, W/2+2);
+  g.shadowColor='#000c'; g.shadowBlur=4; g.shadowOffsetY=2; g.fillText(emoji, W/2, W/2+2);
+  return g.getImageData(0,0,W,W);
 }
 map.on('load', () => {
   const st=map.getStyle();
@@ -1090,7 +1092,7 @@ map.on('load', () => {
   const lay = (fuel) => ({'icon-image':['concat','p-',['get','class']],'icon-anchor':'bottom',
       'icon-pitch-alignment':'viewport','icon-rotation-alignment':'viewport',
       'icon-size':['interpolate',['exponential',1.6],['zoom'],12,fuel?.5:.4,15,.8,17,1.25,19,1.8],
-      'icon-allow-overlap':fuel,'symbol-z-order':'viewport-y'});
+      'icon-allow-overlap':false,'symbol-z-order':'viewport-y'});
   map.addLayer({id:'poi3d',type:'symbol',source:POI.vec,'source-layer':'poi',minzoom:15,
     filter:['in',['get','class'],['literal',Object.keys(PCLS).filter(k=>k!=='fuel')]], layout:lay(false)});
   map.addLayer({id:'poi3d-fuel',type:'symbol',source:POI.vec,'source-layer':'poi',minzoom:12,
@@ -1133,9 +1135,136 @@ function poiPopup(f){
   popup=new maplibregl.Popup({offset:[0,-46],maxWidth:'260px'}).setLngLat(ll).setDOMContent(box).addTo(map);
 }
 $('bPoi').onclick = () => { POI.on=!POI.on; $('bPoi').classList.toggle('on',POI.on);
-  ['poi3d','poi3d-fuel','fuel3d'].forEach(id=>{ try{ map.setLayoutProperty(id,'visibility',POI.on?'visible':'none'); }catch{} });
+  ['poi3d','poi3d-fuel','fuel3d','brands'].forEach(id=>{ try{ map.setLayoutProperty(id,'visibility',POI.on?'visible':'none'); }catch{} });
   POI.base.forEach(id=>{ try{ map.setLayoutProperty(id,'visibility',POI.on?'none':'visible'); }catch{} });
   fuel3d(); toast(POI.on?'الأماكن بالـ3D شغالة':'رجعت الأيقونات العادية'); };
+
+/* ================================================================
+   شعارات المحلات: إذا المحطة أو المطعم مسجّل في OpenStreetMap بماركته،
+   تطلع أيقونته بشعار الماركة نفسه (من ويكيميديا، الشعارات الحرة بس).
+   غير كذا يطلع رمز النوع (⛽ 🍔 ☕…) بدون شكل الدبوس.
+   ================================================================ */
+const BR = {loaded:new Set(), feats:new Map(), logo:{}, asked:new Set(), busy:false, tm:null};
+try{ BR.logo = JSON.parse(localStorage.getItem('kmapLogos')||'{}'); }catch{}
+// MD5 (لمسار صور ويكيميديا)
+function md5(str){
+  const b=new TextEncoder().encode(str), n=((b.length+8)>>6)+1, w=new Uint32Array(n*16);
+  for(let i=0;i<b.length;i++) w[i>>2]|=b[i]<<((i%4)*8);
+  w[b.length>>2]|=0x80<<((b.length%4)*8); w[n*16-2]=b.length*8;
+  const K=[],S=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21]; for(let i=0;i<64;i++) K[i]=Math.floor(Math.abs(Math.sin(i+1))*2**32)>>>0;
+  let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+  for(let o=0;o<w.length;o+=16){ let A=a0,B=b0,C=c0,D=d0;
+    for(let i=0;i<64;i++){ let F,g; const r=i>>4;
+      if(r===0){F=(B&C)|(~B&D);g=i;} else if(r===1){F=(D&B)|(~D&C);g=(5*i+1)%16;} else if(r===2){F=B^C^D;g=(3*i+5)%16;} else {F=C^(B|~D);g=(7*i)%16;}
+      const t=D; D=C; C=B; const x=(A+F+K[i]+w[o+g])>>>0, s=S[r*4+(i%4)]; B=(B+((x<<s)|(x>>>(32-s))))>>>0; A=t; }
+    a0=(a0+A)>>>0; b0=(b0+B)>>>0; c0=(c0+C)>>>0; d0=(d0+D)>>>0; }
+  return [a0,b0,c0,d0].map(v=>[0,8,16,24].map(s=>((v>>>s)&255).toString(16).padStart(2,'0')).join('')).join('');
+}
+function commonsThumb(file, px){
+  const f=file.replace(/ /g,'_'), name=f.charAt(0).toUpperCase()+f.slice(1), h=md5(name), e=encodeURIComponent(name);
+  const svg=/\.svg$/i.test(name);
+  return `https://upload.wikimedia.org/wikipedia/commons/thumb/${h[0]}/${h.slice(0,2)}/${e}/${px}px-${e}${svg?'.png':''}`;
+}
+// نقاط الماركات: لكل مربع من الخريطة (مستوى 12) سؤال ثابت، عشان ينحفظ ويشتغل بدون نت
+const BRQ = b => `[out:json][timeout:25];(nwr["brand:wikidata"]["amenity"~"^(fuel|restaurant|fast_food|cafe|pharmacy)$"](${b});nwr["brand:wikidata"]["shop"~"^(supermarket|convenience)$"](${b}););out center tags;`;
+function brTileURL(x,y){ const z=12, n=2**z, lon=v=>(v/n*360-180).toFixed(5),
+  lat=v=>(Math.atan(Math.sinh(Math.PI*(1-2*v/n)))*180/Math.PI).toFixed(5);
+  return 'https://overpass-api.de/api/interpreter?data='+encodeURIComponent(BRQ(`${lat(y+1)},${lon(x)},${lat(y)},${lon(x+1)}`)); }
+function brTilesFor(boxes){ const s=new Set(); boxes.forEach(b=>boxTiles(s,b,12)); return [...s].map(k=>{ const [,x,y]=k.split('/').map(Number); return brTileURL(x,y); }); }
+function brClass(t){ return t.amenity==='fuel'?'fuel': t.amenity==='fast_food'?'fast_food': t.amenity==='restaurant'?'restaurant': t.amenity==='cafe'?'cafe': t.amenity==='pharmacy'?'pharmacy':'grocery'; }
+async function brLoad(){
+  if(!POI.on || map.getZoom()<13 || BR.busy) return;
+  const b=map.getBounds(), urls=brTilesFor([[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()]]).filter(u=>!BR.loaded.has(u)).slice(0,6);
+  if(!urls.length) return; BR.busy=true;
+  for(const u of urls){
+    try{
+      let r = await caches.match(u);
+      if(!r && navigator.onLine){ const net=await fetch(u); if(net.ok){ (await caches.open('kmap-brands')).put(u, net.clone()).catch(()=>{}); r=net; } }
+      if(!r) continue;
+      const j=await r.json(); BR.loaded.add(u);
+      for(const e of j.elements||[]){ const t=e.tags||{}, wd=String(t['brand:wikidata']||'').split(';')[0].trim();
+        const lon=e.lon ?? e.center?.lon, lat=e.lat ?? e.center?.lat; if(!/^Q\d+$/.test(wd) || !isFinite(lon)) continue;
+        BR.feats.set(e.type+e.id, {type:'Feature',properties:{wd, class:brClass(t), name:t['name:ar']||t.name||t.brand||'', brand:t.brand||''},geometry:{type:'Point',coordinates:[lon,lat]}}); }
+    }catch{}
+  }
+  BR.busy=false; map.getSource('brands')?.setData(fc([...BR.feats.values()]));
+}
+// شعار الماركة من ويكيداتا (خاصية الشعار P154)، وينحفظ اسم الملف بالجهاز
+async function brLogos(ids){
+  const need=ids.filter(q=>!(q in BR.logo) && !BR.asked.has(q)).slice(0,50); if(!need.length || !navigator.onLine) return;
+  need.forEach(q=>BR.asked.add(q));
+  try{ const j=await (await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&props=claims&format=json&origin=*&ids='+need.join('|'))).json();
+    for(const q of need){ const c=j.entities?.[q]?.claims?.P154?.[0]?.mainsnak?.datavalue?.value; BR.logo[q]=typeof c==='string'?c:''; }
+    localStorage.setItem('kmapLogos', JSON.stringify(BR.logo));
+  }catch{}
+}
+function logoImage(img){
+  const S2=88, cv=document.createElement('canvas'); cv.width=cv.height=S2; const g=cv.getContext('2d');
+  const k=Math.min(76/img.width, 76/img.height), w=img.width*k, h=img.height*k;
+  g.shadowColor='#000a'; g.shadowBlur=6; g.shadowOffsetY=2;
+  g.drawImage(img,(S2-w)/2,(S2-h)/2,w,h); return g.getImageData(0,0,S2,S2);
+}
+const logoLoading=new Set();
+map.on('styleimagemissing', async e => {
+  const id=e.id; if(!id.startsWith('b-') || logoLoading.has(id)) return; logoLoading.add(id);
+  const [,q,cls]=id.split('-');
+  const fallback = () => { try{ if(!map.hasImage(id)) map.addImage(id, poiIcon(...(PCLS[cls]||PCLS.shop)), {pixelRatio:2}); }catch{} };
+  fallback();                                     // رمز النوع لين يوصل الشعار
+  if(!(q in BR.logo)) await brLogos([q]);
+  const file=BR.logo[q]; if(!file) return;
+  const tryUrl = u => new Promise((ok,no)=>{ const im=new Image(); im.crossOrigin='anonymous'; im.onload=()=>ok(im); im.onerror=no; im.src=u; });
+  let im=null; try{ im=await tryUrl(commonsThumb(file,128)); }catch{ try{ const f=file.replace(/ /g,'_'), n=f[0].toUpperCase()+f.slice(1), h=md5(n);
+    im=await tryUrl(`https://upload.wikimedia.org/wikipedia/commons/${h[0]}/${h.slice(0,2)}/${encodeURIComponent(n)}`); }catch{} }
+  if(!im) return;
+  try{ const data=logoImage(im); if(map.hasImage(id)) map.removeImage(id); map.addImage(id, data, {pixelRatio:2}); }catch{}
+});
+map.on('load', () => {
+  if(!POI.vec) return;
+  map.addSource('brands',{type:'geojson',data:fc([])});
+  map.addLayer({id:'brands',type:'symbol',source:'brands',minzoom:13,
+    layout:{'icon-image':['concat','b-',['get','wd'],'-',['get','class']],'icon-anchor':'bottom',
+      'icon-pitch-alignment':'viewport','icon-rotation-alignment':'viewport',
+      'icon-size':['interpolate',['exponential',1.6],['zoom'],13,.6,15,.85,17,1.25,19,1.8],
+      'icon-allow-overlap':false,'symbol-z-order':'viewport-y'}});
+  map.on('click','brands', e => { const f=e.features && e.features[0]; if(f) poiPopup(f); });
+  map.on('moveend', () => { clearTimeout(BR.tm); BR.tm=setTimeout(brLoad, 800); });
+});
+
+/* ================================================================
+   التضاريس: المدينة (الشوارع والبيوت) مسطّحة، والبر يطلع بطلعاته ونزلاته.
+   الخريطة تشوف اللي بنص الشاشة: إذا مباني أو مناطق سكنية تخليها مسطّحة،
+   وإذا بر تشغّل التضاريس وتكبّرها لأن أرض الكويت مسطّحة.
+   ================================================================ */
+const TER = {mode:null, tm:null, t:0, ex:2};
+const URBAN = ['residential','commercial','industrial','retail','neighbourhood','suburb','quarter'];
+function urbanNow(){
+  const st=map.getStyle(), have=id=>!!map.getLayer(id);
+  const bl=st.layers.filter(l=>l['source-layer']==='building' && have(l.id)).map(l=>l.id);
+  const ll=st.layers.filter(l=>l['source-layer']==='landuse' && have(l.id)).map(l=>l.id);
+  const c=map.project(map.getCenter()), r=170, box=[[c.x-r,c.y-r],[c.x+r,c.y+r]];
+  let b=0, lu=0;
+  try{ if(bl.length) b=map.queryRenderedFeatures(box,{layers:bl}).length; }catch{}
+  try{ if(ll.length) lu=map.queryRenderedFeatures(box,{layers:ll}).filter(f=>URBAN.includes(f.properties && f.properties.class)).length; }catch{}
+  return {b, lu};
+}
+function applyTerrain(force){
+  TER.t=Date.now();
+  let want='flat';
+  if(S.is3d && map.getZoom()>=11){
+    const {b,lu}=urbanNow();
+    const city = TER.mode==='desert' ? (b>30 || lu>0) : (b>8 || lu>0);   // فرق بسيط عشان ما يتقلب كل شوي
+    want = city ? 'flat' : 'desert';
+  }
+  if(want===TER.mode && !force) return;
+  TER.mode=want;
+  try{ map.setTerrain(want==='desert' ? {source:'dem', exaggeration:TER.ex} : null); }catch{}
+  try{ map.setLayoutProperty('hill','visibility', want==='desert' ? 'visible' : 'none'); }catch{}
+}
+function terrainSoon(){ clearTimeout(TER.tm); TER.tm=setTimeout(applyTerrain, Math.max(300, 1500-(Date.now()-TER.t))); }
+map.on('load', () => { applyTerrain(true); map.once('idle', () => applyTerrain(true)); map.on('moveend', terrainSoon); });
+$('b3d').onclick = () => { S.is3d=!S.is3d; $('b3d').classList.toggle('on',S.is3d); $('b3d').textContent=S.is3d?'3D':'2D';
+  map.getStyle().layers.filter(l=>l.type==='fill-extrusion').forEach(l=>map.setLayoutProperty(l.id,'visibility',S.is3d?'visible':'none'));
+  applyTerrain(true); map.easeTo({pitch:S.is3d?60:0,duration:700}); };
 
 window.speechSynthesis?.getVoices();
 }
