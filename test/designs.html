@@ -5,136 +5,206 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>تصاميم خريطة الكويت 3D</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&family=Reem+Kufi:wght@500;700&family=Orbitron:wght@600;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#111418;color:#eee;font-family:-apple-system,system-ui,sans-serif;padding:16px 0 40px}
-h1{font-size:20px;text-align:center;margin-bottom:4px}
-.lead{text-align:center;color:#9aa4ae;font-size:14px;margin:0 16px 14px}
-.strip{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 calc(50vw - 170px) 10px}
+body{background:radial-gradient(circle at 50% 0,#22262d,#0b0c0f 70%);color:#eee;font-family:-apple-system,system-ui,sans-serif;padding:18px 0 40px;min-height:100vh}
+h1{font-family:'Reem Kufi',sans-serif;font-size:24px;text-align:center}
+.lead{text-align:center;color:#9aa4ae;font-size:14px;margin:4px 18px 16px;line-height:1.6}
+.strip{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 calc(50vw - 170px) 12px;-webkit-overflow-scrolling:touch}
 .opt{scroll-snap-align:center;flex:none;width:340px}
-.opt h2{font-size:17px;text-align:center;margin:6px 0 2px}
-.opt p{font-size:13px;color:#9aa4ae;text-align:center;margin-bottom:8px;min-height:36px}
-.phone{position:relative;width:340px;height:700px;border-radius:38px;overflow:hidden;border:6px solid #000;box-shadow:0 10px 40px #000a}
-.mapbg{position:absolute;inset:0}
-.hint{text-align:center;color:#6c7680;font-size:12px;margin-top:6px}
-/* عناصر مشتركة */
-.top{position:absolute;top:44px;left:12px;right:12px;display:flex;flex-direction:column;gap:8px}
-.search{display:flex;align-items:center;gap:8px;height:48px;padding:0 14px}
-.banner{display:flex;align-items:center;gap:12px;padding:10px 14px}
-.banner .arr{font-size:30px;width:44px;text-align:center}
-.side{position:absolute;left:12px;top:220px;display:flex;flex-direction:column;gap:10px}
-.side b{width:48px;height:48px;display:grid;place-items:center;font-size:19px}
-.speed{position:absolute;right:14px;top:220px;width:76px;height:76px;display:grid;place-items:center;text-align:center;line-height:1}
-.speed big{font-size:28px;display:block}.speed small{font-size:11px}
-.sheet{position:absolute;left:0;right:0;bottom:0;padding:16px 16px 28px}
-.sheet .name{font-size:19px}
-.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:10px 0}
-.stats div{padding:8px;text-align:center}.stats b{display:block;font-size:18px}.stats span{font-size:11px}
-.prof{height:54px;margin:6px 0 10px}
-.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.btns i{font-style:normal;height:50px;display:grid;place-items:center;font-size:15px}
-.btns i.main{grid-column:1/-1;height:56px;font-size:17px}
-.pin{position:absolute;font-size:12px;padding:3px 8px;white-space:nowrap;transform:translate(50%,-50%)}
-.me{position:absolute;width:22px;height:22px;border-radius:50%;transform:translate(50%,-50%)}
+.opt h2{font-family:'Reem Kufi',sans-serif;font-size:20px;text-align:center}
+.opt p{font-size:13px;color:#9aa4ae;text-align:center;margin:4px 8px 10px;min-height:54px;line-height:1.55}
+.phone{position:relative;width:340px;height:720px;border-radius:44px;overflow:hidden;border:7px solid #050505;box-shadow:0 0 0 1px #333,0 20px 60px #000c;isolation:isolate}
+.mapbg{position:absolute;inset:0;width:100%;height:100%}
+.hint{text-align:center;color:#6c7680;font-size:12px;margin-top:8px}
+.abs{position:absolute}
 
-/* ===== ١ رملي ===== */
-.sand{font-family:'Tajawal',system-ui,sans-serif}
-.sand .search,.sand .banner,.sand .side b,.sand .sheet,.sand .speed{background:#f6ecd9;color:#4a2f14;box-shadow:0 4px 14px #5a3a1a40}
-.sand .search{border-radius:24px;font-size:16px;color:#8b6a45}
-.sand .banner{border-radius:20px;background:#8b4a17;color:#fff6e8}.sand .banner b{font-size:24px}
-.sand .side b{border-radius:16px;border:1px solid #e2d0b0}.sand .side b.on{background:#c8691c;color:#fff}
-.sand .speed{border-radius:50%;border:4px solid #c8691c}
-.sand .sheet{border-radius:26px 26px 0 0;border-top:3px solid #c8691c}
-.sand .stats div{background:#ecdcbf;border-radius:12px}.sand .stats span{color:#8b6a45}
-.sand .btns i{background:#ecdcbf;border-radius:14px;font-weight:700}.sand .btns i.main{background:#c8691c;color:#fff}
-.sand .pin{background:#4a2f14;color:#f6ecd9;border-radius:10px;font-weight:700}
-.sand .me{background:#2a7de1;border:4px solid #fff}
+/* ======================= ١ سدو ======================= */
+.sadu{font-family:'Tajawal',sans-serif;color:#1b1110}
+.sadu .band{height:12px;background:
+  linear-gradient(135deg,#8e1b1b 25%,transparent 25%) -6px 0/12px 12px,
+  linear-gradient(225deg,#8e1b1b 25%,transparent 25%) -6px 0/12px 12px,
+  linear-gradient(315deg,#1b1110 25%,transparent 25%) 0 0/12px 12px,
+  linear-gradient(45deg,#1b1110 25%,#f3e6cf 25%) 0 0/12px 12px}
+.sadu .band.gold{background:repeating-linear-gradient(90deg,#c9a227 0 6px,#1b1110 6px 12px)}
+.sadu .head{top:44px;left:14px;right:14px;background:#f3e6cf;border-radius:4px;box-shadow:0 8px 24px #3a1a0a66;overflow:hidden}
+.sadu .head .row{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.sadu .head .turn{width:58px;height:58px;background:#8e1b1b;color:#f3e6cf;display:grid;place-items:center;font-size:32px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.sadu .head b{font-family:'Reem Kufi',sans-serif;font-size:30px;color:#8e1b1b;display:block;line-height:1}
+.sadu .head span{font-size:15px;font-weight:700}
+.sadu .search{top:150px;left:60px;right:60px;height:40px;background:#1b1110;color:#f3e6cf;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;border:2px solid #c9a227}
+.sadu .side{top:220px;left:18px;display:flex;flex-direction:column;gap:22px}
+.sadu .side i{font-style:normal;width:46px;height:46px;display:grid;place-items:center;background:#f3e6cf;transform:rotate(45deg);box-shadow:0 4px 12px #0006;border:2px solid #1b1110}
+.sadu .side i span{transform:rotate(-45deg);font-size:18px}
+.sadu .side i.on{background:#8e1b1b;color:#fff}
+.sadu .spd{top:230px;right:16px;width:84px;height:84px;border-radius:50%;background:#1b1110;color:#f3e6cf;display:grid;place-items:center;text-align:center;border:3px solid #c9a227;box-shadow:0 0 0 5px #1b111055}
+.sadu .spd b{font-family:'Reem Kufi',sans-serif;font-size:32px;display:block;line-height:1}.sadu .spd small{font-size:11px}
+.sadu .sheet{left:0;right:0;bottom:0;background:#f3e6cf;box-shadow:0 -10px 30px #0007}
+.sadu .sheet .in{padding:14px 16px 26px}
+.sadu .ttl{display:flex;justify-content:space-between;align-items:baseline}
+.sadu .ttl b{font-family:'Reem Kufi',sans-serif;font-size:22px;color:#8e1b1b}.sadu .ttl span{font-size:13px;color:#6b4a2a}
+.sadu .stats{display:flex;justify-content:space-around;margin:14px 0 8px}
+.sadu .stats div{width:76px;height:76px;display:grid;place-items:center;text-align:center;background:#1b1110;color:#f3e6cf;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.sadu .stats b{display:block;font-size:17px;color:#c9a227}.sadu .stats small{font-size:10px}
+.sadu .go{display:flex;gap:8px;margin-top:10px}
+.sadu .go i{font-style:normal;flex:1;height:52px;display:grid;place-items:center;font-weight:800;font-size:15px;background:#e6d3b0;border-bottom:4px solid #b9a079;border-radius:6px}
+.sadu .go i.main{flex:2;background:#8e1b1b;color:#f3e6cf;border-bottom-color:#5a0f0f}
+.sadu .pin{background:#1b1110;color:#f3e6cf;font-size:12px;font-weight:800;padding:4px 10px;border-radius:3px;border-bottom:3px solid #8e1b1b;white-space:nowrap;transform:translate(50%,-100%)}
+.sadu .me{width:24px;height:24px;background:#8e1b1b;border:4px solid #f3e6cf;transform:translate(50%,-50%) rotate(45deg);box-shadow:0 0 0 6px #8e1b1b44}
 
-/* ===== ٢ ألعاب ===== */
-.hud{font-family:'Cairo',system-ui,sans-serif}
-.hud .search,.hud .banner,.hud .side b,.hud .sheet,.hud .speed,.hud .stats div,.hud .btns i{background:rgba(8,14,22,.78);color:#e8fbff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.hud .search{clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);border:0;box-shadow:inset 0 0 0 1px #29e3ff80;color:#7fdcf0;font-weight:700}
-.hud .banner{clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);box-shadow:inset 0 0 0 2px #ff8a00;color:#fff}
-.hud .banner b{font-size:26px;font-weight:900;color:#ffb347;text-shadow:0 0 10px #ff8a00aa}.hud .banner .arr{color:#ffb347;text-shadow:0 0 12px #ff8a00}
-.hud .side b{clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);box-shadow:inset 0 0 0 1px #29e3ff66}
-.hud .side b.on{box-shadow:inset 0 0 0 2px #29e3ff;color:#29e3ff;text-shadow:0 0 8px #29e3ff}
-.hud .speed{border-radius:50%;box-shadow:0 0 0 3px #29e3ff,0 0 20px #29e3ff88}.hud .speed big{font-weight:900;color:#29e3ff;text-shadow:0 0 10px #29e3ff}
-.hud .sheet{border-top:2px solid #29e3ff;box-shadow:0 -6px 30px #29e3ff33}
-.hud .name{font-weight:900;letter-spacing:0}
-.hud .stats div{clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);box-shadow:inset 0 0 0 1px #29e3ff55}
-.hud .stats b{color:#29e3ff;font-weight:900}.hud .stats span{color:#7fa8b5}
-.hud .btns i{clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);box-shadow:inset 0 0 0 1px #29e3ff66;font-weight:700}
-.hud .btns i.main{background:linear-gradient(90deg,#ff8a00,#ff5e00);color:#1a0d00;font-weight:900;box-shadow:0 0 18px #ff8a00aa}
-.hud .pin{background:#0b141d;color:#ffb347;border:1px solid #ff8a00;font-weight:700;box-shadow:0 0 10px #ff8a0088}
-.hud .me{background:#29e3ff;border:3px solid #fff;box-shadow:0 0 0 8px #29e3ff44,0 0 20px #29e3ff}
+/* ======================= ٢ رالي ======================= */
+.rally{font-family:'Cairo',sans-serif;color:#ffcc66}
+.rally .mapbg{filter:brightness(.42) saturate(.6) contrast(1.15)}
+.rally .scan{inset:0;background:repeating-linear-gradient(0deg,#ffb00008 0 2px,transparent 2px 4px);pointer-events:none;mix-blend-mode:screen}
+.rally .vign{inset:0;background:radial-gradient(ellipse at 50% 60%,transparent 45%,#000c 100%)}
+.rally .tape{top:40px;left:0;right:0;height:54px;background:linear-gradient(#000d,#0000);overflow:hidden}
+.rally .tape .ticks{position:absolute;top:8px;left:-40px;right:-40px;height:22px;background:repeating-linear-gradient(90deg,#ffb000aa 0 1px,transparent 1px 12px),repeating-linear-gradient(90deg,#ffb000 0 2px,transparent 2px 60px);-webkit-mask:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent);mask:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent)}
+.rally .tape .lbl{position:absolute;top:30px;left:0;right:0;display:flex;justify-content:space-around;font-family:'Orbitron',sans-serif;font-size:11px;color:#ffb000aa;direction:ltr}
+.rally .tape .hdg{position:absolute;top:2px;left:50%;transform:translateX(-50%);background:#ffb000;color:#000;font-family:'Orbitron';font-weight:900;font-size:13px;padding:2px 8px;clip-path:polygon(0 0,100% 0,100% 70%,50% 100%,0 70%)}
+.rally .next{top:104px;right:14px;left:14px;display:flex;align-items:center;gap:12px;padding:10px 14px;background:linear-gradient(90deg,#000a,#1a1200cc);border-right:4px solid #ffb000;clip-path:polygon(0 0,100% 0,100% 100%,14px 100%,0 calc(100% - 14px))}
+.rally .next b{font-family:'Orbitron';font-size:26px;color:#ffb000;text-shadow:0 0 14px #ffb000aa;direction:ltr}
+.rally .next span{display:block;font-size:14px;color:#ffe3a6;font-weight:800}
+.rally .next .ar{font-size:36px;color:#ffb000;text-shadow:0 0 14px #ffb000}
+.rally .rail{top:200px;left:10px;display:flex;flex-direction:column;gap:6px}
+.rally .rail i{font-style:normal;width:44px;height:40px;display:grid;place-items:center;background:#000b;border-left:3px solid #ffb00055;font-size:16px;color:#ffcc66}
+.rally .rail i.on{border-left-color:#ffb000;color:#ffb000;text-shadow:0 0 8px #ffb000;background:linear-gradient(90deg,#ffb00022,#000b)}
+.rally .pod{top:210px;right:12px;width:92px;padding:8px;background:#000b;border:1px solid #ffb00044;text-align:center}
+.rally .pod small{display:block;font-size:10px;color:#ffb000aa}.rally .pod b{font-family:'Orbitron';font-size:17px;color:#ffe3a6;direction:ltr;display:block}
+.rally .pod + .pod{top:290px}
+.rally .gauge{left:0;right:0;bottom:0;height:300px;background:linear-gradient(transparent,#000e 45%)}
+.rally .gauge svg{position:absolute;left:50%;bottom:92px;transform:translateX(-50%)}
+.rally .gauge .num{position:absolute;left:0;right:0;bottom:150px;text-align:center;font-family:'Orbitron';font-weight:900;font-size:58px;color:#ffb000;text-shadow:0 0 24px #ffb000aa;line-height:1}
+.rally .gauge .unit{position:absolute;left:0;right:0;bottom:130px;text-align:center;font-size:12px;color:#ffb000aa}
+.rally .gauge .acts{position:absolute;left:14px;right:14px;bottom:26px;display:flex;gap:8px}
+.rally .gauge .acts i{font-style:normal;flex:1;height:50px;display:grid;place-items:center;font-weight:800;font-size:14px;color:#ffcc66;background:#000b;border:1px solid #ffb00066;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.rally .gauge .acts i.main{flex:1.6;background:#ffb000;color:#000;border:0;box-shadow:0 0 20px #ffb000}
+.rally .pin{color:#ffb000;font-size:12px;font-weight:800;white-space:nowrap;transform:translate(50%,-50%);padding:2px 8px;border:1px solid #ffb000;background:#000c;text-shadow:0 0 6px #ffb000}
+.rally .me{width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:26px solid #ffb000;transform:translate(50%,-50%);filter:drop-shadow(0 0 10px #ffb000)}
 
-/* ===== ٣ نظيف ===== */
-.clean{font-family:'Tajawal',system-ui,sans-serif}
-.clean .search,.clean .banner,.clean .side b,.clean .sheet,.clean .speed{background:rgba(255,255,255,.92);color:#111;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 6px 24px #0003}
-.clean .search{border-radius:16px;color:#888;font-size:16px}
-.clean .banner{border-radius:18px;background:#0a7cff;color:#fff}.clean .banner b{font-size:26px;font-weight:800}
-.clean .side b{border-radius:50%}.clean .side b.on{background:#0a7cff;color:#fff}
-.clean .speed{border-radius:18px}.clean .speed big{font-weight:800}
-.clean .sheet{border-radius:24px 24px 0 0}
-.clean .sheet::before{content:'';display:block;width:40px;height:5px;border-radius:3px;background:#ccc;margin:-6px auto 10px}
-.clean .name{font-weight:800}
-.clean .stats div{background:#f2f3f5;border-radius:14px}.clean .stats b{font-weight:800}.clean .stats span{color:#777}
-.clean .btns i{background:#f2f3f5;border-radius:14px;font-weight:700;color:#0a7cff}.clean .btns i.main{background:#0a7cff;color:#fff}
-.clean .pin{background:#fff;color:#111;border-radius:999px;font-weight:700;box-shadow:0 2px 8px #0004}
-.clean .me{background:#0a7cff;border:4px solid #fff;box-shadow:0 0 0 10px #0a7cff33}
+/* ======================= ٣ غروب ======================= */
+.dusk{font-family:'Tajawal',sans-serif;color:#fff}
+.dusk .mapbg{filter:sepia(.25) saturate(1.3) hue-rotate(-12deg) brightness(.95)}
+.dusk .sky{inset:0;background:linear-gradient(180deg,#2b1055cc 0%,#7b2f6b66 22%,transparent 45%)}
+.dusk .top{top:46px;left:14px;right:14px;display:flex;gap:10px;align-items:center}
+.dusk .compass{width:56px;height:56px;border-radius:50%;flex:none;background:conic-gradient(from 200deg,#ff7a3d,#ffd36e,#ff7a3d 40%,#2b1055 41%,#2b1055);display:grid;place-items:center;box-shadow:0 6px 20px #2b105588}
+.dusk .compass i{font-style:normal;width:44px;height:44px;border-radius:50%;background:#1a0b33;display:grid;place-items:center;font-weight:800;font-size:14px}
+.dusk .search{flex:1;height:52px;border-radius:26px;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid rgba(255,255,255,.35);display:flex;align-items:center;padding:0 18px;font-size:16px;color:#fff;box-shadow:inset 0 1px 0 #fff6}
+.dusk .turn{top:118px;left:14px;right:14px;height:92px;border-radius:28px;background:linear-gradient(120deg,#ff7a3d,#ff3d77 60%,#7b2fff);display:flex;align-items:center;gap:14px;padding:0 18px;box-shadow:0 14px 34px #ff3d7766,inset 0 1px 0 #fff8;transform:perspective(600px) rotateX(8deg);transform-origin:top}
+.dusk .turn .ar{font-size:44px;filter:drop-shadow(0 4px 6px #0005)}
+.dusk .turn b{font-family:'Cairo';font-weight:900;font-size:34px;display:block;line-height:1}.dusk .turn span{font-weight:700;font-size:15px;opacity:.95}
+.dusk .orbit{top:250px;right:-30px;width:150px;height:300px}
+.dusk .orbit i{position:absolute;font-style:normal;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid #fff6;box-shadow:0 6px 16px #0004}
+.dusk .orbit i.on{background:linear-gradient(135deg,#ffd36e,#ff7a3d);border:0;color:#2b1055}
+.dusk .spd{top:250px;left:16px;width:90px;height:90px;border-radius:50%;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 35% 30%,#fff,#ffe0c2 60%,#ffb38a);color:#2b1055;box-shadow:0 10px 30px #ff7a3d88,inset 0 -6px 12px #ff7a3d55}
+.dusk .spd b{font-family:'Cairo';font-weight:900;font-size:32px;display:block;line-height:1}.dusk .spd small{font-size:11px;font-weight:700}
+.dusk .sheet{left:0;right:0;bottom:0;height:250px}
+.dusk .sheet svg.wave{position:absolute;top:-34px;left:0;width:100%;height:60px}
+.dusk .sheet .body{position:absolute;inset:0;background:linear-gradient(180deg,#3a1460,#1a0b33);}
+.dusk .sheet .c{position:absolute;inset:0;padding:22px 18px}
+.dusk .sheet .ttl{font-family:'Cairo';font-weight:900;font-size:21px}
+.dusk .sheet .sub{font-size:13px;opacity:.75;margin-top:2px}
+.dusk .chips{display:flex;gap:8px;margin-top:14px}
+.dusk .chips div{flex:1;border-radius:18px;padding:10px 6px;text-align:center;background:rgba(255,255,255,.1);border:1px solid #ffffff22;box-shadow:inset 0 1px 0 #ffffff22}
+.dusk .chips b{display:block;font-family:'Cairo';font-weight:900;font-size:19px;background:linear-gradient(#ffd36e,#ff7a3d);-webkit-background-clip:text;background-clip:text;color:transparent}.dusk .chips small{font-size:11px;opacity:.7}
+.dusk .orb{left:50%;bottom:26px;transform:translateX(-50%);width:200px;height:58px;border-radius:29px;background:linear-gradient(135deg,#ffd36e,#ff7a3d 55%,#ff3d77);color:#2b1055;font-weight:800;font-size:16px;display:grid;place-items:center;box-shadow:0 0 0 6px #ff7a3d33,0 12px 30px #ff3d7799}
+.dusk .pin{white-space:nowrap;transform:translate(50%,-100%);font-size:12px;font-weight:800;padding:5px 11px;border-radius:14px 14px 14px 2px;background:rgba(26,11,51,.82);border:1px solid #ffd36e88;color:#ffe9c7}
+.dusk .me{width:20px;height:20px;border-radius:50%;background:#fff;transform:translate(50%,-50%);box-shadow:0 0 0 6px #ff7a3d,0 0 0 16px #ff7a3d44,0 0 30px #ff7a3d}
 </style>
 </head>
 <body>
-<h1>اختر شكل الخريطة</h1>
-<div class="lead">ثلاث أشكال لنفس الشاشة: البحث، الاتجاه، الأزرار، ولوحة الدرب. اسحب يمين ويسار وقل لي رقم اللي عجبك، أو اخلط بينهم.</div>
-<div class="strip" id="strip"></div>
-<div class="hint">هذي صور تصميم بس، والخريطة نفسها ما تغيرت.</div>
+<h1>شكل خريطة الكويت 3D</h1>
+<div class="lead">ثلاث هويات ما تشبه أي تطبيق خرائط. اسحب يمين ويسار، وقل لي رقم اللي عجبك أو وش تاخذ من كل واحد.</div>
 
-<template id="screen">
-  <div class="phone">
-    <svg class="mapbg" viewBox="0 0 340 700" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b98a"/><stop offset="1" stop-color="#c79b63"/></linearGradient>
-        <pattern id="dn" width="120" height="60" patternUnits="userSpaceOnUse"><path d="M0 40 Q30 18 60 38 T120 36" fill="none" stroke="#b5864e" stroke-width="3" opacity=".55"/><path d="M-20 58 Q20 40 50 56 T120 54" fill="none" stroke="#e8cfa4" stroke-width="2" opacity=".6"/></pattern>
-      </defs>
-      <rect width="340" height="700" fill="url(#sky)"/><rect width="340" height="700" fill="url(#dn)"/>
-      <path d="M-10 610 C80 560 120 520 150 450 S230 330 360 300" stroke="#7a5a3a" stroke-width="2" stroke-dasharray="7 5" fill="none" opacity=".7"/>
-      <path d="M40 700 C70 600 150 560 170 470 S180 360 250 300 S300 240 330 180" class="trk" stroke-width="7" fill="none" stroke-linecap="round"/>
-      <path d="M-10 250 L360 330" stroke="#f4f1ea" stroke-width="8" opacity=".85"/><path d="M-10 250 L360 330" stroke="#c9c2b4" stroke-width="1"/>
-    </svg>
-    <div class="pin" style="right:250px;top:300px">⛺ المخيم</div>
-    <div class="pin" style="right:150px;top:400px">⚠️ طعس صعب</div>
-    <div class="pin" style="right:60px;top:180px">جال الزور</div>
-    <div class="me" style="right:170px;top:470px"></div>
-    <div class="top">
-      <div class="search">🔍 وين رايح؟</div>
-      <div class="banner"><div class="arr">↰</div><div><b>350 م</b><div>لف يسار على الدرب</div></div></div>
-    </div>
-    <div class="side"><b class="on">3D</b><b>🛰</b><b>◎</b><b class="on">🔊</b><b>🏜</b><b>📻</b></div>
-    <div class="speed"><div><big>64</big><small>كم/س</small></div></div>
-    <div class="sheet">
-      <div class="name">درب الطعوس</div>
-      <div class="stats"><div><b>42 كم</b><span>المسافة</span></div><div><b>1:35</b><span>المدة</span></div><div><b>58</b><span>أعلى سرعة</span></div></div>
-      <svg class="prof" viewBox="0 0 300 54" preserveAspectRatio="none" width="100%"><path d="M0 50 L0 34 C30 30 45 12 70 18 S110 40 140 30 S190 6 220 14 S270 36 300 26 L300 54 L0 54Z" class="pf"/></svg>
-      <div class="btns"><i class="main">↩︎ ارجعني على الدرب</i><i>📍 حط علامة</i><i>📤 شارك</i></div>
+<div class="strip">
+
+<!-- ١ سدو -->
+<div class="opt">
+  <h2>١ سدو</h2>
+  <p>مأخوذ من نقشة السدو الكويتية: أحمر وأسود وكريمي وذهبي، أزرار على شكل معيّن، وخط كوفي. هوية كويتية ما سواها أحد بتطبيق خرائط.</p>
+  <div class="phone sadu">
+    <svg class="mapbg" data-trk="#8e1b1b"></svg>
+    <div class="abs pin" style="right:250px;top:292px">⛺ المخيم</div>
+    <div class="abs pin" style="right:150px;top:392px">⚠️ طعس صعب</div>
+    <div class="abs pin" style="right:70px;top:176px">جال الزور</div>
+    <div class="abs me" style="right:170px;top:470px"></div>
+    <div class="abs head"><div class="band"></div><div class="row"><div class="turn">↰</div><div><b>350 م</b><span>لف يسار على الدرب</span></div></div><div class="band gold" style="height:4px"></div></div>
+    <div class="abs search">🔍 وين رايح؟</div>
+    <div class="abs side"><i class="on"><span>3D</span></i><i><span>🛰</span></i><i><span>📻</span></i><i><span>🏜</span></i></div>
+    <div class="abs spd"><div><b>64</b><small>كم/س</small></div></div>
+    <div class="abs sheet"><div class="band"></div><div class="in">
+      <div class="ttl"><b>درب الطعوس</b><span>الجمعة · 6:40 ص</span></div>
+      <div class="stats"><div><div><b>42</b><small>كم</small></div></div><div><div><b>1:35</b><small>المدة</small></div></div><div><div><b>58</b><small>أعلى سرعة</small></div></div></div>
+      <div class="go"><i class="main">↩︎ ارجعني على الدرب</i><i>📍 علامة</i></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ٢ رالي -->
+<div class="opt">
+  <h2>٢ رالي</h2>
+  <p>شاشة سيارة رالي بالليل: شريط بوصلة فوق مثل الطيارات، عداد سرعة كبير تحت، وكل شي كهرماني يلمع. تحس إنك داخل لعبة.</p>
+  <div class="phone rally">
+    <svg class="mapbg" data-trk="#ffb000"></svg>
+    <div class="abs scan"></div><div class="abs vign"></div>
+    <div class="abs pin" style="right:250px;top:292px">⛺ المخيم</div>
+    <div class="abs pin" style="right:150px;top:392px">⚠️ طعس</div>
+    <div class="abs pin" style="right:70px;top:176px">جال الزور</div>
+    <div class="abs me" style="right:170px;top:470px"></div>
+    <div class="abs tape"><div class="ticks"></div><div class="lbl"><span>W</span><span>300</span><span>330</span><span>N</span><span>30</span><span>60</span><span>E</span></div><div class="hdg">012°</div></div>
+    <div class="abs next"><div class="ar">↰</div><div><b>350 M</b><span>لف يسار على الدرب</span></div></div>
+    <div class="abs rail"><i class="on">3D</i><i>🛰</i><i>◎</i><i class="on">🔊</i><i>🏜</i><i>📻</i></div>
+    <div class="abs pod"><small>باقي</small><b>18.4 KM</b></div>
+    <div class="abs pod"><small>الارتفاع</small><b>112 M</b></div>
+    <div class="abs gauge">
+      <svg width="260" height="140" viewBox="0 0 260 140"><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#ffb000" stop-opacity=".2"/><stop offset="1" stop-color="#ffb000"/></linearGradient></defs>
+        <path d="M20 130 A110 110 0 0 1 240 130" fill="none" stroke="#ffb00022" stroke-width="14" stroke-linecap="round"/>
+        <path d="M20 130 A110 110 0 0 1 172 28" fill="none" stroke="url(#gg)" stroke-width="14" stroke-linecap="round" style="filter:drop-shadow(0 0 8px #ffb000)"/>
+        <g stroke="#ffb00088" stroke-width="2"><line x1="130" y1="12" x2="130" y2="24"/><line x1="52" y1="52" x2="60" y2="60"/><line x1="208" y1="52" x2="200" y2="60"/></g></svg>
+      <div class="num">64</div><div class="unit">كم / ساعة</div>
+      <div class="acts"><i class="main">↩︎ ارجعني على الدرب</i><i>📍 علامة</i><i>🎙</i></div>
     </div>
   </div>
-</template>
+</div>
+
+<!-- ٣ غروب -->
+<div class="opt">
+  <h2>٣ غروب</h2>
+  <p>ألوان غروب البر: برتقالي ووردي وبنفسجي، زجاج شفاف، ولوحة تحت حافتها مثل الطعس. ناعم وفخم ويطلع زين بالصور.</p>
+  <div class="phone dusk">
+    <svg class="mapbg" data-trk="#ff3d77"></svg>
+    <div class="abs sky"></div>
+    <div class="abs pin" style="right:250px;top:292px">⛺ المخيم</div>
+    <div class="abs pin" style="right:150px;top:392px">⚠️ طعس صعب</div>
+    <div class="abs pin" style="right:70px;top:250px">جال الزور</div>
+    <div class="abs me" style="right:170px;top:440px"></div>
+    <div class="abs top"><div class="search">🔍 وين رايح؟</div><div class="compass"><i>ش</i></div></div>
+    <div class="abs turn"><div class="ar">↰</div><div><b>350 م</b><span>لف يسار على الدرب</span></div></div>
+    <div class="abs orbit"><i class="on" style="right:56px;top:0">3D</i><i style="right:76px;top:60px">🛰</i><i style="right:84px;top:120px">📻</i><i style="right:76px;top:180px">🏜</i><i class="on" style="right:56px;top:240px">🔊</i></div>
+    <div class="abs spd"><div><b>64</b><small>كم/س</small></div></div>
+    <div class="abs sheet">
+      <svg class="wave" viewBox="0 0 340 60" preserveAspectRatio="none"><path d="M0 60 L0 34 C40 10 80 6 120 26 S200 56 250 30 S320 8 340 20 L340 60Z" fill="#3a1460"/></svg>
+      <div class="body"></div>
+      <div class="c"><div class="ttl">درب الطعوس</div><div class="sub">الجمعة · 6:40 ص · 7 نقاط</div>
+        <div class="chips"><div><b>42 كم</b><small>المسافة</small></div><div><b>1:35</b><small>المدة</small></div><div><b>58</b><small>أعلى سرعة</small></div></div></div>
+      <div class="abs orb">↩︎ ارجعني على الدرب</div>
+    </div>
+  </div>
+</div>
+
+</div>
+<div class="hint">هذي صور تصميم بس، والخريطة نفسها ما تغيرت.</div>
+
 <script>
-const opts=[
-  ['sand','١ رملي','ألوان البر: بيج وبني وبرتقالي، زوايا ناعمة، ومريح للعين بالشمس.','#c8691c','#c8691c'],
-  ['hud','٢ ألعاب','زجاج غامق وخطوط مضيئة وزوايا مقصوصة، مثل شاشات ألعاب السيارات.','#ff8a00','#29e3ff'],
-  ['clean','٣ نظيف','أبيض وأزرق وخط كبير، مثل تطبيقات الخرائط الحديثة، وأوضح شي بالسواقة.','#0a7cff','#0a7cff'],
-];
-const strip=document.getElementById('strip'), tpl=document.getElementById('screen');
-for(const [cls,title,desc,trk,pf] of opts){
-  const o=document.createElement('div'); o.className='opt';
-  o.innerHTML=`<h2>${title}</h2><p>${desc}</p>`;
-  const s=tpl.content.cloneNode(true); const ph=s.querySelector('.phone'); ph.classList.add(cls);
-  s.querySelector('.trk').setAttribute('stroke',trk); const p=s.querySelector('.pf'); p.setAttribute('fill',pf); p.setAttribute('fill-opacity','.35'); p.setAttribute('stroke',pf); p.setAttribute('stroke-width','2');
-  o.append(s); strip.append(o);
-}
+// نفس الخريطة ورا كل تصميم: رمل وطعوس وشارع ودرب
+const bg = trk => `<defs><linearGradient id="s-${trk.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcbd8e"/><stop offset="1" stop-color="#c4955c"/></linearGradient>
+<pattern id="d-${trk.slice(1)}" width="120" height="60" patternUnits="userSpaceOnUse"><path d="M0 40 Q30 18 60 38 T120 36" fill="none" stroke="#a8773f" stroke-width="3" opacity=".5"/><path d="M-20 58 Q20 40 50 56 T120 54" fill="none" stroke="#efd8ae" stroke-width="2" opacity=".6"/></pattern></defs>
+<rect width="340" height="720" fill="url(#s-${trk.slice(1)})"/><rect width="340" height="720" fill="url(#d-${trk.slice(1)})"/>
+<path d="M-10 620 C80 570 120 530 150 460 S230 340 360 310" stroke="#6b4a2a" stroke-width="2" stroke-dasharray="7 5" fill="none" opacity=".7"/>
+<path d="M-10 250 L360 330" stroke="#f4f1ea" stroke-width="9" opacity=".85"/>
+<path d="M40 720 C70 610 150 570 170 470 S180 360 250 300 S300 240 330 180" stroke="${trk}" stroke-width="12" opacity=".25" fill="none" stroke-linecap="round"/>
+<path d="M40 720 C70 610 150 570 170 470 S180 360 250 300 S300 240 330 180" stroke="${trk}" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+document.querySelectorAll('svg.mapbg').forEach(s=>{ s.setAttribute('viewBox','0 0 340 720'); s.setAttribute('preserveAspectRatio','xMidYMid slice'); s.innerHTML=bg(s.dataset.trk); });
 </script>
 </body>
 </html>
