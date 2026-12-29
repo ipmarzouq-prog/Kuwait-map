@@ -21,15 +21,15 @@ self.addEventListener('activate',e=>{
 const late=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
 const keep=r=>r && (r.ok || r.type==='opaque');
 
-async function netFirst(req,store,key,ms){
+async function netFirst(req,store,key,ms,nav){
   try{
     const r=await late(fetch(req),ms);
     if(r.ok){ const cp=r.clone(); caches.open(store).then(c=>c.put(key,cp)).catch(()=>{}); }
     return r;
   }catch(err){
-    const hit=await caches.match(key,{ignoreSearch:req.mode==='navigate'});
+    const hit=await caches.match(key,{ignoreSearch:!!nav});
     if(hit) return hit;
-    if(req.mode==='navigate'){ const p=await caches.match('./Kuwait-3D.html'); if(p) return p; }
+    if(nav){ const p=await caches.match('./Kuwait-3D.html'); if(p) return p; }
     throw err;
   }
 }
@@ -50,7 +50,8 @@ async function cacheFirst(req,key,store){
 self.addEventListener('fetch',e=>{
   const req=e.request; if(req.method!=='GET') return;
   const u=new URL(req.url);
-  if(u.origin===location.origin){ e.respondWith(netFirst(req,SHELL,req.url,5000)); return; }
+  if(u.origin===location.origin){                       // الصفحة: نتأكد من السيرفر إن فيه نسخة أجدد
+    e.respondWith(netFirst(new Request(req.url,{cache:'no-cache',credentials:'same-origin'}),SHELL,req.url,5000,req.mode==='navigate')); return; }
   if(req.cache==='no-store') return;                     // تحميل يدوي من الصفحة، الصفحة تحفظه بنفسها
   if(u.hostname==='server.arcgisonline.com') return;     // Esri: من النت بس
   if(u.hostname==='unpkg.com' || u.hostname==='fonts.googleapis.com' || u.hostname==='fonts.gstatic.com'){
