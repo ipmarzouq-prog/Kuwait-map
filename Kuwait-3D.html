@@ -70,6 +70,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--red);margin-inline-end:8px;animation:pulse 1s infinite}
 .mk{background:#ff8a00;color:#111;font-weight:700;font-size:13px;padding:3px 8px;border-radius:10px;border:2px solid #fff;white-space:nowrap;box-shadow:0 2px 8px #0008}
 .small{font-size:13px}
+#oProf,#fProf{width:100%;height:84px;display:block;margin-top:10px;background:#0f1720;border-radius:10px}
 #mKinds{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 #mKinds button{background:#26333f;border-radius:12px;padding:8px 12px;font-size:15px}
 #mKinds button.on{background:var(--blue)}
@@ -155,6 +156,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <!-- درب واحد -->
   <div id="one" class="hide">
     <div class="row"><div style="flex:1"><div class="big" id="oName"></div><div class="mute" id="oInfo"></div></div><button class="btn" id="oBack" style="flex:none;padding:0 18px">→</button></div>
+    <canvas id="oProf"></canvas><div class="mute small" id="oElev"></div>
     <div class="grid2">
       <button class="btn go" id="oBackTrk">↩︎ ارجعني على الدرب</button>
       <button class="btn go" id="oHome">🧭 رجّعني لأول الدرب</button>
@@ -183,6 +185,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       <div style="flex:1"><div class="big" id="fRem">—</div><div class="mute" id="fInfo"></div></div>
       <button class="btn stop" id="fStop" style="flex:none;padding:0 22px">إنهاء</button>
     </div>
+    <canvas id="fProf" class="hide"></canvas><div class="mute small" id="fElev"></div>
   </div>
 
   <!-- علامة جديدة -->
@@ -790,6 +793,7 @@ function openOne(t){
   $('oInfo').textContent=fmtDist(t.dist)+(t.marks.length?' · '+t.marks.length+' علامة':'')+(t.live?' · ما خلص تسجيله':'');
   $('oResume').classList.toggle('hide',!t.live);
   $('oHome').textContent = campOf(t) ? '🧭 رجّعني للمخيم' : '🧭 رجّعني لأول الدرب';
+  showOneProfile(t);
 }
 $('oBack').onclick = () => { showTrk(null); T.sel=null; openList(); };
 $('oBackTrk').onclick = () => { compassOn(); folStart(T.sel,true); };
@@ -907,11 +911,12 @@ function folStart(t, reverse){
   showTrk(t,false);
   folBegin({mode:'trk', t, reverse, rt:asRoute(reverse ? t.pts.slice().reverse() : t.pts), off:false, done:false, along:null});
   $('bText').textContent = reverse ? 'راجع على الدرب لأوله' : 'ماشي على الدرب لآخره';
+  showFolProfile(T.fol);
   say(reverse ? 'يلّا نرجع على الدرب' : 'يلّا نمشي على الدرب');
 }
 function goStart(ll, name){
   folBegin({mode:'pt', ll, name, done:false});
-  $('bText').textContent='رجّعني: '+name; say('السهم يوديك '+name);
+  $('bText').textContent='رجّعني: '+name; say('السهم يوديك '+name); showFolProfile(T.fol);
 }
 function folFix(p){
   const f=T.fol; if(!f) return;
@@ -928,6 +933,7 @@ function folFix(p){
     if(f.along!=null){ pr=projR(rt,ll, idxAt(rt.cum,f.along-300)-1, idxAt(rt.cum,f.along+3000)+1); if(pr.d>80) pr=null; }
     if(!pr) pr=projR(rt,ll,0,Infinity);
     f.along=pr.along; off=pr.d; toGo=Math.max(0, rt.distance-pr.along);
+    if(f.prof) drawProfile($('fProf'), f.prof, f.along);
     tgt=pointAt(rt, Math.min(rt.distance, pr.along + (off>40 ? 0 : 60)));
   }
   f.brg=bearing(ll,tgt); lastArrowT=0; setArrow(f.brg-hd);
@@ -1358,6 +1364,71 @@ function zoneCheck(ll, speed, heading){
     const ahead = heading==null || isNaN(heading) ? true : Math.abs(((bearing(ll,c)-heading)%360+540)%360-180) < 60;
     if(d<500 && prev!=null && d<prev && ahead && !Z.camSaid.has(id)){ Z.camSaid.add(id);
       const sp=f.properties.sp; toast('📸 كاميرا بعد '+fmtDist(d)+(sp?' · السرعة '+sp:'')); say('كاميرا بعد '+fmtDist(d,true)+(sp?'، السرعة '+sp:'')); } }
+}
+
+/* ================================================================
+   المسارات البرية والارتفاعات: دروب البر من OpenStreetMap بخط بني متقطع،
+   تمشي على التضاريس. ولكل درب رسم ارتفاعات (طلعات ونزلات وأعلى نقطة)،
+   ووانت ماشي على الدرب تشوف مكانك على الرسم. الارتفاع من بيانات SRTM (حوالي 30 م).
+   ================================================================ */
+map.on('load', () => {
+  if(!POI.vec) return; const below=firstSymbol();
+  const trk=['in',['get','class'],['literal',['track','path']]];
+  map.addLayer({id:'offroad-case',type:'line',source:POI.vec,'source-layer':'transportation',minzoom:10,filter:trk,
+    layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#f6ead2','line-opacity':.85,'line-width':['interpolate',['linear'],['zoom'],10,2.2,16,6]}}, below);
+  map.addLayer({id:'offroad',type:'line',source:POI.vec,'source-layer':'transportation',minzoom:10,filter:trk,
+    layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#8b5a2b','line-width':['interpolate',['linear'],['zoom'],10,1,16,3.5],'line-dasharray':[2.2,1.4]}}, below);
+});
+const ELEV = {tiles:new Map()};
+function demTile(z,x,y){
+  const k=z+'/'+x+'/'+y; if(ELEV.tiles.has(k)) return ELEV.tiles.get(k);
+  const p=(async()=>{ try{ const r=await fetch(DEM.replace('{z}',z).replace('{x}',x).replace('{y}',y)); if(!r.ok) return null;
+    const bmp=await createImageBitmap(await r.blob()); const cv=document.createElement('canvas'); cv.width=bmp.width; cv.height=bmp.height;
+    const g=cv.getContext('2d'); g.drawImage(bmp,0,0); const im=g.getImageData(0,0,cv.width,cv.height); return im && im.data ? im : null; }catch{ return null; } })();
+  ELEV.tiles.set(k,p); return p;
+}
+async function elevAt(lon,lat){
+  const z=12, n=2**z, xf=(lon+180)/360*n, r=rad(lat), yf=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n, x=Math.floor(xf), y=Math.floor(yf);
+  const im=await demTile(z,x,y); if(!im) return null;
+  const px=Math.min(im.width-1,Math.floor((xf-x)*im.width)), py=Math.min(im.height-1,Math.floor((yf-y)*im.height)), i=(py*im.width+px)*4, d=im.data;
+  return d[i]*256+d[i+1]+d[i+2]/256-32768;
+}
+async function profileOf(coords){
+  try{
+    const rt=asRoute(coords), L=rt.distance; if(!(L>0)) return null;
+    const N=Math.min(400, Math.max(20, Math.round(L/30))), raw=[];
+    for(let i=0;i<=N;i++){ const d=L*i/N, p=pointAt(rt,d), h=await elevAt(p[0],p[1]); if(h!=null && isFinite(h)) raw.push([d,h]); }
+    if(raw.length<2) return null;
+    const e=raw.map((o,i)=>[o[0], (raw[Math.max(0,i-1)][1]+o[1]+raw[Math.min(raw.length-1,i+1)][1])/3]);  // تنعيم بسيط للتشويش
+    let up=0, down=0, ref=e[0][1];
+    for(const [,h] of e){ if(h-ref>3){ up+=h-ref; ref=h; } else if(ref-h>3){ down+=ref-h; ref=h; } }
+    const hs=e.map(o=>o[1]); return {pts:e, L, up, down, max:Math.max(...hs), min:Math.min(...hs)};
+  }catch{ return null; }
+}
+function drawProfile(cv, pr, at){
+  if(!cv || !pr) return; const W=Math.max(200, cv.clientWidth||300), H=Math.max(60, cv.clientHeight||84), R=window.devicePixelRatio||2;
+  cv.width=W*R; cv.height=H*R; const g=cv.getContext('2d'); if(!g || !g.setTransform) return; g.setTransform(R,0,0,R,0,0); g.clearRect(0,0,W,H);
+  const pad=6, span=Math.max(10, pr.max-pr.min), X=d=>pad+(W-2*pad)*d/pr.L, Y=h=>H-pad-(H-2*pad-12)*(h-pr.min)/span;
+  const grad=g.createLinearGradient(0,0,0,H); grad.addColorStop(0,'rgba(200,146,74,.85)'); grad.addColorStop(1,'rgba(200,146,74,.15)');
+  g.beginPath(); g.moveTo(X(0),H-pad); pr.pts.forEach(([d,h])=>g.lineTo(X(d),Y(h))); g.lineTo(X(pr.L),H-pad); g.closePath(); g.fillStyle=grad; g.fill();
+  g.beginPath(); pr.pts.forEach(([d,h],i)=>i?g.lineTo(X(d),Y(h)):g.moveTo(X(d),Y(h))); g.strokeStyle='#ffcf8a'; g.lineWidth=2; g.stroke();
+  g.fillStyle='#9db0c0'; g.font='11px system-ui'; g.fillText(Math.round(pr.max)+' م', pad+2, 12);
+  if(at!=null){ const x=X(Math.max(0,Math.min(pr.L,at))); let h=pr.pts[0][1]; for(const [d,hh] of pr.pts){ if(d>at) break; h=hh; }
+    g.strokeStyle='#2f8cff'; g.lineWidth=2; g.beginPath(); g.moveTo(x,pad); g.lineTo(x,H-pad); g.stroke();
+    g.fillStyle='#2f8cff'; g.beginPath(); g.arc(x,Y(h),5,0,7); g.fill(); g.strokeStyle='#fff'; g.lineWidth=2; g.stroke(); }
+}
+const elevText = pr => pr ? `⬆️ طلعات ${Math.round(pr.up)} م · ⬇️ نزلات ${Math.round(pr.down)} م · أعلى نقطة ${Math.round(pr.max)} م · أوطى ${Math.round(pr.min)} م` : 'ما قدرت أجيب الارتفاعات (تحتاج نت أو تحميل الخريطة حول الدرب)';
+let profTok=0;
+async function showOneProfile(t){
+  const tok=++profTok; $('oElev').textContent='أحسب الارتفاعات…'; const cv=$('oProf'); cv.classList.remove('hide');
+  const pr=await profileOf(t.pts.map(xy)); if(tok!==profTok) return;
+  $('oElev').textContent=elevText(pr); if(pr) drawProfile(cv, pr, null); else cv.classList.add('hide');
+}
+async function showFolProfile(f){
+  const cv=$('fProf'); if(f.mode!=='trk'){ cv.classList.add('hide'); $('fElev').textContent=''; return; }
+  cv.classList.remove('hide'); $('fElev').textContent='أحسب الارتفاعات…';
+  const pr=await profileOf(f.rt.geometry.coordinates); if(T.fol!==f) return; f.prof=pr;
+  $('fElev').textContent=elevText(pr); if(pr) drawProfile(cv, pr, f.along); else cv.classList.add('hide');
 }
 
 /* ================================================================
