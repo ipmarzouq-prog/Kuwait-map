@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1720">
+<meta name="theme-color" content="#07090c">
 <title>خريطة الكويت 3D (تجربة)</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="preconnect" href="https://fonts.gstatic.com">
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&family=Orbitron:wght@600;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0f1720;--card:#16212c;--ink:#eef3f7;--mute:#9db0c0;--blue:#2f8cff;--green:#14a36b;--red:#e5484d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -94,12 +94,100 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .gm b{flex:1}
 #bGrp.live{background:var(--green)}
 #prog button{background:#26333f;border-radius:10px;padding:6px 12px;font-size:14px}
+
+/* =====================================================================
+   تصميم "رالي بالليل": زجاج غامق، كهرماني يلمع، زوايا مقصوصة، أرقام مثل عدادات السيارات
+   ===================================================================== */
+:root{--bg:#06080b;--card:rgba(9,12,16,.88);--glass:rgba(9,12,16,.78);--ink:#ffeccc;--mute:#c4a573;--amber:#ffb000;--amber2:#ff8a00;
+  --blue:#ffb000;--green:#ffb000;--red:#ff4a3d;--line:rgba(255,176,0,.38);--glow:0 0 14px rgba(255,176,0,.55);
+  --cut:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+html,body{font-family:Cairo,Tajawal,system-ui,sans-serif;font-weight:600}
+.num,#bDist,#spd,#lim,#rDist,#fRem,#hdg,#gCode,#pTime{font-family:Orbitron,Cairo,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+/* طبقة خفيفة فوق الخريطة: حواف أغمق وخطوط شاشة باهتة */
+#hudfx{position:fixed;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 55%,transparent 55%,rgba(0,0,0,.55) 100%),repeating-linear-gradient(0deg,rgba(255,176,0,.025) 0 1px,transparent 1px 3px)}
+/* شريط البوصلة */
+#tape{position:relative;height:30px;margin:0 auto 8px;max-width:420px;overflow:hidden;direction:ltr;
+  background:linear-gradient(180deg,rgba(0,0,0,.75),rgba(0,0,0,.35));clip-path:var(--cut);
+  -webkit-mask:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
+#tapeIn{position:absolute;top:0;left:0;height:100%;will-change:transform}
+#tapeIn i{position:absolute;bottom:0;width:1px;height:7px;background:rgba(255,176,0,.55)}
+#tapeIn i.m{height:12px;width:2px;background:var(--amber)}
+#tapeIn b{position:absolute;top:2px;transform:translateX(-50%);font:800 11px Orbitron,Cairo,sans-serif;color:var(--mute)}
+#tapeIn b.c{color:var(--amber);font-size:13px;text-shadow:var(--glow)}
+#hdg{position:absolute;left:50%;top:0;transform:translateX(-50%);background:var(--amber);color:#120b00;font-weight:900;font-size:12px;padding:1px 8px 5px;
+  clip-path:polygon(0 0,100% 0,100% 70%,50% 100%,0 70%);z-index:1}
+/* البحث */
+.search{background:var(--glass);border-radius:0;clip-path:var(--cut);box-shadow:inset 0 0 0 1px var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.search input{color:var(--ink)}.search input::placeholder{color:var(--mute)}
+.search button{background:var(--amber);color:#120b00;border-radius:0;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);font-weight:800}
+#results{background:var(--card);border-radius:0;clip-path:var(--cut);box-shadow:inset 0 0 0 1px var(--line)}
+#results div{border-bottom-color:rgba(255,176,0,.12)}
+/* لافتة الاتجاه */
+#banner{background:linear-gradient(90deg,rgba(0,0,0,.82),rgba(30,20,0,.9));border-radius:0;border-right:5px solid var(--amber);
+  clip-path:polygon(0 0,100% 0,100% 100%,18px 100%,0 calc(100% - 18px));box-shadow:none;color:var(--ink)}
+#bArrow{color:var(--amber);text-shadow:var(--glow)}
+#bDist{color:var(--amber);font-size:32px;font-weight:900;text-shadow:var(--glow)}
+#bText{font-weight:800}
+#bNext{background:rgba(255,176,0,.14);color:var(--ink);border-radius:0;box-shadow:inset 0 0 0 1px var(--line)}
+/* الأزرار الجانبية: سكة */
+#side{gap:6px}
+#side button{width:48px;height:44px;border-radius:0;background:var(--glass);box-shadow:inset 3px 0 0 rgba(255,176,0,.35);color:var(--ink);font-family:Orbitron,Cairo,sans-serif;font-size:14px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#side button.on{background:linear-gradient(90deg,rgba(255,176,0,.25),var(--glass));box-shadow:inset 3px 0 0 var(--amber);color:var(--amber);text-shadow:var(--glow)}
+#bGrp.live{background:linear-gradient(90deg,rgba(255,176,0,.5),var(--glass))!important;color:#fff!important}
+/* اللوحة السفلية */
+#sheet{background:linear-gradient(180deg,rgba(14,11,6,.94),rgba(6,8,11,.97));border-radius:0;border-top:2px solid var(--amber);
+  clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%,0 22px);box-shadow:none;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#sheet::before{content:'';display:block;width:60px;height:3px;margin:-8px auto 10px;background:var(--amber);box-shadow:var(--glow)}
+.big{font-weight:900;color:#fff;letter-spacing:0}
+.mute{color:var(--mute)}
+.btn{border-radius:0;clip-path:var(--cut);background:rgba(255,176,0,.08);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font-weight:800}
+.btn:active{background:rgba(255,176,0,.22)}
+.btn.go{background:linear-gradient(90deg,var(--amber),var(--amber2));color:#120b00;box-shadow:none;font-weight:900}
+.btn.stop{background:var(--red);color:#fff;box-shadow:none}
+#alts button{border-radius:0;clip-path:var(--cut);background:rgba(255,176,0,.08);box-shadow:inset 0 0 0 1px var(--line)}
+#alts button.on{outline:0;background:rgba(255,176,0,.25);color:var(--amber)}
+.tItem{border-bottom-color:rgba(255,176,0,.12)}
+.tItem b{font-weight:800}
+/* عداد السرعة: قوس يتعبى */
+#speed{width:96px;height:96px;background:radial-gradient(circle,#07090c 0 56%,transparent 57%),
+  conic-gradient(from 225deg,var(--amber) 0 calc(var(--v,0)*270deg),rgba(255,176,0,.16) 0 270deg,transparent 0);
+  color:var(--amber);box-shadow:0 0 22px rgba(255,176,0,.35);font-size:30px;font-weight:900;text-shadow:var(--glow)}
+#speed small{color:var(--mute);font-family:Cairo,sans-serif;font-weight:700;text-shadow:none}
+#speed.over{background:radial-gradient(circle,#2a0605 0 56%,transparent 57%),conic-gradient(from 225deg,var(--red) 0 270deg,transparent 0);color:#fff}
+#limit{bottom:calc(env(safe-area-inset-bottom) + 226px)}
+/* رسايل وتحميل */
+#toast{background:rgba(9,12,16,.92);border-radius:0;clip-path:var(--cut);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font-weight:700}
+#prog{background:var(--card);border-radius:0;clip-path:var(--cut);box-shadow:inset 0 0 0 1px var(--line)}
+#prog i{background:var(--amber);box-shadow:var(--glow)}#prog .bar{background:rgba(255,176,0,.12);border-radius:0}
+#prog button{border-radius:0;background:rgba(255,176,0,.15)}
+#net{background:var(--red);border-radius:0;clip-path:var(--cut)}
+/* الدروب */
+.mk{background:#0b0e12;color:var(--amber);border:1px solid var(--amber);border-radius:0;box-shadow:0 0 10px rgba(255,176,0,.5)}
+#oStats div{background:rgba(255,176,0,.07);border-radius:0;clip-path:var(--cut);box-shadow:inset 0 0 0 1px rgba(255,176,0,.22)}
+#oStats b{font-family:Orbitron,Cairo,sans-serif;color:var(--amber);font-weight:800}
+#oProf,#fProf{background:rgba(0,0,0,.45);border-radius:0;box-shadow:inset 0 0 0 1px rgba(255,176,0,.22)}
+#mKinds button{border-radius:0;clip-path:var(--cut);background:rgba(255,176,0,.08)}
+#mKinds button.on{background:var(--amber);color:#120b00}
+#mName,#gIn{border-radius:0;background:rgba(255,176,0,.07);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}
+.dot{background:var(--red);box-shadow:0 0 10px var(--red)}
+/* القناة */
+#gCode{color:var(--amber);text-shadow:var(--glow)}
+#gTalk{background:rgba(255,176,0,.12);box-shadow:inset 0 0 0 2px var(--amber);color:var(--amber);border-radius:0;clip-path:var(--cut)}
+#gTalk.talking{background:var(--red);color:#fff;box-shadow:0 0 24px var(--red)}
+.gm{border-bottom-color:rgba(255,176,0,.12)}
+/* اسم التطبيق */
+.brand3d{font-family:Orbitron,sans-serif;color:var(--amber);text-shadow:var(--glow)}
+.maplibregl-ctrl-attrib{background:rgba(0,0,0,.55)!important;color:#c4a573}.maplibregl-ctrl-attrib a{color:#e6c48a}
+@media (prefers-reduced-motion:reduce){#hudfx{background:radial-gradient(ellipse at 50% 55%,transparent 55%,rgba(0,0,0,.5) 100%)}}
 </style>
 </head>
 <body>
 <div id="map"></div>
+<div id="hudfx"></div>
 
 <div id="top">
+  <div id="tape"><div id="tapeIn"></div><b id="hdg">000°</b></div>
   <form class="search" id="sForm">
     <input id="q" placeholder="وين رايح؟ ابحث عن مكان" autocomplete="off">
     <button>بحث</button>
@@ -133,7 +221,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 
 <div id="sheet">
   <div id="idle">
-    <div class="big">خريطة الكويت 3D</div>
+    <div class="big">خريطة الكويت <span class="brand3d">3D</span></div>
     <div class="mute">ابحث عن أي مكان في الكويت، أو اضغط مطوّلاً على الخريطة لاختيار نقطة.</div>
     <button class="btn" id="iTrk" style="width:100%;margin-top:12px">🏜 دروبي بالبر</button>
   </div>
@@ -293,9 +381,9 @@ map.on('load', () => {
   map.addLayer({id:'alts',type:'line',source:'alts',layout:{'line-cap':'round','line-join':'round'},
     paint:{'line-color':'#7b8a99','line-width':7,'line-opacity':.8}});
   map.addLayer({id:'route-case',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},
-    paint:{'line-color':'#0b4fa8','line-width':13}});
+    paint:{'line-color':'#5a3200','line-width':13}});
   map.addLayer({id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},
-    paint:{'line-color':'#2f8cff','line-width':8}});
+    paint:{'line-color':'#ffb000','line-width':8}});
   // سرعات الشوارع من OpenStreetMap
   const cv=document.createElement('canvas'); cv.width=cv.height=64; const g=cv.getContext('2d');
   g.beginPath(); g.arc(32,32,28,0,7); g.fillStyle='#fff'; g.fill(); g.lineWidth=7; g.strokeStyle='#d71920'; g.stroke();
@@ -489,7 +577,7 @@ async function onPos(ll, speed){
   const heading = bearing(c[seg], c[Math.min(seg+1,c.length-1)]);
   car.setLngLat(ll).setRotation(heading).addTo(map);
   const kmh = Math.round(Math.max(0,(speed||0))*3.6);
-  $('spd').textContent = kmh;
+  $('spd').textContent = kmh; $('speed').style.setProperty('--v', Math.min(kmh,180)/180);
   const ms = rt.legs.length===1 ? rt.legs[0].annotation?.maxspeed?.[seg] : null;
   let lim = ms && ms.speed ? (ms.unit==='mph'? Math.round(ms.speed*1.609) : ms.speed) : null;
   if(!lim) lim = nearSpeed(ll);
@@ -765,7 +853,7 @@ map.on('load', () => {
   map.addSource('rec',{type:'geojson',data:fc([])});
   const lay={'line-cap':'round','line-join':'round'};
   map.addLayer({id:'trk-case',type:'line',source:'trk',filter:['==','$type','LineString'],layout:lay,paint:{'line-color':'#5a2d00','line-width':10}});
-  map.addLayer({id:'trk',type:'line',source:'trk',filter:['==','$type','LineString'],layout:lay,paint:{'line-color':'#ff8a00','line-width':6}});
+  map.addLayer({id:'trk',type:'line',source:'trk',filter:['==','$type','LineString'],layout:lay,paint:{'line-color':'#ffb000','line-width':6}});
   map.addLayer({id:'trk-end',type:'circle',source:'trk',filter:['==','$type','Point'],
     paint:{'circle-radius':9,'circle-color':['match',['get','k'],'s','#14a36b','#e5484d'],'circle-stroke-color':'#fff','circle-stroke-width':3}});
   map.addLayer({id:'rec',type:'line',source:'rec',layout:lay,paint:{'line-color':'#e5484d','line-width':5}});
@@ -1260,6 +1348,17 @@ function gPlay(){
   const p=G.audio.play(); p && p.catch(()=>{ toast('🔊 '+it.x.n+' أرسل صوت. اضغط على الشاشة عشان تسمعه'); G.q.unshift(it); it.x.talk=false; G.playing=false;
     const once=()=>{ document.removeEventListener('pointerdown',once,true); if(!G.playing) gPlay(); }; document.addEventListener('pointerdown',once,true); });
 }
+
+/* ----- شريط البوصلة فوق (تصميم رالي) ----- */
+(function(){
+  const PX=3, inn=$('tapeIn'), lab={0:'ش',90:'ق',180:'ج',270:'غ'};
+  for(let d=-360; d<=720; d+=5){ const x=(d+360)*PX, n=((d%360)+360)%360, t=document.createElement('i'); t.style.left=x+'px'; if(n%30===0) t.className='m'; inn.append(t);
+    if(n%30===0){ const b=document.createElement('b'); b.style.left=x+'px'; b.textContent=lab[n]||String(n); if(lab[n]) b.className='c'; inn.append(b); } }
+  let last=-1;
+  function upd(){ const br=((map.getBearing()%360)+360)%360, r=Math.round(br); const w=$('tape').clientWidth||300;
+    inn.style.transform='translateX('+(w/2-(br+360)*PX)+'px)'; if(r!==last){ last=r; $('hdg').textContent=String(r%360).padStart(3,'0')+'°'; } }
+  map.on('rotate', upd); map.on('load', upd); window.addEventListener('resize', upd);
+})();
 
 /* ----- أرسل دربك لخريطة الكويت (دروب الناس) -----
    ما ينرسل شي إلا إذا ضغط صاحب الدرب الزر بنفسه واختار لمن يرسله.
@@ -1781,13 +1880,13 @@ function drawProfile(cv, pr, at){
   if(!cv || !pr) return; const W=Math.max(200, cv.clientWidth||300), H=Math.max(60, cv.clientHeight||84), R=window.devicePixelRatio||2;
   cv.width=W*R; cv.height=H*R; const g=cv.getContext('2d'); if(!g || !g.setTransform) return; g.setTransform(R,0,0,R,0,0); g.clearRect(0,0,W,H);
   const pad=6, span=Math.max(10, pr.max-pr.min), X=d=>pad+(W-2*pad)*d/pr.L, Y=h=>H-pad-(H-2*pad-12)*(h-pr.min)/span;
-  const grad=g.createLinearGradient(0,0,0,H); grad.addColorStop(0,'rgba(200,146,74,.85)'); grad.addColorStop(1,'rgba(200,146,74,.15)');
+  const grad=g.createLinearGradient(0,0,0,H); grad.addColorStop(0,'rgba(255,176,0,.75)'); grad.addColorStop(1,'rgba(255,176,0,.06)');
   g.beginPath(); g.moveTo(X(0),H-pad); pr.pts.forEach(([d,h])=>g.lineTo(X(d),Y(h))); g.lineTo(X(pr.L),H-pad); g.closePath(); g.fillStyle=grad; g.fill();
-  g.beginPath(); pr.pts.forEach(([d,h],i)=>i?g.lineTo(X(d),Y(h)):g.moveTo(X(d),Y(h))); g.strokeStyle='#ffcf8a'; g.lineWidth=2; g.stroke();
-  g.fillStyle='#9db0c0'; g.font='11px system-ui'; g.fillText(Math.round(pr.max)+' م', pad+2, 12);
+  g.beginPath(); pr.pts.forEach(([d,h],i)=>i?g.lineTo(X(d),Y(h)):g.moveTo(X(d),Y(h))); g.strokeStyle='#ffb000'; g.lineWidth=2; g.shadowColor='rgba(255,176,0,.8)'; g.shadowBlur=6; g.stroke(); g.shadowBlur=0;
+  g.fillStyle='#c4a573'; g.font='11px Orbitron, system-ui'; g.fillText(Math.round(pr.max)+' م', pad+2, 12);
   if(at!=null){ const x=X(Math.max(0,Math.min(pr.L,at))); let h=pr.pts[0][1]; for(const [d,hh] of pr.pts){ if(d>at) break; h=hh; }
-    g.strokeStyle='#2f8cff'; g.lineWidth=2; g.beginPath(); g.moveTo(x,pad); g.lineTo(x,H-pad); g.stroke();
-    g.fillStyle='#2f8cff'; g.beginPath(); g.arc(x,Y(h),5,0,7); g.fill(); g.strokeStyle='#fff'; g.lineWidth=2; g.stroke(); }
+    g.strokeStyle='#ffeccc'; g.lineWidth=2; g.beginPath(); g.moveTo(x,pad); g.lineTo(x,H-pad); g.stroke();
+    g.fillStyle='#ff4a3d'; g.beginPath(); g.arc(x,Y(h),5,0,7); g.fill(); g.strokeStyle='#fff'; g.lineWidth=2; g.stroke(); }
 }
 const elevText = pr => pr ? `⬆️ طلعات ${Math.round(pr.up)} م · ⬇️ نزلات ${Math.round(pr.down)} م · أعلى نقطة ${Math.round(pr.max)} م · أوطى ${Math.round(pr.min)} م` : 'ما قدرت أجيب الارتفاعات (تحتاج نت أو تحميل الخريطة حول الدرب)';
 let profTok=0;
