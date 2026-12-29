@@ -302,6 +302,28 @@ body.folw[data-ui=cab] #bArrow{background:none;box-shadow:none;color:#ffb42a;fon
 body.navi[data-ui=book] #banner{display:none}body.folw[data-ui=book]{--tt:142px}
 #net,#prog{top:calc(var(--s)*var(--tt,200px) + 8px)}#net{right:76px}#prog{left:76px;right:76px}
 @media (prefers-reduced-motion:reduce){#leds{transition:none}}
+/* ===== الخريطة الصافية: كل شي يختفي بروحه، ويرجع بلمسة ===== */
+#unit,#top,#dash,.uT,#uEnd,#hudfx{transition:opacity .35s,visibility .35s}
+body.mini #unit,body.mini #top,body.mini #dash,body.mini .uT,body.mini #uEnd{opacity:0;visibility:hidden;pointer-events:none}
+body.mini #hudfx{opacity:0}
+body.mini{--db:0px}
+body.mini #toast{top:calc(env(safe-area-inset-top) + 92px)}
+body.mini #net{top:calc(env(safe-area-inset-top) + 92px);right:14px}
+#mini{position:fixed;z-index:4;left:14px;bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;align-items:center;gap:8px;padding:0;background:none;color:#fff3dc;direction:ltr;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+body.mini #mini{opacity:1;visibility:visible}
+#mG{position:relative;width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 50% 62%,#2c1a05,#0c0a09 60%,#030303);box-shadow:0 0 0 3px #7c828a,0 0 0 4.5px #15171a,0 8px 18px rgba(0,0,0,.6)}
+#mG svg{position:absolute;inset:0;width:100%;height:100%}
+#mV{position:absolute;left:0;right:0;top:22px;text-align:center;font:900 26px/1 Orbitron,Cairo,sans-serif;color:#fff}#mG small{position:absolute;left:0;right:0;top:50px;text-align:center;font:700 11px Cairo,sans-serif;color:var(--gold)}
+body.over #mG{box-shadow:0 0 0 3px #ff4a3d,0 0 22px 4px rgba(255,74,61,.7)}body.over #mV{color:#ff7a68}
+#mL{width:40px;height:40px;border-radius:50%;background:#fff;color:#111;border:4.5px solid #d71920;display:grid;place-items:center;font:800 13.5px Orbitron,sans-serif;box-shadow:0 4px 10px rgba(0,0,0,.6)}
+#mR{direction:rtl;padding:6px 12px;border-radius:16px;background:rgba(8,8,10,.8);font:800 14px Cairo,sans-serif;white-space:nowrap}#mR::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff4a3d;margin-inline-end:7px;box-shadow:0 0 8px #ff4a3d}
+#mS{position:fixed;z-index:4;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;max-width:520px;margin:0 auto;height:66px;padding:0 16px;display:flex;align-items:center;gap:12px;border-radius:20px;color:#fff3dc;background:linear-gradient(180deg,rgba(28,24,18,.72),rgba(8,7,7,.78));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,236,190,.45),0 8px 22px rgba(0,0,0,.45);opacity:0;visibility:hidden;transform:translateY(-14px);transition:opacity .3s,transform .3s,visibility .3s}
+body.mini #mS.on{opacity:1;visibility:visible;transform:none}
+#mS.bad{background:rgba(160,28,18,.9)}
+#mS i{flex:none;width:40px;text-align:center;font-style:normal;font-size:38px;font-weight:900;line-height:1;color:#ffb42a;text-shadow:0 0 14px rgba(255,176,0,.6)}#mS.bad i{color:#fff}
+#mS b{flex:none;font:900 22px Orbitron,Cairo,sans-serif;color:#fff;white-space:nowrap}
+#mS span{min-width:0;font-size:15.5px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (prefers-reduced-motion:reduce){#unit,#top,#dash,.uT,#uEnd,#hudfx,#mini,#mS{transition:none}}
 </style>
 </head>
 <body>
@@ -359,6 +381,8 @@ body.navi[data-ui=book] #banner{display:none}body.folw[data-ui=book]{--tt:142px}
   <button class="sw" id="wCrew" aria-pressed="false"><i><svg viewBox="0 0 24 24"><path d="M12 13V21M9 10a3 3 0 1 1 6 0 3 3 0 1 1-6 0M6.500 15a7.500 7.500 0 0 1 0-10M17.500 5a7.500 7.500 0 0 1 0 10"/></svg></i><span>ربعي</span></button>
   <button class="sw" id="wFind" aria-pressed="false"><i><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg></i><span>بحث</span></button>
 </div>
+<div id="mS" aria-hidden="true"><i></i><b></b><span></span></div>
+<button id="mini" aria-label="اظهر الأزرار"><div id="mG"><svg viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-width="13"><circle cx="100" cy="100" r="86" stroke="#3b2c18" pathLength="360" stroke-dasharray="240 120" transform="rotate(150 100 100)"/><circle id="mA" cx="100" cy="100" r="86" stroke="url(#gA)" pathLength="360" stroke-dasharray="0 360" transform="rotate(150 100 100)"/></g></svg><div id="mV">0</div><small>كم/س</small></div><div id="mL" class="hide"></div><div id="mR" class="hide"></div></button>
 <div id="uTray" class="hide"><div id="uBox"><h3>شكل الشاشة</h3><div id="uUI"><button data-u="cab">كابينة السويجات</button><button data-u="lamp">الكشافات</button><button data-u="book">دفتر الرالي</button></div><h3 style="margin-top:18px">الخريطة</h3><div id="uCells"></div><button class="btn" id="uX" style="width:100%">تم</button></div></div>
 <div id="net" class="hide">بدون نت</div>
 <div id="prog" class="hide"><div id="pgT" class="small">…</div><div class="bar"><i id="pgB"></i></div><button id="pgX">وقّف</button></div>
@@ -2107,7 +2131,7 @@ function uiSet(u){ if(!UIS.includes(u)) u='cab'; document.body.dataset.ui=u; doc
 function uiFit(){ const s=Math.min(innerWidth/390, innerHeight/690, 1.25), u=document.body.dataset.ui; document.documentElement.style.setProperty('--s',s.toFixed(4));
   document.documentElement.style.setProperty('--db', Math.round(s*({cab:246,lamp:150,book:400}[u]||246))+'px'); }
 // مكان السيارة على الخريطة: فوق الطبلون مو تحته
-function uiPad(){ if(!document.body.classList.contains('dash')) return {top:innerHeight*.35,bottom:60,left:0,right:0};
+function uiPad(){ if(document.body.classList.contains('mini')) return {top:innerHeight*.42,bottom:40,left:0,right:0}; if(!document.body.classList.contains('dash')) return {top:innerHeight*.35,bottom:60,left:0,right:0};
   const s=+getComputedStyle(document.documentElement).getPropertyValue('--s')||1, b=s*({cab:346,lamp:190,book:400}[document.body.dataset.ui]||346);
   return {top:Math.max(0,innerHeight-b-150), bottom:b, left:0, right:0}; }
 function uiSpeed(){ if(UI.W!=null || !navigator.geolocation) return;
@@ -2167,6 +2191,32 @@ $('bTrk').addEventListener('click',()=>$('uTray').classList.add('hide'));
 map.on('load',uiSpeed); addEventListener('resize',uiFit);
 { let u='cab'; try{ u=localStorage.getItem('kmap-ui')||u; }catch{} uiSet(u); }
 setInterval(uiTick,300);
+
+/* ----- الخريطة الصافية: الأزرار تختفي بعد كم ثانية وترجع بلمسة ----- */
+const M={t:Date.now(), on:true, wait:6000, panel:'', near:600};
+try{ M.on=localStorage.getItem('kmap-auto')!=='0'; }catch{}
+function uiWake(){ M.t=Date.now(); if(document.body.classList.contains('mini')){ document.body.classList.remove('mini'); uiTick(); } }
+function uiHide(){ if(!document.body.classList.contains('dash')) return; $('q').blur(); document.body.classList.remove('find'); document.body.classList.add('mini'); miniTick();
+  try{ const n=+localStorage.getItem('kmap-tip')||0; if(n<3){ localStorage.setItem('kmap-tip',n+1); toast('المس الخريطة وترجع لك الأزرار'); } }catch{} }
+function miniBusy(){ const b=document.body; return !b.classList.contains('dash') || b.classList.contains('find') || document.activeElement===$('q') || !$('results').classList.contains('hide')
+  || ['uTray','stk'].some(i=>$(i) && !$(i).classList.contains('hide')) || !!document.querySelector('.maplibregl-popup'); }
+function miniTick(){
+  const b=document.body, p=b.dataset.panel||'idle';
+  if(p!==M.panel){ M.panel=p; uiWake(); }                       // أي تغيير بالشاشة يرجع الأزرار
+  if(!b.classList.contains('dash')) b.classList.remove('mini');
+  else if(!b.classList.contains('mini')){ if(!M.on || miniBusy()) M.t=Date.now(); else if(Date.now()-M.t>M.wait) return uiHide(); }
+  if(!b.classList.contains('mini')) return;
+  setT($('mV'),$('dV').textContent); $('mA').setAttribute('stroke-dasharray',$('gArc').getAttribute('stroke-dasharray'));
+  $('mL').classList.toggle('hide',$('dLim').classList.contains('hide')); setT($('mL'),$('dLim').textContent);
+  $('mR').classList.toggle('hide',!T.rec); if(T.rec) setT($('mR'),fmtDist(T.rec.dist));
+  // الاتجاه يطلع بروحه: قبل اللفة، أو طول ما انت ترجع على درب
+  const on=!!T.fol || !!(S.nav && S.ui && (S.ui.turn<M.near || S.rerouting)), e=$('mS'); e.classList.toggle('on',on); e.classList.toggle('bad',!!(T.fol && T.fol.off));
+  if(on){ setT(e.children[0],$('bArrow').textContent); e.children[0].style.transform=T.fol?$('bArrow').style.transform:''; setT(e.children[1],$('bDist').textContent); setT(e.children[2],$('bText').textContent); } }
+map.on('click',()=>{ if(!document.body.classList.contains('dash')) return; if(document.body.classList.contains('mini')) uiWake(); else if(!miniBusy()) uiHide(); });
+$('mini').onclick=uiWake;
+['pointerdown','keydown','input'].forEach(v=>document.addEventListener(v,e=>{ if(e.target.closest && e.target.closest('#dash,#top,.uT,#uEnd,#uTray,#stk')) M.t=Date.now(); },true));
+setInterval(miniTick,300);
+{ const l=document.createElement('label'), b=document.createElement('button'); b.textContent='⛶'; b.classList.toggle('on',M.on); b.onclick=()=>{ M.on=!M.on; b.classList.toggle('on',M.on); try{ localStorage.setItem('kmap-auto',M.on?'1':'0'); }catch{} }; l.append(b,'إخفاء تلقائي'); $('uCells').append(l); }
 }
 </script>
 </body>
