@@ -2715,7 +2715,7 @@ map.on('render',shopFrame); setInterval(shopScan,600);
 
 /* ----- زر «ابدأ القيادة»: يشغل النظرة بأي سرعة، ويقول شنو الناقص إذا الموقع ما وصل ----- */
 function goTick(){ const e=$('uGo'), b=document.body, idle=(b.dataset.panel||'idle')==='idle' && b.classList.contains('dash') && !b.classList.contains('find'), show=idle && !D.demo && !T.got && !S.nav && !T.fol; e.classList.toggle('hide',!show); e.classList.toggle('on',!!D.on); if(!show) return;
-  if(D.on) return setT(e,'◼ رجوع للخريطة');
+  if(D.on) return setT(e,'◼ إنهاء');
   setT(e, D.err==='no' ? 'الموقع مسكر، المس هني' : D.go ? (D.err==='weak'?'إشارة GPS ضعيفة…':'أدوّر على موقعك…') : '▶ ابدأ القيادة'); }
 function driveGo(){ if(D.on) return goStop(); compOn(); D.mute=false; D.hold=0; D.back=false; if(!navigator.geolocation){ toast('المتصفح لا يدعم تحديد الموقع'); return; }
   if(D.err==='no') toast('الموقع مسكر على هالصفحة. افتحها بسفاري، ومن الإعدادات ← الخصوصية ← خدمات الموقع ← مواقع سفاري، اختر: أثناء الاستخدام');
