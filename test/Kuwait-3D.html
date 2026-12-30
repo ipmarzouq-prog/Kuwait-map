@@ -220,6 +220,7 @@ body[data-ui=lamp] #uGo{bottom:calc(var(--db) + 56px*var(--s) + env(safe-area-in
 body[data-ui=book] #uGo{bottom:calc(var(--db) + 14px + env(safe-area-inset-bottom))}
 body.mini #uGo{left:auto;right:14px;transform:none;bottom:calc(26px + env(safe-area-inset-bottom))}
 #uGo.hide{display:none}
+#uGo.on{background:linear-gradient(#3a3f46,#15181c);color:#ffd27a;box-shadow:inset 0 0 0 2px #ffb42a}
 #uView{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #uUI button,#uView button{min-height:64px;border-radius:14px;font-weight:800;font-size:15px;line-height:1.35;color:#ffe3ae;background:#0a0b0d;box-shadow:inset 0 0 0 1.5px #4a4338}
 #uUI button.on,#uView button.on{color:#ffc861;box-shadow:inset 0 0 0 2.5px #ffb42a,0 0 18px rgba(255,166,30,.35)}
@@ -2704,14 +2705,15 @@ map.on('render',shopFrame); setInterval(shopScan,600);
 
 
 /* ----- زر «ابدأ القيادة»: يشغل النظرة بأي سرعة، ويقول شنو الناقص إذا الموقع ما وصل ----- */
-function goTick(){ const e=$('uGo'), b=document.body, idle=(b.dataset.panel||'idle')==='idle' && b.classList.contains('dash') && !b.classList.contains('find'), show=idle && !D.on && !D.demo && !T.got; e.classList.toggle('hide',!show); if(!show) return;
+function goTick(){ const e=$('uGo'), b=document.body, idle=(b.dataset.panel||'idle')==='idle' && b.classList.contains('dash') && !b.classList.contains('find'), show=idle && !D.demo && !T.got && !S.nav && !T.fol; e.classList.toggle('hide',!show); e.classList.toggle('on',!!D.on); if(!show) return;
+  if(D.on) return setT(e,'◼ رجوع للخريطة');
   setT(e, D.err==='no' ? 'الموقع مسكر، المس هني' : D.go ? (D.err==='weak'?'إشارة GPS ضعيفة…':'أدوّر على موقعك…') : '▶ ابدأ القيادة'); }
-function goStart(){ compOn(); D.mute=false; D.hold=0; D.back=false; if(!navigator.geolocation){ toast('المتصفح لا يدعم تحديد الموقع'); return; }
+function driveGo(){ if(D.on) return goStop(); compOn(); D.mute=false; D.hold=0; D.back=false; if(!navigator.geolocation){ toast('المتصفح لا يدعم تحديد الموقع'); return; }
   if(D.err==='no') toast('الموقع مسكر على هالصفحة. افتحها بسفاري، ومن الإعدادات ← الخصوصية ← خدمات الموقع ← مواقع سفاري، اختر: أثناء الاستخدام');
   D.err=''; D.go=true; uiSpeed();
   if(S.me && D.fix && Date.now()-D.fix<10000){ D.go=false; D.on=true; D.n=2; wakeOn(); roadsLoad(S.me); driveCam(S.me, UI.hd, true); } goTick(); uiTick(); }
 function goStop(){ D.on=false; D.go=false; D.n=0; D.mute=true; $('strt').classList.add('hide'); if(S.me) map.easeTo({center:S.me, zoom:16, pitch:S.is3d?60:0, duration:900, padding:{top:0,bottom:0,left:0,right:0}}); uiWake(); goTick(); uiTick(); }
-{ const e=document.createElement('button'); e.id='uGo'; e.className='hide'; e.onclick=goStart; document.body.append(e); } setInterval(goTick,400);
+{ const e=document.createElement('button'); e.id='uGo'; e.className='hide'; e.onclick=driveGo; document.body.append(e); } setInterval(goTick,400);
 }
 </script>
 </body>
