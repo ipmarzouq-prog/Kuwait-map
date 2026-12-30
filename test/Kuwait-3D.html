@@ -330,6 +330,15 @@ body.mini #mS.on{opacity:1;visibility:visible;transform:none}
 #mS b{flex:none;font:900 22px Orbitron,Cairo,sans-serif;color:#fff;white-space:nowrap}
 #mS span{min-width:0;font-size:15.5px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media (prefers-reduced-motion:reduce){#unit,#top,#dash,.uT,#uEnd,#hudfx,#mini,#mS{transition:none}}
+/* البحث: علامة بس، والخانة تطلع إذا لمستها */
+body:not(.find) .search{display:none}
+#uFind{right:76px}#uFind.hide,[data-ui=lamp] #uFind{display:none}
+#q::-webkit-search-cancel-button{display:none}
+body.slim[data-ui=cab] #unit,body.slim[data-ui=cab] #top{opacity:0;pointer-events:none}
+body.slim[data-ui=cab] .uT,body.slim[data-ui=cab] #net,body.slim[data-ui=cab] #prog{top:calc(env(safe-area-inset-top) + 12px)}
+body.slim[data-ui=cab] #uEnd{top:calc(env(safe-area-inset-top) + 76px)}
+body.slim[data-ui=cab] #toast{top:calc(env(safe-area-inset-top) + 80px)}
+body.dash:not(.find):not(.navi):not(.folw)[data-ui=book]{--tt:58px}
 /* شاشة القيادة */
 #sTop{position:fixed;z-index:4;right:14px;top:calc(env(safe-area-inset-top) + 12px);width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 38% 26%,#fff,#e9e9e6);color:#111;border:8px solid #d71920;display:grid;place-items:center;font:900 23px Orbitron,sans-serif;box-shadow:0 6px 16px rgba(0,0,0,.6),inset 0 2px 4px rgba(0,0,0,.25);opacity:0;visibility:hidden;transition:top .3s,opacity .3s}
 body.mini #sTop.on{opacity:1;visibility:visible}
@@ -354,7 +363,7 @@ body.mini #strt{opacity:1;visibility:visible}
 <div id="top">
   <div id="tape"><div id="tapeIn"></div><b id="hdg">000°</b></div>
   <form class="search" id="sForm">
-    <input id="q" placeholder="وين رايح؟ ابحث عن مكان" autocomplete="off">
+    <input id="q" type="search" enterkeyhint="search" placeholder="ابحث عن مكان" aria-label="ابحث عن مكان" autocomplete="off">
     <button>بحث</button>
   </form>
   <div id="results" class="hide"></div>
@@ -382,6 +391,7 @@ body.mini #strt{opacity:1;visibility:visible}
 <div id="unit"><div class="im"></div><div id="leds"></div></div>
 <button class="uT" id="uLay" aria-label="طبقات الخريطة وشكل الشاشة"><svg viewBox="0 0 24 24"><path d="M12 3 21 8 12 13 3 8ZM3 12.5 12 17.5 21 12.500M3 17 12 22 21 17"/></svg></button>
 <button class="uT" id="uLoc" aria-label="موقعي"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2V6M12 18V22M2 12H6M18 12H22"/></svg></button>
+<button class="uT hide" id="uFind" aria-label="بحث"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg></button>
 <button id="uEnd" class="hide">إنهاء</button>
 <div id="dash">
   <svg id="gau" viewBox="0 0 200 200" aria-hidden="true"><defs>
@@ -2205,6 +2215,7 @@ function uiRows(){
 function uiTick(){
   const b=document.body, p=b.dataset.panel||'idle', drv=!!(S.nav||T.fol||D.demo||D.on);
   b.classList.toggle('dash',['idle','nav','rec','fol'].includes(p)); b.classList.toggle('drv',drv); b.classList.toggle('navi',!!S.nav); b.classList.toggle('folw',!!T.fol); if(p!=='idle') b.classList.remove('find');
+  $('uFind').classList.toggle('hide',p!=='idle'); b.classList.toggle('slim',$('banner').classList.contains('hide') && !b.classList.contains('find'));
   if(!b.classList.contains('dash')) return;
   const k=UI.kmh; setT($('dV'), k==null?(UI.W!=null||S.sim?'0':'–'):String(k)); $('gArc').setAttribute('stroke-dasharray', Math.min(k||0,160)*1.5+' 360');
   const lim=limNow(); { const e=$('sTop'), t=lim?String(lim):''; if(e.dataset.k!==t){ e.dataset.k=t; if(t) e.textContent=t; e.classList.toggle('on',!!t); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } } $('dLim').classList.toggle('hide',!lim); if(lim) setT($('dLim'),String(lim)); b.classList.toggle('over', !!(lim && k>lim+5));
@@ -2226,7 +2237,9 @@ $('wRec').onclick=()=>{ T.rec ? $('rStop').onclick() : recStart(null); uiTick();
 $('wBack').onclick=()=>{ if(T.fol) $('fStop').onclick(); else if(T.rec) $('rHome').onclick(); else { openList(); toast('اختر الدرب اللي ترجع عليه'); } uiTick(); };
 $('wMark').onclick=()=>{ if(T.rec) markStart(T.rec); else if(T.fol && T.fol.t && T.sel===T.fol.t) markStart(T.sel); else toast('ابدأ تسجيل درب أول، وبعدها حط العلامة'); uiTick(); };
 $('wCrew').onclick=()=>{ GRP_ON ? grpOpen() : $('bTrk').onclick(); uiTick(); }; if(!GRP_ON) { $('wCrew').lastElementChild.textContent='دروبي'; $('wCrew').querySelector('path').setAttribute('d','M5 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4M19 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4M7 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6H17'); }
-$('wFind').onclick=()=>{ if(document.body.classList.toggle('find')) $('q').focus(); uiTick(); };
+function findShow(on){ document.body.classList.toggle('find',on); uiTick(); if(on) $('q').focus(); else { $('q').blur(); $('results').classList.add('hide'); } M.t=Date.now(); uiTick(); }
+$('wFind').onclick=$('uFind').onclick=()=>findShow(!document.body.classList.contains('find'));
+document.getElementById('map').addEventListener('pointerdown',()=>{ if(document.body.classList.contains('find')) findShow(false); });
 $('uEnd').onclick=()=>{ if(D.demo) return demoStop(); if(D.on && !S.nav && !T.fol) return goStop(); if(S.nav) $('bStop').onclick(); else $('fStop').onclick(); uiTick(); };
 $('uLoc').onclick=()=>$('bLoc').onclick();
 $('uLay').onclick=()=>$('uTray').classList.remove('hide'); $('uX').onclick=()=>$('uTray').classList.add('hide');
