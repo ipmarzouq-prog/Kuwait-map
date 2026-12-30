@@ -330,6 +330,12 @@ body.mini #mS.on{opacity:1;visibility:visible;transform:none}
 #mS i{flex:none;width:40px;text-align:center;font-style:normal;font-size:38px;font-weight:900;line-height:1;color:#ffb42a;text-shadow:0 0 14px rgba(255,176,0,.6)}#mS.bad i{color:#fff}
 #mS b{flex:none;font:900 22px Orbitron,Cairo,sans-serif;color:#fff;white-space:nowrap}
 #mS span{min-width:0;font-size:15.5px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* التلفون بالعرض: الطبلون والشاشة اللي فوق يروحون على اليسار وأصغر، والخريطة تاخذ الباقي */
+body.land #dash{left:calc(env(safe-area-inset-left) + 6px);margin-left:0;transform-origin:0 100%}
+body.land #unit{left:calc(env(safe-area-inset-left) + 6px);margin-left:0;transform-origin:0 0}
+body.land #uGo,body.land[data-ui] #uGo{left:auto;right:calc(env(safe-area-inset-right) + 16px);transform:none;bottom:calc(16px + env(safe-area-inset-bottom))}
+body.land .maplibregl-ctrl-bottom-right,body.land .maplibregl-ctrl-bottom-left{bottom:0}
+body.land.dash:not(.mini) .maplibregl-ctrl-bottom-left{left:calc(390px*var(--s) + 12px)}
 @media (prefers-reduced-motion:reduce){#unit,#top,#dash,.uT,#uEnd,#hudfx,#mini,#mS{transition:none}}
 /* البحث: علامة بس، والخانة تطلع إذا لمستها */
 body:not(.find) .search{display:none}
@@ -2201,11 +2207,14 @@ const UI={kmh:null, W:null, hd:null, book:''};
 const UIS=['cab','lamp','book'];
 function uiSet(u){ if(!UIS.includes(u)) u='cab'; document.body.dataset.ui=u; document.body.classList.remove('find'); try{ localStorage.setItem('kmap-ui',u); }catch{}
   [...$('uUI').children].forEach(b=>{ b.classList.toggle('on',b.dataset.u===u); b.setAttribute('aria-pressed',b.dataset.u===u); }); uiFit(); uiTick(); }
-function uiFit(){ const s=Math.min(innerWidth/390, innerHeight/690, 1.25), u=document.body.dataset.ui; document.documentElement.style.setProperty('--s',s.toFixed(4));
-  document.documentElement.style.setProperty('--db', Math.round(s*({cab:246,lamp:150,book:400}[u]||246))+'px'); }
+function uiFit(){ const land=innerWidth>innerHeight*1.15, s=land ? Math.min(innerHeight/640, innerWidth*.34/390, 1) : Math.min(innerWidth/390, innerHeight/690, 1.25), u=document.body.dataset.ui;
+  document.body.classList.toggle('land',land); document.documentElement.style.setProperty('--s',s.toFixed(4));
+  document.documentElement.style.setProperty('--db', land ? '0px' : Math.round(s*({cab:246,lamp:150,book:400}[u]||246))+'px');
+  try{ if(driving() && S.me) driveCam(S.me, UI.hd, true); }catch{} }
 // مكان السيارة على الخريطة: فوق الطبلون مو تحته
 function uiPad(){ if(document.body.classList.contains('mini')) return {top:innerHeight*.42,bottom:40,left:0,right:0}; if(!document.body.classList.contains('dash')) return {top:innerHeight*.35,bottom:60,left:0,right:0};
   const s=+getComputedStyle(document.documentElement).getPropertyValue('--s')||1, b=s*({cab:346,lamp:190,book:400}[document.body.dataset.ui]||346);
+  if(document.body.classList.contains('land')) return {top:innerHeight*.3, bottom:20, left:Math.round(390*s+12), right:0};
   return {top:Math.max(0,innerHeight-b-150), bottom:b, left:0, right:0}; }
 function uiSpeed(){ if(UI.W!=null || !navigator.geolocation) return;
   UI.W=navigator.geolocation.watchPosition(p=>{ const c=p.coords; if(S.sim || D.demo) return; const m=driveMotion(c,p.timestamp); UI.kmh=m.sp==null?null:Math.round(m.sp*3.6); UI.hd=m.hd;
@@ -2264,7 +2273,7 @@ $('uUI').onclick=e=>{ const u=e.target.closest('button')?.dataset.u; if(u) uiSet
 [['b3d','مجسم'],['bSat','قمر صناعي'],['bSpd','سرعات الشوارع'],['bVoice','الصوت'],['bPoi','المحطات والأماكن'],['bTrk','دروبي بالبر']].forEach(([id,t])=>{ const l=document.createElement('label'); l.append($(id),t); $('uCells').append(l); });
 $('bTrk').addEventListener('click',()=>$('uTray').classList.add('hide'));
 { const h=document.createElement('div'); h.id='uHd'; h.append(document.createTextNode(''),document.createElement('small')); $('banner').append(h); }
-map.on('load',uiSpeed); addEventListener('resize',uiFit);
+map.on('load',uiSpeed); addEventListener('resize',uiFit); addEventListener('orientationchange',()=>setTimeout(uiFit,300));
 { let u='cab'; try{ u=localStorage.getItem('kmap-ui')||u; }catch{} uiSet(u); }
 setInterval(uiTick,300);
 
