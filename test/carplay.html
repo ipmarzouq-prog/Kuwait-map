@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>خريطة الكويت 3D على الكاربلاي (تصور)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 50% 0,#23262c,#08090b 70%);color:#eee;font-family:Cairo,-apple-system,system-ui,sans-serif;min-height:100vh;padding:18px 10px 40px}
+h1{font-size:22px;text-align:center;font-weight:900}
+.lead{text-align:center;color:#a9b0b8;font-size:14px;margin:4px 8px 16px;line-height:1.6}
+h2{font-size:16px;margin:22px 4px 8px;color:#ffc861;text-align:center}
+.car{position:relative;max-width:980px;margin:0 auto;padding:3.2% 3.2% 6%;border-radius:22px;background:linear-gradient(180deg,#2a2c30,#111214 30%,#0a0a0b);box-shadow:0 24px 60px #000,inset 0 2px 0 #4a4d52}
+.car::after{content:'';position:absolute;left:30%;right:30%;bottom:1.8%;height:3%;border-radius:20px;background:linear-gradient(#1c1d20,#0c0c0d);box-shadow:inset 0 1px 0 #3a3c40}
+.scr{position:relative;width:100%;aspect-ratio:1280/480;border-radius:10px;overflow:hidden;background:#000;box-shadow:0 0 0 3px #000,0 0 0 4px #333}
+.scr svg.map{position:absolute;inset:0;width:100%;height:100%}
+/* شريط الكاربلاي (من أبل) */
+.dock{position:absolute;top:0;bottom:0;left:0;width:8.6%;background:rgba(18,18,20,.94);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:1.6% 0;direction:ltr;z-index:3}
+.dock .t{font:700 1.5vw/1 -apple-system,system-ui,sans-serif;color:#fff}
+@media (min-width:980px){.dock .t{font-size:15px}}
+.dock .ic{width:62%;aspect-ratio:1;border-radius:22%;display:grid;place-items:center;font-size:min(2.6vw,26px)}
+.dock .ic.me{background:linear-gradient(145deg,#2a1d0a,#0b0907);box-shadow:inset 0 0 0 1.5px #ffb000,0 0 10px rgba(255,176,0,.45)}
+.dock .ic.ph{background:#35c759}.dock .ic.mu{background:linear-gradient(#fc5c7d,#f2324b)}
+.dock .grid{width:46%;aspect-ratio:1;display:grid;grid-template-columns:1fr 1fr;gap:12%}.dock .grid i{background:#fff;border-radius:2px;opacity:.85}
+/* لوحة الاتجاه (من أبل) */
+.man{position:absolute;top:4%;left:10.5%;width:27%;border-radius:14px;overflow:hidden;z-index:3;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.man .a{background:#0d0f12;display:flex;align-items:center;gap:6%;padding:5% 7%;border-bottom:2px solid #ffb000}
+.man .a svg{width:24%;flex:none}
+.man .a b{display:block;font:900 min(3.3vw,32px)/1.05 Orbitron,Cairo,sans-serif;color:#ffb000;direction:ltr;text-align:right}
+.man .a span{display:block;font-weight:800;font-size:min(1.75vw,17px);color:#fff;line-height:1.3}
+.man .n{background:#1a1d21;padding:3% 7%;font-weight:700;font-size:min(1.35vw,13px);color:#c9cdd2}
+/* وقت الوصول (من أبل) */
+.eta{position:absolute;bottom:4%;left:10.5%;width:27%;border-radius:14px;background:rgba(13,15,18,.94);display:flex;justify-content:space-around;padding:2.2% 2%;z-index:3;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.eta div{text-align:center}.eta b{display:block;font:800 min(2.1vw,20px)/1.1 Orbitron,Cairo,sans-serif;color:#fff;direction:ltr}.eta span{font-size:min(1.15vw,11px);color:#9aa1a8;font-weight:700}
+/* أزرار الخريطة (من أبل، بأيقوناتنا) */
+.btns{position:absolute;right:1.6%;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:min(1.4vw,12px);z-index:3}
+.btns i{font-style:normal;width:min(5.2vw,50px);aspect-ratio:1;border-radius:12px;background:rgba(13,15,18,.9);display:grid;place-items:center;color:#ffc861;font:800 min(1.9vw,18px) Cairo,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+/* عداد السرعة (رسمنا على الخريطة) */
+.spd{position:absolute;right:8.5%;bottom:6%;width:min(11vw,104px);aspect-ratio:1;z-index:2}
+.spd b{position:absolute;inset:0;display:grid;place-items:center;font:900 min(3.4vw,32px) Orbitron,sans-serif;color:#ffb000;text-shadow:0 0 12px rgba(255,176,0,.6)}
+.spd small{position:absolute;left:0;right:0;bottom:22%;text-align:center;font-size:min(1.1vw,10px);color:#c4a573;font-weight:800}
+.lim{position:absolute;right:8.8%;bottom:calc(6% + min(11vw,104px) + 1%);width:min(5vw,48px);aspect-ratio:1;border-radius:50%;background:#fff;border:min(.6vw,6px) solid #d71920;display:grid;place-items:center;font:900 min(1.8vw,17px) Orbitron,sans-serif;color:#111;z-index:2}
+.tape{position:absolute;top:3%;left:40%;right:22%;height:9%;z-index:2;direction:ltr}
+.tag{position:absolute;padding:.3% 1%;border:1px solid #ffb000;background:rgba(8,10,12,.85);color:#ffb000;font-weight:800;font-size:min(1.3vw,12px);white-space:nowrap;transform:translate(50%,-100%);z-index:2}
+.prof{position:absolute;bottom:4%;left:40%;right:20%;height:20%;z-index:2}
+.note{max-width:980px;margin:16px auto 0;background:#121418;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.7;color:#c9cdd2;box-shadow:inset 0 0 0 1px #2a2d33}
+.note b{color:#ffc861}
+.key{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#9aa1a8}
+.key span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
+.key .ap::before{background:#2a2d33;box-shadow:inset 0 0 0 1px #888}.key .us::before{background:#ffb000}
+.rot{display:none;text-align:center;color:#ffc861;font-size:13px;margin-bottom:10px}
+@media (orientation:portrait){.rot{display:block}}
+</style>
+</head>
+<body>
+<h1>خريطة الكويت 3D على الكاربلاي</h1>
+<div class="lead">تصور لشاشة سيارة عريضة. اللي بالأسود من أبل، واللي بالكهرماني رسمنا.</div>
+<div class="rot">↻ اقلب التلفون بالعرض عشان تشوفها أكبر</div>
+
+<h2>القيادة بالمدينة</h2>
+<div class="car"><div class="scr" id="s1"></div></div>
+
+<h2>البر: درب وارتفاعات</h2>
+<div class="car"><div class="scr" id="s2"></div></div>
+
+<div class="key"><span class="ap">من أبل (شكلها ثابت)</span><span class="us">رسمنا (الخريطة والعداد)</span></div>
+
+<div class="note">
+<b>شلون الكاربلاي يشتغل:</b> أبل تخلي تطبيق الخرائط يرسم الخريطة نفسها مثل ما يبي، يعني ستايل "رالي بالليل" والدرب الكهرماني والعداد يطلعون مثل ما هم. بس لوحة الاتجاه ووقت الوصول وأزرار الخريطة والشريط اللي على اليسار تكون بشكل أبل الثابت، نقدر نغيّر أيقوناتها وكلامها بس.<br>
+<b>اللي يحتاجه:</b> الكاربلاي ما يشتغل من صفحة ويب. لازم الخريطة تصير تطبيق آيفون، ولازم أبل توافق على صلاحية "تطبيقات الملاحة"، مثل مواقيت الدرب.
+</div>
+
+<script>
+const A='#FFB000';
+const mapSvg=(desert)=>{
+  const W=1280,H=480;
+  const dn = desert ? [...Array(10)].map((_,i)=>`<path d="M80 ${50*i+20} C300 ${50*i-10} 500 ${50*i+35} 760 ${50*i+10} S1100 ${50*i-12} 1320 ${50*i+18}" stroke="${A}" stroke-opacity="${.05+.03*(i%3)}" stroke-width="2" fill="none"/>`).join('') : '';
+  const city = desert ? '' : `<g fill="#14181d">${[...Array(26)].map((_,i)=>`<rect x="${130+(i*97)%1100}" y="${(Math.floor(i/9))*150+30}" width="${50+(i*17)%40}" height="${40+(i*11)%50}" rx="3"/>`).join('')}</g>
+    <g stroke="#2b3037" stroke-width="16" fill="none" stroke-linecap="round"><path d="M100 330 L1300 250"/><path d="M640 -20 L560 500"/><path d="M100 120 C400 160 800 90 1300 140"/></g>
+    <g stroke="#1d2127" stroke-width="7"><path d="M900 -20 L960 500"/><path d="M300 -20 L260 500"/><path d="M100 440 L1300 400"/></g>`;
+  const route = desert ? 'M500 470 C540 400 620 380 660 320 S700 230 780 190 S880 120 960 90' : 'M600 500 L585 330 C580 300 600 290 640 288 L1000 262';
+  const off = desert ? `<path d="M100 300 C300 270 420 230 540 160 S760 80 1000 50" stroke="#8b5a2b" stroke-width="4" stroke-dasharray="12 8" fill="none"/>` : '';
+  return `<svg class="map" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><defs>
+   <radialGradient id="t${+desert}" cx=".6" cy=".55" r=".7"><stop offset="0" stop-color="${desert?'#2c1e0e':'#151a20'}"/><stop offset="1" stop-color="#07090c"/></radialGradient>
+   <radialGradient id="v${+desert}" cx=".6" cy=".55" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient></defs>
+   <rect width="${W}" height="${H}" fill="url(#t${+desert})"/>${dn}${city}${off}
+   <path d="${route}" stroke="${A}" stroke-opacity=".25" stroke-width="22" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+   <path d="${route}" stroke="${A}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+   <g transform="translate(${desert?660:588} ${desert?320:390})"><circle r="26" fill="${A}" fill-opacity=".18"/><path d="M0 -17 L12 13 L0 7 L-12 13Z" fill="${A}" stroke="#fff" stroke-width="2.5"/></g>
+   <rect width="${W}" height="${H}" fill="url(#v${+desert})"/></svg>`;
+};
+const tape=`<svg viewBox="0 0 400 40" width="100%" height="100%" preserveAspectRatio="none"><defs><linearGradient id="tm" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".2" stop-color="#000" stop-opacity=".7"/><stop offset=".8" stop-color="#000" stop-opacity=".7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs><rect width="400" height="40" fill="url(#tm)"/>${[...Array(41)].map((_,i)=>`<rect x="${i*10}" y="${i%6===0?22:30}" width="${i%6===0?2:1}" height="${i%6===0?18:10}" fill="${A}" fill-opacity="${i%6===0?1:.5}"/>`).join('')}<path d="M180 0H220V12L200 18L180 12Z" fill="${A}"/><text x="200" y="11" text-anchor="middle" font-family="Orbitron" font-weight="900" font-size="10" fill="#120b00">012°</text><text x="140" y="18" text-anchor="middle" font-family="Cairo" font-weight="800" font-size="12" fill="${A}">ش</text><text x="260" y="18" text-anchor="middle" font-family="Orbitron" font-size="10" fill="#c4a573">30</text></svg>`;
+const gauge=v=>{ const R=40,c=50,a0=225,sw=270*v,rd=d=>(d-90)*Math.PI/180,pt=d=>[c+R*Math.cos(rd(d)),c+R*Math.sin(rd(d))],arc=(s,e)=>{const[x1,y1]=pt(s),[x2,y2]=pt(e);return `M${x1} ${y1} A${R} ${R} 0 ${e-s>180?1:0} 1 ${x2} ${y2}`;};
+  return `<svg viewBox="0 0 100 100" width="100%" height="100%"><circle cx="50" cy="50" r="35" fill="#07090c" fill-opacity=".92"/><path d="${arc(a0,a0+270)}" stroke="${A}" stroke-opacity=".16" stroke-width="8" fill="none" stroke-linecap="round"/><path d="${arc(a0,a0+sw)}" stroke="${A}" stroke-width="8" fill="none" stroke-linecap="round"/></svg>`; };
+const dock=`<div class="dock"><div class="t">9:41</div><div class="ic me">🗺</div><div class="ic ph">📞</div><div class="ic mu">🎵</div><div class="grid"><i></i><i></i><i></i><i></i></div></div>`;
+const turnL=`<svg viewBox="0 0 52 68"><path d="M38 66V30C38 24 34 20 28 20H14" stroke="${A}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M18 6L2 20L18 34Z" fill="${A}"/></svg>`;
+const turnR=`<svg viewBox="0 0 52 68"><path d="M14 66V30C14 24 18 20 24 20H38" stroke="${A}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M34 6L50 20L34 34Z" fill="${A}"/></svg>`;
+document.getElementById('s1').innerHTML = mapSvg(false) + dock +
+  `<div class="tape">${tape}</div>
+   <div class="man"><div class="a">${turnL}<div><b>350 M</b><span>لف يسار على شارع الجهراء</span></div></div><div class="n">بعدها: يمين بعد 1.2 كم</div></div>
+   <div class="eta"><div><b>12:40</b><span>الوصول</span></div><div><b>14</b><span>دقيقة</span></div><div><b>18</b><span>كم</span></div></div>
+   <div class="btns"><i>＋</i><i>－</i><i>3D</i><i>🔊</i></div>
+   <div class="lim">80</div><div class="spd">${gauge(64/180)}<b>64</b><small>كم/س</small></div>
+   <div class="tag" style="right:22%;top:55%">⛽ محطة الأولى</div>`;
+const pr=[0,18,12,30,64,52,40,72,88,70,46,58,80,96,84,60,40,48,30], pw=400, ph=80, pd=pr.map((h,i)=>`${i?'L':'M'}${(i/(pr.length-1)*pw).toFixed(1)} ${(ph-6-h/100*(ph-14)).toFixed(1)}`).join(' ');
+document.getElementById('s2').innerHTML = mapSvg(true) + dock +
+  `<div class="tape">${tape.replace('012°','318°')}</div>
+   <div class="man"><div class="a">${turnR}<div><b>1.4 KM</b><span>على الدرب، باقي للمخيم</span></div></div><div class="n">⛺ المخيم · باقي 24 كم</div></div>
+   <div class="eta"><div><b>+182</b><span>صعود م</span></div><div><b>−162</b><span>نزول م</span></div><div><b>112</b><span>أعلى م</span></div></div>
+   <div class="btns"><i>↩︎</i><i>📍</i><i>📻</i><i>🔊</i></div>
+   <div class="prof"><svg viewBox="0 0 ${pw} ${ph}" width="100%" height="100%" preserveAspectRatio="none"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${A}" stop-opacity=".65"/><stop offset="1" stop-color="${A}" stop-opacity=".04"/></linearGradient></defs><rect width="${pw}" height="${ph}" rx="8" fill="#000" fill-opacity=".55"/><path d="${pd} L${pw} ${ph} L0 ${ph}Z" fill="url(#pg)"/><path d="${pd}" stroke="${A}" stroke-width="2.5" fill="none"/><line x1="${pw*.42}" y1="4" x2="${pw*.42}" y2="${ph-4}" stroke="#ffeccc" stroke-width="2"/></svg></div>
+   <div class="spd">${gauge(38/180)}<b>38</b><small>كم/س</small></div>
+   <div class="tag" style="right:25%;top:22%">⛺ المخيم</div><div class="tag" style="right:56%;top:72%;border-color:#ff4a3d;color:#ff4a3d">⚠️ طعس صعب</div>`;
+</script>
+</body>
+</html>
