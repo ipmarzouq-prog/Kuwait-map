@@ -408,6 +408,9 @@ body.rb #uEnd{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 16px)
 body.mini:not(.rb) #top,body.slim:not(.rb)[data-ui=cab] #top{opacity:1!important;visibility:visible!important;pointer-events:none}
 body.mini:not(.rb) #top>:not(#tape),body.slim:not(.rb)[data-ui=cab] #top>:not(#tape){opacity:0;visibility:hidden;pointer-events:none}
 body.drv[data-ui=cab] #tape{display:block}
+.rbStg{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:2px}.rbStg b{font:900 18px/1 Orbitron,sans-serif;color:var(--rbI);direction:ltr}
+.rbStg button{min-height:28px;padding:0 9px;font-weight:900;font-size:13px;color:var(--rbB);background:var(--rbA)}
+#rbRem.on{box-shadow:inset 0 0 0 2px var(--rbA);color:var(--rbA)}
 </style>
 </head>
 <body>
@@ -2834,9 +2837,9 @@ const rbRel=(a,b)=>((b-a+540)%360)-180;           // + يمين، − يسار
 const rbDeg=v=>String(Math.round(((v%360)+360)%360)).padStart(3,'0')+'°';
 { const e=document.createElement('div'); e.id='rbk'; e.className='hide';
   e.innerHTML='<div id="rbTape"></div><div class="rbo"><div class="rbAdj"><button id="rbP" aria-label="زيد العداد">+</button><button id="rbM" aria-label="نقص العداد">−</button></div>'
-   +'<div class="rbOdo"><small>عداد الرحلة · كم</small><b id="rbOdo">0.00</b></div><div class="rbCap"><small>المطلوب</small><b id="rbCap">—</b><i id="rbOff"></i></div>'
+   +'<div class="rbOdo"><small>عداد الرحلة · كم</small><b id="rbOdo">0.00</b><div class="rbStg"><small>المرحلة</small><b id="rbStg">0.00</b><button id="rbZ" aria-label="صفّر المرحلة">صفّر</button></div></div><div class="rbCap"><small>المطلوب</small><b id="rbCap">—</b><i id="rbOff"></i></div>'
    +'<div class="rbSpd"><b id="rbSpd">–</b><small>كم/س</small></div></div><div id="rbList"></div>'
-   +'<div class="rbBar"><button id="rbPaper">☀︎ ورق</button><button id="rbHide">🗺 الخريطة بس</button></div>';
+   +'<div class="rbBar"><button id="rbPaper">☀︎ ورق</button><button id="rbRem">🎮 ريموت</button><button id="rbHide">🗺 الخريطة بس</button></div>';
   document.body.append(e);
   const s=document.createElement('button'); s.id='rbShow'; s.className='hide'; s.textContent='📖 الدفتر'; document.body.append(s); }
 // رسمة التقاطع: الدخول من تحت، والسهم للمخرج، والخطوط الخفيفة شوارع أو دروب ثانية
@@ -2894,9 +2897,9 @@ function rbWords(x){
 }
 function rbData(){
   if(S.nav && S.routes[S.ri] && S.routes[S.ri].steps){ const rt=S.routes[S.ri], k='n'+S.ri+'|'+Math.round(rt.distance);
-    if(RB.key!==k){ RB.key=k; RB.boxes=rbCity(rt); RB.off=0; RB.said={}; RB.lk=''; } return {along:S.ui?S.ui.along:0, city:true}; }
+    if(RB.key!==k){ RB.key=k; RB.boxes=rbCity(rt); RB.off=0; RB.s0=0; RB.said={}; RB.lk=''; } return {along:S.ui?S.ui.along:0, city:true}; }
   if(T.fol && T.fol.mode==='trk' && T.fol.rt){ const f=T.fol, k='t'+f.t.id+(f.reverse?'r':'');
-    if(RB.key!==k){ RB.key=k; RB.boxes=rbTrack(f); RB.off=0; RB.said={}; RB.lk=''; } return {along:f.along??0, city:false}; }
+    if(RB.key!==k){ RB.key=k; RB.boxes=rbTrack(f); RB.off=0; RB.s0=0; RB.said={}; RB.lk=''; } return {along:f.along??0, city:false}; }
   RB.key=''; return null;
 }
 function rbBox(x,i,now,to,p,near){
@@ -2911,7 +2914,7 @@ function rbTick(){
   if(!on || !RB.boxes.length) return;
   const hr=new Date().getHours(), paper=RB.paper ? RB.paper==='1' : (hr>=6 && hr<17);
   b.classList.toggle('rbpaper',paper); setT($('rbPaper'), paper?'🌙 ليل':'☀︎ ورق');
-  setT($('rbOdo'), (Math.max(0,d.along+RB.off)/1000).toFixed(2)); setT($('rbSpd'), UI.kmh!=null?String(UI.kmh):'–');
+  RB.odo=Math.max(0,d.along+RB.off); setT($('rbOdo'), (RB.odo/1000).toFixed(2)); setT($('rbStg'), (Math.max(0,RB.odo-(RB.s0||0))/1000).toFixed(2)); setT($('rbSpd'), UI.kmh!=null?String(UI.kmh):'–');
   const bx=RB.boxes; let i=bx.findIndex(x=>x.a>d.along+5); if(i<0) i=bx.length-1;
   const cur=bx[i], nxt=bx[i+1], prev=bx[i-1], need=prev&&prev.cap!=null?prev.cap:cur.cap;
   setT($('rbCap'), need!=null?rbDeg(need):'—');
@@ -2922,12 +2925,32 @@ function rbTick(){
   if(lk!==RB.lk){ RB.lk=lk; $('rbList').innerHTML=rbBox(cur,i,true,to,prev,near)+(nxt?rbBox(nxt,i+1,false,null,cur,false):''); }
   if(!d.city) [[300,'a'],[60,'b']].forEach(([m,t])=>{ const k=i+t; if(to<=m && to>m-150 && !RB.said[k]){ RB.said[k]=1; say((t==='a'?'بعد '+fmtDist(to,true)+'، ':'')+rbWords(cur)); } });
 }
+/* ريموت العداد: ريموت بلوتوث يشتغل ككيبورد (الأسهم أو + و −)، أو أزرار التالي والسابق بالسماعة أو الستيرنق بعد ما تشغّل زر الريموت. تشغيل/إيقاف يصفّر المرحلة */
+function rbAdj(v){ if(!document.body.classList.contains('rb')) return false; RB.off+=v; RB.lk=''; rbTick(); return true; }
+function rbZero(){ if(!document.body.classList.contains('rb')) return false; RB.s0=RB.odo||0; rbTick(); toast('المرحلة صفر'); return true; }
+document.addEventListener('keydown',e=>{ if(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  const k=e.key, up=['ArrowUp','ArrowRight','PageDown','+','=','MediaTrackNext','AudioVolumeUp'], dn=['ArrowDown','ArrowLeft','PageUp','-','_','MediaTrackPrevious','AudioVolumeDown'], z=['Enter','Home','0','r','R','MediaPlayPause'];
+  const ok = up.includes(k) ? rbAdj(e.shiftKey?50:10) : dn.includes(k) ? rbAdj(e.shiftKey?-50:-10) : z.includes(k) ? rbZero() : false;
+  if(ok) e.preventDefault(); });
+const REM={on:false, a:null};
+function remOn(){ const ms=navigator.mediaSession;
+  if(REM.on){ REM.on=false; try{ REM.a.pause(); }catch{} if(ms) ['nexttrack','previoustrack','seekforward','seekbackward','play','pause'].forEach(x=>{ try{ ms.setActionHandler(x,null); }catch{} });
+    setT($('rbRem'),'🎮 ريموت'); $('rbRem').classList.remove('on'); return toast('الريموت طافي'); }
+  if(!REM.a){ const n=8000, b=new Uint8Array(44+n), v=new DataView(b.buffer), w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+    w(0,'RIFF'); v.setUint32(4,36+n,true); w(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,8000,true); v.setUint32(28,8000,true); v.setUint16(32,1,true); v.setUint16(34,8,true); w(36,'data'); v.setUint32(40,n,true); b.fill(128,44);
+    let bin=''; b.forEach(x=>bin+=String.fromCharCode(x)); REM.a=new Audio('data:audio/wav;base64,'+btoa(bin)); REM.a.loop=true; REM.a.setAttribute('playsinline',''); }
+  REM.a.play().then(()=>{ REM.on=true; setT($('rbRem'),'🎮 الريموت شغال'); $('rbRem').classList.add('on');
+    if(ms){ try{ ms.metadata=new MediaMetadata({title:'عداد الرحلة', artist:'خريطة الكويت 3D'}); }catch{}
+      const h={nexttrack:()=>rbAdj(10), previoustrack:()=>rbAdj(-10), seekforward:()=>rbAdj(10), seekbackward:()=>rbAdj(-10), play:()=>{ rbZero(); REM.a.play().catch(()=>{}); }, pause:()=>{ rbZero(); REM.a.play().catch(()=>{}); }};
+      for(const [x,f] of Object.entries(h)) try{ ms.setActionHandler(x,f); }catch{} }
+    toast('الريموت شغال: التالي يزيد 10 م، السابق ينقص، وتشغيل/إيقاف يصفّر المرحلة'); }).catch(()=>toast('ما قدرت أشغل الريموت، جرب مرة ثانية'));
+}
 { const step=v=>{ RB.off+=v; RB.lk=''; rbTick(); };
   for(const [id,v] of [['rbP',10],['rbM',-10]]){ const e=$(id); let tm=null, iv=null;
     const end=()=>{ clearTimeout(tm); clearInterval(iv); tm=iv=null; };
     e.addEventListener('pointerdown', ev=>{ ev.preventDefault(); step(v); tm=setTimeout(()=>{ iv=setInterval(()=>step(v*5),120); },450); });
     ['pointerup','pointercancel','pointerleave'].forEach(t=>e.addEventListener(t,end)); }
-  $('rbHide').onclick=()=>{ RB.hide=true; rbTick(); }; $('rbShow').onclick=()=>{ RB.hide=false; RB.lk=''; RB.tk=''; rbTick(); };
+  $('rbHide').onclick=()=>{ RB.hide=true; rbTick(); }; $('rbZ').onclick=rbZero; $('rbRem').onclick=remOn; $('rbShow').onclick=()=>{ RB.hide=false; RB.lk=''; RB.tk=''; rbTick(); };
   $('rbPaper').onclick=()=>{ const now=document.body.classList.contains('rbpaper'); RB.paper=now?'0':'1'; try{ localStorage.setItem('kmap-rb-paper',RB.paper); }catch{} RB.tk=''; rbTick(); };
   setInterval(rbTick,500); }
 }
