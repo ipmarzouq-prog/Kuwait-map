@@ -1688,6 +1688,23 @@ chStart();                                                  // إذا سمحت �
   map.on('rotate', upd); map.on('load', upd); window.addEventListener('resize', upd); setInterval(upd, 100);
 })();
 
+
+/* ----- الخريطة تلف مع التلفون (الاتجاه فوق). اضغط شريط البوصلة عشان ترجع الشمال فوق ----- */
+const ROT={mode:'head', hold:0};
+try{ ROT.mode=localStorage.getItem('kmap-rot')||'head'; }catch{}
+{ const c=map.getCanvasContainer ? map.getCanvasContainer() : null, hold=()=>{ ROT.hold=Date.now()+6000; };
+  c && ['pointerdown','touchstart','wheel'].forEach(v=>c.addEventListener(v,hold,{capture:true,passive:true}));
+  map.on('rotatestart',e=>{ if(e.originalEvent) ROT.hold=Date.now()+8000; });
+  $('tape').style.cursor='pointer';
+  $('tape').addEventListener('click',()=>{ ROT.mode=ROT.mode==='head'?'north':'head'; try{ localStorage.setItem('kmap-rot',ROT.mode); }catch{} ROT.hold=0;
+    if(ROT.mode==='north'){ map.easeTo({bearing:0,duration:600}); toast('🧭 الشمال فوق. اضغط الشريط مرة ثانية عشان الخريطة تلف معك'); }
+    else toast('🧭 الخريطة تلف مع التلفون'); });
+  setInterval(()=>{ if(ROT.mode!=='head' || Date.now()<ROT.hold || CH.dev==null || performance.now()-CH.t>2000) return;
+    let drv=false; try{ drv=D.on||D.demo||S.sim; }catch{} if(drv) return;
+    if(T.fol && T.fol.moving!=null) return; if(map.isMoving && map.isMoving()) return;
+    const cur=map.getBearing(), want=chHd(), d=((want-cur+540)%360)-180; if(Math.abs(d)<1.5) return;
+    map.setBearing(cur+d*(Math.abs(d)>40?.5:.3)); }, 80); }
+
 /* ----- أرسل دربك لخريطة الكويت (دروب الناس) -----
    ما ينرسل شي إلا إذا ضغط صاحب الدرب الزر بنفسه واختار لمن يرسله.
    نقص أول كيلو وآخر كيلو (عشان ما يبين البيت أو المخيم)، وبدون صور ولا أوقات. */
