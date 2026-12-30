@@ -404,6 +404,10 @@ body.rb #uEnd{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 16px)
   body.rb #uEnd{left:calc(min(400px,44vw) + 24px)!important}
 }
 @media (orientation:landscape) and (max-height:500px){ .rbx{min-height:92px}.rbx.now{min-height:110px}.rbx .t svg{width:80px;height:80px}.rbx.now .t svg{width:96px;height:96px}#rbList .rbx:nth-child(2){display:none} }
+/* البوصلة ما تختفي أبد: لما تختفي الأزرار يبقى الشريط */
+body.mini:not(.rb) #top,body.slim:not(.rb)[data-ui=cab] #top{opacity:1!important;visibility:visible!important;pointer-events:none}
+body.mini:not(.rb) #top>:not(#tape),body.slim:not(.rb)[data-ui=cab] #top>:not(#tape){opacity:0;visibility:hidden;pointer-events:none}
+body.drv[data-ui=cab] #tape{display:block}
 </style>
 </head>
 <body>
@@ -1652,15 +1656,36 @@ function gPlay(){
     const once=()=>{ document.removeEventListener('pointerdown',once,true); if(!G.playing) gPlay(); }; document.addEventListener('pointerdown',once,true); });
 }
 
+/* ----- البوصلة: اتجاه التلفون نفسه وهو واقف، واتجاه السير من الـGPS إذا تمشي فوق 10 كم/س ----- */
+const CH={dev:null, t:0, on:false, ask:false};
+function chHd(){ const now=performance.now(); let kmh=null, hd=null; try{ kmh=UI.kmh; hd=UI.hd; }catch{}
+  if(kmh!=null && kmh>=10 && hd!=null) return hd;
+  if(CH.dev!=null && now-CH.t<2000) return CH.dev;
+  if(hd!=null) return hd; return map.getBearing(); }
+function chStart(){ const E=window.DeviceOrientationEvent; if(CH.on || CH.ask || !E) return;
+  const go=()=>{ if(CH.on) return; CH.on=true;
+    const h=e=>{ let c=null;
+      if(e.webkitCompassHeading!=null && !isNaN(e.webkitCompassHeading)){ if(e.webkitCompassAccuracy<0) return; c=e.webkitCompassHeading; }
+      else if(e.absolute && e.alpha!=null) c=360-e.alpha; else return;
+      const a=(screen.orientation && screen.orientation.angle!=null) ? screen.orientation.angle : (window.orientation||0);
+      c=(c+a+720)%360; const t=performance.now();
+      CH.dev = CH.dev==null || t-CH.t>2000 ? c : (CH.dev + (((c-CH.dev+540)%360)-180)*.35 + 360)%360; CH.t=t; };
+    addEventListener('deviceorientationabsolute',h); addEventListener('deviceorientation',h); };
+  if(typeof E.requestPermission==='function'){ CH.ask=true;
+    E.requestPermission().then(r=>{ if(r==='granted') go(); else { CH.deny=true; toast('البوصلة تحتاج إذن "الحركة والاتجاه". سكّر الصفحة وافتحها واضغط سماح'); } }).catch(()=>{ CH.ask=false; }); }
+  else go(); }
+chStart();                                                  // إذا سمحت لها قبل تشتغل على طول
+['click','touchend'].forEach(v=>document.addEventListener(v,()=>{ if(!CH.on && !CH.deny) chStart(); },{capture:true,passive:true}));
+
 /* ----- شريط البوصلة فوق (تصميم رالي) ----- */
 (function(){
   const PX=3, inn=$('tapeIn'), lab={0:'ش',90:'ق',180:'ج',270:'غ'};
   for(let d=-360; d<=720; d+=5){ const x=(d+360)*PX, n=((d%360)+360)%360, t=document.createElement('i'); t.style.left=x+'px'; if(n%30===0) t.className='m'; inn.append(t);
     if(n%30===0){ const b=document.createElement('b'); b.style.left=x+'px'; b.textContent=lab[n]||String(n); if(lab[n]) b.className='c'; inn.append(b); } }
-  let last=-1;
-  function upd(){ const br=((map.getBearing()%360)+360)%360, r=Math.round(br); const w=$('tape').clientWidth||300;
-    inn.style.transform='translateX('+(w/2-(br+360)*PX)+'px)'; if(r!==last){ last=r; $('hdg').textContent=String(r%360).padStart(3,'0')+'°'; } }
-  map.on('rotate', upd); map.on('load', upd); window.addEventListener('resize', upd);
+  let last=-1, lx=null;
+  function upd(){ const br=((chHd()%360)+360)%360, r=Math.round(br)%360; const w=$('tape').clientWidth||300, x=Math.round((w/2-(br+360)*PX)*2)/2;
+    if(x!==lx){ lx=x; inn.style.transform='translateX('+x+'px)'; } if(r!==last){ last=r; $('hdg').textContent=String(r).padStart(3,'0')+'°'; } }
+  map.on('rotate', upd); map.on('load', upd); window.addEventListener('resize', upd); setInterval(upd, 100);
 })();
 
 /* ----- أرسل دربك لخريطة الكويت (دروب الناس) -----
@@ -2873,7 +2898,7 @@ function rbTick(){
   const bx=RB.boxes; let i=bx.findIndex(x=>x.a>d.along+5); if(i<0) i=bx.length-1;
   const cur=bx[i], nxt=bx[i+1], prev=bx[i-1], need=prev&&prev.cap!=null?prev.cap:cur.cap;
   setT($('rbCap'), need!=null?rbDeg(need):'—');
-  const hd=UI.hd!=null?UI.hd:map.getBearing(), off=need!=null?rbRel(hd,need):0;
+  const hd=chHd(), off=need!=null?rbRel(hd,need):0;
   setT($('rbOff'), Math.abs(off)>20 ? (off>0?'↱ ':'↰ ')+Math.round(Math.abs(off))+'°' : '');
   const tk=Math.round(hd)+'|'+Math.round(need??-1)+'|'+paper; if(tk!==RB.tk){ RB.tk=tk; $('rbTape').innerHTML=rbTapeSvg(((hd%360)+360)%360, need); }
   const to=cur.a-d.along, near=to<300 && cur.dg, lk=i+'|'+Math.round(to/10)+'|'+near;
