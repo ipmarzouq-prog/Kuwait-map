@@ -415,8 +415,9 @@ body::before{content:'';position:fixed;z-index:20;left:0;right:0;top:0;height:en
 #tape #hdg{font-size:13px}
 #tape{-webkit-mask:linear-gradient(90deg,#0006,#000 10%,#000 90%,#0006)!important;mask:linear-gradient(90deg,#0006,#000 10%,#000 90%,#0006)!important}
 #tQ,#tN{position:absolute;top:0;bottom:0;width:0;pointer-events:none;z-index:2}
-#tQ::after{content:'🕋';position:absolute;left:-8px;bottom:1px;font-size:14px;line-height:1}
-#tQ.edge::after{content:attr(data-a) '🕋';left:auto;font-size:12px}#tQ.edge.l::after{left:0}#tQ.edge.r::after{right:0}
+#tQ::after{content:'';position:absolute;left:-10px;bottom:1px;width:20px;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5 21.5 6.8 12 11.1 2.5 6.8Z' fill='#3a3a3a' stroke='#000' stroke-width='.6'/%3E%3Cpath d='M2.5 6.8 12 11.1V21.5L2.5 17.2Z' fill='#111' stroke='#000' stroke-width='.6'/%3E%3Cpath d='M21.5 6.8 12 11.1V21.5L21.5 17.2Z' fill='#050505' stroke='#000' stroke-width='.6'/%3E%3Cpath d='M2.5 9.1 12 13.4V15.1L2.5 10.8Z' fill='#d4a017'/%3E%3Cpath d='M21.5 9.1 12 13.4V15.1L21.5 10.8Z' fill='#b8870f'/%3E%3Cpath d='M15.6 14.6 18.4 13.3V17.8L15.6 19.1Z' fill='#c9961a'/%3E%3Cpath d='M12 2.5 21.5 6.8 12 11.1 2.5 6.8Z' fill='none' stroke='#ffd76a' stroke-width='.5' opacity='.7'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 2px rgba(255,200,90,.9))}
+#tQ.edge::after{left:auto}#tQ.edge.l::after{left:2px}#tQ.edge.r::after{right:2px}#tQ.edge::before{content:attr(data-a);position:absolute;bottom:5px;font-size:10px;color:#ffd76a}#tQ.edge.l::before{left:24px}#tQ.edge.r::before{right:24px}
+.kaaba{display:inline-block;width:20px;height:20px;vertical-align:-4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5 21.5 6.8 12 11.1 2.5 6.8Z' fill='#3a3a3a' stroke='#000' stroke-width='.6'/%3E%3Cpath d='M2.5 6.8 12 11.1V21.5L2.5 17.2Z' fill='#111' stroke='#000' stroke-width='.6'/%3E%3Cpath d='M21.5 6.8 12 11.1V21.5L21.5 17.2Z' fill='#050505' stroke='#000' stroke-width='.6'/%3E%3Cpath d='M2.5 9.1 12 13.4V15.1L2.5 10.8Z' fill='#d4a017'/%3E%3Cpath d='M21.5 9.1 12 13.4V15.1L21.5 10.8Z' fill='#b8870f'/%3E%3Cpath d='M15.6 14.6 18.4 13.3V17.8L15.6 19.1Z' fill='#c9961a'/%3E%3Cpath d='M12 2.5 21.5 6.8 12 11.1 2.5 6.8Z' fill='none' stroke='#ffd76a' stroke-width='.5' opacity='.7'/%3E%3C/svg%3E") center/contain no-repeat}
 #tN::after{content:'';position:absolute;left:-8px;bottom:0;border:8px solid transparent;border-bottom:10px solid var(--amber);border-top:0}
 #tQ.hide,#tN.hide{display:none}
 #rbTape{display:none!important}
@@ -1723,7 +1724,8 @@ chStart();                                                  // إذا سمحت �
     const half=w/2/PX-6, put=(e,t,edge)=>{ if(t==null){ e.classList.add('hide'); return; } const o=((t-br+540)%360)-180, out=Math.abs(o)>half;
       e.classList.remove('hide'); e.style.left=(w/2+Math.max(-half,Math.min(half,o))*PX)+'px'; if(edge){ e.classList.toggle('edge',out); e.classList.toggle('l',out&&o<0); e.classList.toggle('r',out&&o>0); e.dataset.a=o<0?'◀':'▶'; } };
     put($('tQ'), qibla(), true); put($('tN'), document.body.classList.contains('rb') ? RB.need : null, false); }
-  map.on('rotate', upd); map.on('load', upd); window.addEventListener('resize', upd); setInterval(upd, 100);
+  map.on('rotate', upd); map.on('load', upd); window.addEventListener('resize', upd);
+  { let lt=0; const loop=t=>{ requestAnimationFrame(loop); if(document.hidden || t-lt<33) return; lt=t; upd(); }; if(window.requestAnimationFrame) requestAnimationFrame(loop); else setInterval(()=>{ if(!document.hidden) upd(); },100); }
 })();
 
 
@@ -1737,11 +1739,13 @@ try{ ROT.mode=localStorage.getItem('kmap-rot')||'head'; }catch{}
   $('tape').addEventListener('click',()=>{ ROT.mode=ROT.mode==='head'?'north':'head'; try{ localStorage.setItem('kmap-rot',ROT.mode); }catch{} ROT.hold=0;
     if(ROT.mode==='north'){ map.easeTo({bearing:0,duration:600}); toast('🧭 الشمال فوق. اضغط الشريط مرة ثانية عشان الخريطة تلف معك'); }
     else toast('🧭 الخريطة تلف مع التلفون'); });
-  setInterval(()=>{ if(ROT.mode!=='head' || Date.now()<ROT.hold || CH.dev==null || performance.now()-CH.t>2000) return;
+  let rlt=0; const rot=dt=>{ if(ROT.mode!=='head' || Date.now()<ROT.hold || CH.dev==null || performance.now()-CH.t>2000) return;
     let drv=false; try{ drv=D.on||D.demo||S.sim; }catch{} if(drv) return;
     if(T.fol && T.fol.moving!=null) return; if(map.isMoving && map.isMoving()) return;
-    const cur=map.getBearing(), want=chHd(), d=((want-cur+540)%360)-180; if(Math.abs(d)<1.5) return;
-    map.setBearing(cur+d*(Math.abs(d)>40?.5:.3)); }, 80); }
+    const cur=map.getBearing(), want=chHd(), d=((want-cur+540)%360)-180; if(Math.abs(d)<0.6) return;
+    map.setBearing(cur+d*Math.min(1,1-Math.exp(-dt*(Math.abs(d)>40?9:6)))); };
+  if(window.requestAnimationFrame){ const lp=t=>{ requestAnimationFrame(lp); if(document.hidden || t-rlt<33) return; const dt=Math.min(.2,(t-rlt)/1000); rlt=t; rot(dt); }; requestAnimationFrame(lp); }
+  else setInterval(()=>{ if(!document.hidden) rot(.08); }, 80); }
 
 /* ----- أرسل دربك لخريطة الكويت (دروب الناس) -----
    ما ينرسل شي إلا إذا ضغط صاحب الدرب الزر بنفسه واختار لمن يرسله.
@@ -2354,7 +2358,7 @@ function uiPad(){ if(document.body.classList.contains('rb')){ const e=$('rbk'), 
 function uiSpeed(){ if(UI.W!=null || !navigator.geolocation) return;
   UI.W=GEO.watch(p=>{ const c=p.coords; if(S.sim || D.demo) return; const m=driveMotion(c,p.timestamp); UI.kmh=m.sp==null?null:Math.round(m.sp*3.6); UI.hd=m.hd;
     if(!S.nav && !T.rec && !T.fol){ S.me=m.ll; car.setLngLat(S.me).addTo(map); if(m.hd!=null) car.setRotation(m.hd); }
-    D.err=''; D.fix=Date.now(); D.acc=c.accuracy; if(!D.on && !S.nav && c.accuracy<200 && !RT.m.has(rtKey(m.ll))){ RT.at=null; if(!((RT.bad.get(rtKey(m.ll))?.t||0)>Date.now())) rtGet(rtKey(m.ll)); } driveFix(m, c.accuracy);
+    D.err=''; D.fix=Date.now(); D.acc=c.accuracy; try{ accRing(m.ll,c.accuracy); }catch{} if(!D.on && !S.nav && c.accuracy<200 && !RT.m.has(rtKey(m.ll))){ RT.at=null; if(!((RT.bad.get(rtKey(m.ll))?.t||0)>Date.now())) rtGet(rtKey(m.ll)); } driveFix(m, c.accuracy);
   }, e=>{ D.err=e.code===1?'no':'weak'; if(e.code===1){ GEO.clear(UI.W); UI.W=null; } goTick(); }, {enableHighAccuracy:true, maximumAge:1500, timeout:20000}); }
 function uiSpeedOff(){ if(UI.W!=null) GEO.clear(UI.W); UI.W=null; UI.kmh=null; }
 document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'?uiSpeed():uiSpeedOff());
@@ -2930,11 +2934,12 @@ function rbWords(x){
   const r=rbRel(0,x.t.out), w=Math.abs(r)<25?'كمّل سيدا':(r>0?'يمين':'يسار')+(Math.abs(r)>=100?' قوية':'');
   return w+(x.cap!=null?'، اتجاه '+Math.round(x.cap):'');
 }
+function rbMono(a){ if(!(a>=0)) a=0; if(RB.am==null || a>=RB.am || RB.am-a>40) RB.am=a; return RB.am; }
 function rbData(){
   if(S.nav && S.routes[S.ri] && S.routes[S.ri].steps){ const rt=S.routes[S.ri], k='n'+S.ri+'|'+Math.round(rt.distance);
-    if(RB.key!==k){ RB.key=k; RB.boxes=rbCity(rt); RB.off=0; RB.s0=0; RB.said={}; RB.lk=''; } return {along:S.ui?S.ui.along:0, city:true}; }
+    if(RB.key!==k){ RB.key=k; RB.boxes=rbCity(rt); RB.off=0; RB.s0=0; RB.am=0; RB.said={}; RB.lk=''; } return {along:rbMono(S.ui?S.ui.along:0), city:true}; }
   if(T.fol && T.fol.mode==='trk' && T.fol.rt){ const f=T.fol, k='t'+f.t.id+(f.reverse?'r':'');
-    if(RB.key!==k){ RB.key=k; RB.boxes=rbTrack(f); RB.off=0; RB.s0=0; RB.said={}; RB.lk=''; } return {along:f.along??0, city:false}; }
+    if(RB.key!==k){ RB.key=k; RB.boxes=rbTrack(f); RB.off=0; RB.s0=0; RB.am=0; RB.said={}; RB.lk=''; } return {along:rbMono(f.along??0), city:false}; }
   RB.key=''; return null;
 }
 function rbBox(x,i,now,to,p,near){
@@ -2987,7 +2992,7 @@ function remOn(){ const ms=navigator.mediaSession;
     ['pointerup','pointercancel','pointerleave'].forEach(t=>e.addEventListener(t,end)); }
   $('rbHide').onclick=()=>{ RB.hide=true; rbTick(); }; $('rbZ').onclick=rbZero; $('rbRem').onclick=remOn; $('rbShow').onclick=()=>{ RB.hide=false; RB.lk=''; RB.tk=''; rbTick(); };
   $('rbPaper').onclick=()=>{ const now=document.body.classList.contains('rbpaper'); RB.paper=now?'0':'1'; try{ localStorage.setItem('kmap-rb-paper',RB.paper); }catch{} RB.tk=''; rbTick(); };
-  setInterval(rbTick,500); }
+  setInterval(()=>{ if(!document.hidden) rbTick(); },500); }
 
 /* ================================================================
    أدوات (من OsmAnd وخرائط الصحراء): الإحداثيات، قياس المسافة، عدادات الرحلة
@@ -3016,7 +3021,7 @@ function parseXY(t){
 $('tlXY').onclick=()=>{ const ll=myLL(), src=(()=>{ try{ return S.me?'مكانك':'وسط الخريطة'; }catch{ return 'وسط الخريطة'; } })();
   const dec=ll[1].toFixed(6)+', '+ll[0].toFixed(6);
   tlOpen(`<h3>📍 الإحداثيات</h3><div class="tlRow"><small>${src}</small><b dir="ltr">${dec}</b><b dir="ltr">${dms(ll[1],'N','S')} ${dms(ll[0],'E','W')}</b>
-    <div class="tlQ">🕋 القبلة ${Math.round(qibla())}° من الشمال</div><button class="btn" id="xyCopy">📋 انسخ إحداثيات ${src}</button></div>
+    <div class="tlQ"><i class="kaaba"></i> القبلة ${Math.round(qibla())}° من الشمال</div><button class="btn" id="xyCopy">📋 انسخ إحداثيات ${src}</button></div>
     <h3 style="margin-top:16px">روح لإحداثيات</h3><input id="xyIn" dir="ltr" placeholder="29.3375, 47.9335  أو  29°20'15&quot;N 47°56'00&quot;E" autocomplete="off">
     <div id="xyOut" class="tlSm">تقدر تلصق إحداثيات أو رابط قوقل ماب أو أبل ماب</div><div class="grid2"><button class="btn" id="xyGo" disabled>🧭 سهم له</button><button class="btn" id="xyShow" disabled>🗺 وريني</button></div>`);
   $('xyCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(dec); toast('نسخت الإحداثيات'); }catch{ prompt('انسخ',dec); } };
@@ -3119,6 +3124,13 @@ $('tlRain').onclick=async()=>{ tlOpen('<h3>🌧 توقعات المطر</h3><div
   let old=null; try{ old=JSON.parse(localStorage.getItem(RN.k)||'null'); }catch{}
   try{ const x=await rnLoad(); if($('rnBox')) $('rnBox').outerHTML='<div id="rnBox">'+rnHtml(x.j,x.at)+'</div>'; }
   catch{ if(!$('rnBox')) return; $('rnBox').outerHTML = old ? '<div id="rnBox"><div class="tlSm">ما فيه نت، هذي آخر توقعات محفوظة:</div>'+rnHtml(old.j,old.at)+'</div>' : '<div id="rnBox" class="tlSm">ما قدرت أجيب التوقعات، تبي نت.</div>'; } };
+
+/* ----- دائرة دقة الموقع (مثل OsmAnd وGaia): إذا الـGPS مو دقيق تبين المسافة اللي ممكن تكون فيها ----- */
+function accRing(ll, acc){ if(!map.getSource) return; const show=acc!=null && acc>=12 && acc<=1500, f=[];
+  if(show){ const k=111320*Math.cos(ll[1]*Math.PI/180), ring=[]; for(let i=0;i<=48;i++){ const a=i/48*2*Math.PI; ring.push([ll[0]+Math.sin(a)*acc/k, ll[1]+Math.cos(a)*acc/111320]); } f.push({type:'Feature',geometry:{type:'Polygon',coordinates:[ring]},properties:{}}); }
+  const data={type:'FeatureCollection',features:f}, src=map.getSource('acc');
+  if(src) return src.setData(data); if(!show) return;
+  try{ map.addSource('acc',{type:'geojson',data}); map.addLayer({id:'acc-f',type:'fill',source:'acc',paint:{'fill-color':'#4aa3ff','fill-opacity':.12}}, firstSymbol()); map.addLayer({id:'acc-l',type:'line',source:'acc',paint:{'line-color':'#4aa3ff','line-opacity':.5,'line-width':1.2}}, firstSymbol()); }catch{} }
 }
 </script>
 </body>
