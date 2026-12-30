@@ -24,8 +24,9 @@ h2{font-size:16px;margin:6px 0;color:#ffc861;text-align:center}
 .odo .m b{display:block;font:900 42px/1 Orbitron,sans-serif;color:var(--a);text-shadow:0 0 16px rgba(255,176,0,.55);direction:ltr}
 .odo .adj{display:flex;flex-direction:column;gap:6px;width:54px}
 .odo .adj i{font-style:normal;flex:1;display:grid;place-items:center;font:900 24px Orbitron,sans-serif;color:var(--a);background:rgba(255,176,0,.08);box-shadow:inset 0 0 0 1px rgba(255,176,0,.4);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
-.odo .cmp{width:112px;flex:none;position:relative}
-.odo .cmp svg{width:112px;height:112px;display:block}
+.tape{flex:none;margin:0 10px 8px;height:50px}
+.tape svg{width:100%;height:50px;display:block}
+.cpbook .tp svg{width:100%;height:auto;display:block}
 .odo .cap{width:86px;background:#0b0e12;border:1px solid rgba(255,176,0,.35);text-align:center;padding:6px 4px;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
 .odo .cap small{display:block;font-size:11px;color:var(--mute);font-weight:800}
 .odo .cap b{display:block;font:900 24px/1.2 Orbitron,sans-serif;color:var(--ink);direction:ltr}
@@ -100,7 +101,7 @@ h2{font-size:16px;margin:6px 0;color:#ffc861;text-align:center}
 <div><b>7.85</b><span>الرقم الكبير بالمربع: المسافة من بداية الرحلة لين هالمربع، بالكيلو. تقارنه بعداد الرحلة فوق.</span></div>
 <div><b>4.65</b><span>الرقم الصغير تحته: المسافة من المربع اللي قبله. يعني بعد ما تعدي المربع اللي قبل، امشِ 4.65 كم وتوصل هالمربع.</span></div>
 <div><b>+ −</b><span>أزرار عداد الرحلة: إذا وصلت المربع والعداد مختلف عن رقمه، تعدّله. كل ضغطة تزيد أو تنقص 10 متر، وإذا خليت إصبعك ضاغط يمشي أسرع.</span></div>
-<div><b>255°</b><span>الاتجاه بالدرجات اللي لازم تمشي عليه بعد المربع. البوصلة فوق تبين اتجاهك الحين، والمثلث الكهرماني عليها يبين الاتجاه المطلوب.</span></div>
+<div><b>255°</b><span>الاتجاه بالدرجات اللي لازم تمشي عليه بعد المربع. شريط البوصلة فوق يتحرك مع اتجاهك، والرقم بالنص اتجاهك الحين، والمثلث الكهرماني يبين الاتجاه المطلوب. إذا كان بطرف الشريط، يعني لازم تلف لجهته.</span></div>
 <div><b>!! ⚠️</b><span>درجة الخطر: ! انتبه، !! خفف، !!! خطر وايد.</span></div>
 </div>
 <div class="strip" id="strip"></div>
@@ -127,17 +128,18 @@ function tulip({out=0, others=[], round=false, fork=false, finish=false, sz=100}
   if(finish) s+=`<g transform="translate(${hx-6} ${hy-22})"><rect x="0" y="0" width="2" height="18" fill="${INK}"/><path d="M2 0h12v8H2z" fill="${A}"/></g>`;
   return s+'</svg>';
 }
-// البوصلة: الحروف تلف مع اتجاهك، والخط فوق اتجاه السيارة، والمثلث الكهرماني الاتجاه المطلوب
-function compass(hd, cap){
-  const c=56, R=48, rd=d=>(d-90)*Math.PI/180, P=(d,l)=>[c+l*Math.cos(rd(d)), c+l*Math.sin(rd(d))];
-  let ticks=''; for(let d=0; d<360; d+=10){ const m=d%30===0, [x1,y1]=P(d-hd,R-(m?9:5)), [x2,y2]=P(d-hd,R); ticks+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${m?A:'rgba(255,176,0,.45)'}" stroke-width="${m?2:1}"/>`; }
-  const lab=[[0,'ش'],[90,'ق'],[180,'ج'],[270,'غ']].map(([d,t])=>{ const [x,y]=P(d-hd,R-19); return `<text x="${x.toFixed(1)}" y="${(y+5).toFixed(1)}" text-anchor="middle" font-family="Cairo" font-weight="900" font-size="${d===0?15:12}" fill="${d===0?'#ff4a3d':INK}">${t}</text>`; }).join('');
-  const [tx,ty]=P(cap-hd,R+1), [lx,ly]=P(cap-hd-9,R+9), [rx,ry]=P(cap-hd+9,R+9);
-  return `<svg viewBox="0 0 112 112" xmlns="http://www.w3.org/2000/svg"><circle cx="${c}" cy="${c}" r="${R+4}" fill="#0b0e12" stroke="rgba(255,176,0,.45)"/>${ticks}${lab}
-    <path d="M${tx.toFixed(1)} ${ty.toFixed(1)}L${lx.toFixed(1)} ${ly.toFixed(1)}L${rx.toFixed(1)} ${ry.toFixed(1)}Z" fill="${A}"/>
-    <path d="M${c} ${c-R-6}L${c-6} ${c-R+6}H${c+6}Z" fill="${INK}"/>
-    <text x="${c}" y="${c+6}" text-anchor="middle" font-family="Orbitron" font-weight="900" font-size="17" fill="${INK}">${String(Math.round(hd)).padStart(3,'0')}°</text>
-    <text x="${c}" y="${c+20}" text-anchor="middle" font-family="Cairo" font-weight="800" font-size="9" fill="#c4a573">اتجاهك</text></svg>`;
+// شريط البوصلة: يتحرك مع اتجاهك، والخط بالنص اتجاه السيارة، والمثلث الكهرماني الاتجاه المطلوب
+function tape(hd, cap, W=330){
+  const H=50, px=2.6, cx=W/2, lab={0:'ش',90:'ق',180:'ج',270:'غ'}; let t='';
+  for(let d=Math.floor((hd-75)/5)*5; d<=hd+75; d+=5){ const x=cx+(d-hd)*px, n=((d%360)+360)%360, m=n%30===0;
+    t+=`<rect x="${(x-(m?1:.5)).toFixed(1)}" y="${m?28:35}" width="${m?2:1}" height="${m?14:7}" fill="${A}" fill-opacity="${m?1:.5}"/>`;
+    if(m) t+=`<text x="${x.toFixed(1)}" y="23" text-anchor="middle" font-family="${lab[n]?'Cairo':'Orbitron'}" font-weight="900" font-size="${lab[n]?15:11}" fill="${n===0?'#ff4a3d':lab[n]?INK:'#c4a573'}">${lab[n]||n}</text>`; }
+  let off=((cap-hd+540)%360)-180, tx=cx+off*px, edge=false; if(tx<14){ tx=14; edge=true; } if(tx>W-14){ tx=W-14; edge=true; }
+  const tri = edge ? `<path d="M${tx+(off<0?-8:8)} 44 L${tx} 38 L${tx} 50Z" fill="${A}"/>` : `<path d="M${tx-8} 50 L${tx} 40 L${tx+8} 50Z" fill="${A}"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="tf${W}" x1="0" x2="1"><stop offset="0" stop-color="#07090c" stop-opacity="1"/><stop offset=".15" stop-color="#07090c" stop-opacity="0"/><stop offset=".85" stop-color="#07090c" stop-opacity="0"/><stop offset="1" stop-color="#07090c" stop-opacity="1"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="#0b0e12"/>${t}${tri}<rect width="${W}" height="${H}" fill="url(#tf${W})"/>
+    <path d="M${cx-26} 0H${cx+26}V16L${cx} 24L${cx-26} 16Z" fill="${INK}"/><text x="${cx}" y="14" text-anchor="middle" font-family="Orbitron" font-weight="900" font-size="13" fill="#120b00">${String(Math.round(((hd%360)+360)%360)).padStart(3,'0')}°</text>
+    <rect x="${cx-1}" y="24" width="2" height="26" fill="${INK}"/></svg>`;
 }
 const capIco=d=>`<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="none" stroke="#c4a573" stroke-width="1.2"/><path d="M10 3L13 12L10 10L7 12Z" fill="${A}" transform="rotate(${d} 10 10)"/></svg>`;
 const city=[
@@ -162,7 +164,8 @@ function miniMap(desert){
 }
 function phone(title, list, desert, odo, hd, capT){
   return `<div class="opt"><h2>${title}</h2><div class="phone"><div class="stat"></div>
-    <div class="odo"><div class="adj"><i>+</i><i>−</i></div><div class="m"><small>عداد الرحلة · كم</small><b>${odo}</b></div><div class="cmp">${compass(hd,capT)}</div></div>
+    <div class="tape">${tape(hd,capT)}</div>
+    <div class="odo"><div class="adj"><i>+</i><i>−</i></div><div class="m"><small>عداد الرحلة · كم</small><b>${odo}</b></div><div class="cap"><small>المطلوب</small><b style="color:var(--a)">${capT}°</b></div></div>
     <div class="book">${boxes(list.filter(b=>b.st!=='done'))}<div class="fade"></div></div>
     <div class="mini">${miniMap(desert)}</div>
     <div class="bar"><i class="m">◼ إنهاء</i><i>📍 علامة</i><i>🗺 الخريطة</i></div></div></div>`;
@@ -173,7 +176,7 @@ const cpb=desert.filter(b=>b.st!=='done').slice(0,3).map(b=>`<div class="bx ${b.
 const dn=[...Array(10)].map((_,i)=>`<path d="M-40 ${50*i+20} C200 ${50*i-10} 420 ${50*i+35} 900 ${50*i+10}" stroke="${A}" stroke-opacity="${.05+.03*(i%3)}" stroke-width="2" fill="none"/>`).join('');
 const rt='M120 480 C170 400 250 380 300 320 S360 230 450 190 S560 120 640 90';
 document.getElementById('cp').innerHTML = `<div class="dock"><div class="t">9:41</div><div class="ic" style="background:linear-gradient(145deg,#2a1d0a,#0b0907);box-shadow:inset 0 0 0 1.5px #ffb000">🗺</div><div class="ic" style="background:#35c759">📞</div><div class="ic" style="background:linear-gradient(#fc5c7d,#f2324b)">🎵</div><div></div></div>
-  <div class="cpbook"><div class="odo2"><div><small>عداد الرحلة</small><b>6.45</b></div><div style="flex:none;width:30%;padding:0;border:0;background:none">${compass(262,255)}</div></div>${cpb}</div>
+  <div class="cpbook"><div class="tp">${tape(262,255,360)}</div><div class="odo2"><div><small>عداد الرحلة</small><b>6.45</b></div><div><small>المطلوب</small><b style="color:#ffeccc">255°</b></div></div>${cpb}</div>
   <div class="cpmap"><svg viewBox="0 0 800 480" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="cg" cx=".5" cy=".55" r=".7"><stop offset="0" stop-color="#2c1e0e"/><stop offset="1" stop-color="#07090c"/></radialGradient></defs><rect width="800" height="480" fill="url(#cg)"/>${dn}
    <path d="${rt}" stroke="${A}" stroke-opacity=".25" stroke-width="22" fill="none" stroke-linecap="round"/><path d="${rt}" stroke="${A}" stroke-width="9" fill="none" stroke-linecap="round"/>
    <g transform="translate(300 320)"><circle r="26" fill="${A}" fill-opacity=".18"/><path d="M0 -17L12 13L0 7L-12 13Z" fill="${A}" stroke="#fff" stroke-width="2.5"/></g>
