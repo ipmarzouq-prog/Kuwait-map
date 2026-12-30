@@ -23,7 +23,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .hide{display:none!important}
 
 /* شريط البحث */
-#top{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;z-index:5}
+#top{position:fixed;top:calc(var(--sat) + 10px);left:10px;right:10px;z-index:5}
 .search{display:flex;gap:8px;background:var(--card);border-radius:16px;padding:6px;box-shadow:0 6px 24px #0007}
 .search input{flex:1;background:transparent;border:0;color:var(--ink);font:inherit;font-size:17px;padding:10px 12px;outline:0}
 .search button{background:var(--blue);border-radius:12px;padding:0 16px;font-weight:700;min-height:44px}
@@ -81,8 +81,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #mKinds button.on{background:var(--blue)}
 #mName{width:100%;background:#26333f;border:0;border-radius:12px;color:var(--ink);font:inherit;font-size:17px;padding:12px}
 #bArrow{transition:transform .4s}
-#net{position:fixed;top:calc(env(safe-area-inset-top) + 76px);right:12px;z-index:6;background:var(--red);padding:4px 10px;border-radius:10px;font-size:13px;font-weight:700}
-#prog{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 76px);z-index:8;background:var(--card);border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px #0008;display:flex;align-items:center;gap:10px}
+#net{position:fixed;top:calc(var(--sat) + 76px);right:12px;z-index:6;background:var(--red);padding:4px 10px;border-radius:10px;font-size:13px;font-weight:700}
+#prog{position:fixed;left:12px;right:12px;top:calc(var(--sat) + 76px);z-index:8;background:var(--card);border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px #0008;display:flex;align-items:center;gap:10px}
 #prog .bar{flex:1;height:8px;background:#26333f;border-radius:6px;overflow:hidden}
 #prog i{display:block;height:100%;width:0;background:var(--green)}
 #gCode{font-size:40px;letter-spacing:8px;font-weight:800;text-align:center;direction:ltr;margin:2px 0 4px}
@@ -192,10 +192,10 @@ html,body{font-family:Cairo,Tajawal,system-ui,sans-serif;font-weight:600}
 .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:env(safe-area-inset-bottom)}
 body.dash #sheet{display:none}body:not(.dash) #dash{display:none}
 body.dash .maplibregl-ctrl-bottom-right,body.dash .maplibregl-ctrl-bottom-left{bottom:var(--db,0)}
-#toast{bottom:auto;top:calc(var(--s)*270px)}
+#toast{bottom:auto;top:calc(var(--s)*270px + var(--sat))}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* الجهاز اللي يدلي فوق */
-#unit{position:fixed;top:0;left:50%;width:390px;height:210px;margin-left:-195px;transform:scale(var(--s));transform-origin:50% 0;z-index:4;pointer-events:none}
+#unit{position:fixed;top:var(--sat);left:50%;width:390px;height:210px;margin-left:-195px;transform:scale(var(--s));transform-origin:50% 0;z-index:4;pointer-events:none}
 #unit .im{position:absolute;inset:0;background:url(ui/top.webp) 0 0/390px 210px;filter:drop-shadow(0 8px 12px rgba(0,0,0,.65))}
 #leds{position:absolute;left:90px;top:159px;width:210px;height:26px;background:url(ui/leds.webp) 0 0/210px 26px;clip-path:inset(0 calc(100% - var(--led,0%)) 0 0);-webkit-mask:linear-gradient(transparent,#000 35%,#000 75%,transparent);mask:linear-gradient(transparent,#000 35%,#000 75%,transparent);transition:clip-path .4s}
 #top{left:50%;right:auto;width:390px;margin-left:-195px;transform:scale(var(--s));transform-origin:50% 0}
@@ -203,10 +203,10 @@ body.dash .maplibregl-ctrl-bottom-right,body.dash .maplibregl-ctrl-bottom-left{b
 #uHd{display:none;flex:none;text-align:center;font-family:Orbitron,Cairo,sans-serif;font-weight:800;font-size:19px;color:var(--gold);line-height:1.2}#uHd small{display:block;font:600 13px Cairo,sans-serif;color:#d9c7a5}
 #bText{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;font-size:16px}
 /* أدوات الخريطة */
-.uT{position:fixed;z-index:4;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#ffd27a;background:radial-gradient(circle at 35% 25%,#4a4e56,#15171b 60%,#08090b);box-shadow:0 10px 20px rgba(0,0,0,.6),inset 0 1.5px 1px rgba(255,255,255,.4),0 0 0 1px #000;top:calc(var(--s)*var(--tt,200px))}
+.uT{position:fixed;z-index:4;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#ffd27a;background:radial-gradient(circle at 35% 25%,#4a4e56,#15171b 60%,#08090b);box-shadow:0 10px 20px rgba(0,0,0,.6),inset 0 1.5px 1px rgba(255,255,255,.4),0 0 0 1px #000;top:calc(var(--s)*var(--tt,200px) + var(--sat))}
 .uT svg,.sw svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #uLay{left:14px}#uLoc{right:14px}
-#uEnd{position:fixed;z-index:6;left:14px;top:calc(var(--s)*var(--tt,200px) + 64px);min-width:52px;height:44px;padding:0 14px;border-radius:22px;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(180deg,#ff7a5c,#d62a16 48%,#8e1408);box-shadow:0 6px 16px rgba(0,0,0,.6),inset 0 1.5px 0 rgba(255,255,255,.6)}
+#uEnd{position:fixed;z-index:6;left:14px;top:calc(var(--s)*var(--tt,200px) + 64px + var(--sat));min-width:52px;height:44px;padding:0 14px;border-radius:22px;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(180deg,#ff7a5c,#d62a16 48%,#8e1408);box-shadow:0 6px 16px rgba(0,0,0,.6),inset 0 1.5px 0 rgba(255,255,255,.6)}
 #uTray{position:fixed;z-index:9;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end}
 #uTray.hide{display:none}
 #uBox{width:100%;max-width:520px;margin:0 auto;max-height:86vh;overflow-y:auto;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(180deg,#24272c,#0c0d10);border-radius:26px 26px 0 0;box-shadow:inset 0 1.5px 0 rgba(255,236,190,.6)}
@@ -251,7 +251,7 @@ body.mini #uGo{left:auto;right:14px;transform:none;bottom:calc(26px + env(safe-a
 [data-ui=cab] .sw span{position:absolute;left:0;right:0;bottom:3px;font-size:16px;font-weight:800;text-shadow:0 1px 2px #000}
 [data-ui=cab] #wRec{left:289px;--x:-289px}[data-ui=cab] #wBack{left:195px;--x:-195px}[data-ui=cab] #wMark{left:101px;--x:-101px}[data-ui=cab] #wCrew{left:7px;--x:-7px}
 [data-ui=cab] #wRec[aria-pressed=true] span{color:#ff8a72}
-[data-ui=cab] #top{top:63px;z-index:5}
+[data-ui=cab] #top{top:calc(63px + var(--sat));z-index:5}
 [data-ui=cab] #tape,[data-ui=cab] .search,[data-ui=cab] #banner{margin:0 22px}
 [data-ui=cab] #tape{height:32px;max-width:none;background:#0a0705;clip-path:none;border-radius:12px 12px 0 0}
 [data-ui=cab] .search{height:62px;clip-path:none;border-radius:0 0 13px 13px;background:linear-gradient(180deg,#0a0705,#17110a);box-shadow:none;padding:7px 8px 9px;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -281,7 +281,7 @@ body.folw[data-ui=cab] #bArrow{background:none;box-shadow:none;color:#ffb42a;fon
 [data-ui=lamp] #wRec[aria-pressed=true] i{color:#fff;background:radial-gradient(circle at 50% 40%,#ff8a6a,#e2301a 48%,#8e1408);box-shadow:0 0 46px 8px rgba(255,70,40,.6),inset 0 0 0 3px #c9ced4,inset 0 0 0 5px #23262a}
 [data-ui=lamp] .sw span{position:absolute;left:0;right:0;bottom:4px;font-size:15px;font-weight:800;color:#ffe9c4}
 [data-ui=lamp] #wRec{left:304px}[data-ui=lamp] #wBack{left:232px}[data-ui=lamp] #wMark{left:159px}[data-ui=lamp] #wCrew{left:86px}[data-ui=lamp] #wFind{left:14px}
-[data-ui=lamp] #top{top:calc(env(safe-area-inset-top) + 8px);padding:0 14px}
+[data-ui=lamp] #top{top:calc(var(--sat) + 8px);padding:0 14px}
 [data-ui=lamp]:not(.find) .search{display:none}
 [data-ui=lamp] #banner{background:linear-gradient(180deg,rgba(5,5,12,.72),rgba(5,5,12,.25));clip-path:none;border:0;border-radius:20px;padding:8px 14px}
 [data-ui=lamp] #bArrow{font-size:58px;color:#ffb42a}[data-ui=lamp] #bDist{font-size:36px;color:#fff}
@@ -306,17 +306,17 @@ body.folw[data-ui=cab] #bArrow{background:none;box-shadow:none;color:#ffb42a;fon
 [data-ui=book] .sw[aria-pressed=true]{background:linear-gradient(180deg,#ffe79f,#ffb42a 48%,#e07f00);box-shadow:0 0 22px rgba(255,166,30,.45),inset 0 1.5px 0 rgba(255,255,255,.9)}[data-ui=book] .sw[aria-pressed=true] span{color:#1a0f02}
 [data-ui=book] #wRec[aria-pressed=true]{background:linear-gradient(180deg,#ff7a5c,#d62a16 48%,#8e1408)}[data-ui=book] #wRec[aria-pressed=true] span{color:#fff}
 [data-ui=book] #wRec{left:291px}[data-ui=book] #wBack{left:199px}[data-ui=book] #wMark{left:107px}[data-ui=book] #wCrew{left:14px}
-[data-ui=book] #top{top:calc(env(safe-area-inset-top) + 8px);padding:0 14px}
+[data-ui=book] #top{top:calc(var(--sat) + 8px);padding:0 14px}
 body.navi[data-ui=book] #banner{display:none}body.folw[data-ui=book]{--tt:142px}
-#net,#prog{top:calc(var(--s)*var(--tt,200px) + 8px)}#net{right:76px}#prog{left:76px;right:76px}
+#net,#prog{top:calc(var(--s)*var(--tt,200px) + 8px + var(--sat))}#net{right:76px}#prog{left:76px;right:76px}
 @media (prefers-reduced-motion:reduce){#leds{transition:none}}
 /* ===== الخريطة الصافية: كل شي يختفي بروحه، ويرجع بلمسة ===== */
 #unit,#top,#dash,.uT,#uEnd,#hudfx{transition:opacity .35s,visibility .35s}
 body.mini #unit,body.mini #top,body.mini #dash,body.mini .uT,body.mini #uEnd{opacity:0;visibility:hidden;pointer-events:none}
 body.mini #hudfx{opacity:0}
 body.mini{--db:0px}
-body.mini #toast{top:calc(env(safe-area-inset-top) + 92px)}
-body.mini #net{top:calc(env(safe-area-inset-top) + 92px);right:14px}
+body.mini #toast{top:calc(var(--sat) + 92px)}
+body.mini #net{top:calc(var(--sat) + 92px);right:14px}
 #mini{position:fixed;z-index:4;left:14px;bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;align-items:center;gap:8px;padding:0;background:none;color:#fff3dc;direction:ltr;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
 body.mini #mini{opacity:1;visibility:visible}
 #mG{position:relative;width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 50% 62%,#2c1a05,#0c0a09 60%,#030303);box-shadow:0 0 0 3px #7c828a,0 0 0 4.5px #15171a,0 8px 18px rgba(0,0,0,.6)}
@@ -325,7 +325,7 @@ body.mini #mini{opacity:1;visibility:visible}
 body.over #mG{box-shadow:0 0 0 3px #ff4a3d,0 0 22px 4px rgba(255,74,61,.7)}body.over #mV{color:#ff7a68}
 #mL{width:40px;height:40px;border-radius:50%;background:#fff;color:#111;border:4.5px solid #d71920;display:grid;place-items:center;font:800 13.5px Orbitron,sans-serif;box-shadow:0 4px 10px rgba(0,0,0,.6)}
 #mR{direction:rtl;padding:6px 12px;border-radius:16px;background:rgba(8,8,10,.8);font:800 14px Cairo,sans-serif;white-space:nowrap}#mR::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff4a3d;margin-inline-end:7px;box-shadow:0 0 8px #ff4a3d}
-#mS{position:fixed;z-index:4;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;max-width:520px;margin:0 auto;height:66px;padding:0 16px;display:flex;align-items:center;gap:12px;border-radius:20px;color:#fff3dc;background:linear-gradient(180deg,rgba(28,24,18,.72),rgba(8,7,7,.78));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,236,190,.45),0 8px 22px rgba(0,0,0,.45);opacity:0;visibility:hidden;transform:translateY(-14px);transition:opacity .3s,transform .3s,visibility .3s}
+#mS{position:fixed;z-index:4;top:calc(var(--sat) + 10px);left:12px;right:12px;max-width:520px;margin:0 auto;height:66px;padding:0 16px;display:flex;align-items:center;gap:12px;border-radius:20px;color:#fff3dc;background:linear-gradient(180deg,rgba(28,24,18,.72),rgba(8,7,7,.78));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,236,190,.45),0 8px 22px rgba(0,0,0,.45);opacity:0;visibility:hidden;transform:translateY(-14px);transition:opacity .3s,transform .3s,visibility .3s}
 body.mini #mS.on{opacity:1;visibility:visible;transform:none}
 #mS.bad{background:rgba(160,28,18,.9)}
 #mS i{flex:none;width:40px;text-align:center;font-style:normal;font-size:38px;font-weight:900;line-height:1;color:#ffb42a;text-shadow:0 0 14px rgba(255,176,0,.6)}#mS.bad i{color:#fff}
@@ -343,14 +343,14 @@ body:not(.find) .search{display:none}
 #uFind{right:76px}#uFind.hide,[data-ui=lamp] #uFind{display:none}
 #q::-webkit-search-cancel-button{display:none}
 body.slim[data-ui=cab] #unit,body.slim[data-ui=cab] #top{opacity:0;pointer-events:none}
-body.slim[data-ui=cab] .uT,body.slim[data-ui=cab] #net,body.slim[data-ui=cab] #prog{top:calc(env(safe-area-inset-top) + 12px)}
-body.slim[data-ui=cab] #uEnd{top:calc(env(safe-area-inset-top) + 76px)}
-body.slim[data-ui=cab] #toast{top:calc(env(safe-area-inset-top) + 80px)}
+body.slim[data-ui=cab] .uT,body.slim[data-ui=cab] #net,body.slim[data-ui=cab] #prog{top:calc(var(--sat) + 12px)}
+body.slim[data-ui=cab] #uEnd{top:calc(var(--sat) + 76px)}
+body.slim[data-ui=cab] #toast{top:calc(var(--sat) + 80px)}
 body.dash:not(.find):not(.navi):not(.folw)[data-ui=book]{--tt:58px}
 /* شاشة القيادة */
-#sTop{position:fixed;z-index:4;right:14px;top:calc(env(safe-area-inset-top) + 12px);width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 38% 26%,#fff,#e9e9e6);color:#111;border:8px solid #d71920;display:grid;place-items:center;font:900 23px Orbitron,sans-serif;box-shadow:0 6px 16px rgba(0,0,0,.6),inset 0 2px 4px rgba(0,0,0,.25);opacity:0;visibility:hidden;transition:top .3s,opacity .3s}
+#sTop{position:fixed;z-index:4;right:14px;top:calc(var(--sat) + 12px);width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 38% 26%,#fff,#e9e9e6);color:#111;border:8px solid #d71920;display:grid;place-items:center;font:900 23px Orbitron,sans-serif;box-shadow:0 6px 16px rgba(0,0,0,.6),inset 0 2px 4px rgba(0,0,0,.25);opacity:0;visibility:hidden;transition:top .3s,opacity .3s}
 body.mini #sTop.on{opacity:1;visibility:visible}
-body.mini:has(#mS.on) #sTop{top:calc(env(safe-area-inset-top) + 88px)}
+body.mini:has(#mS.on) #sTop{top:calc(var(--sat) + 88px)}
 #sTop.pop{animation:sPop .5s}@keyframes sPop{40%{transform:scale(1.28)}}
 #area{position:fixed;z-index:3;left:0;right:0;top:17%;text-align:center;pointer-events:none;font:900 clamp(34px,12vw,64px)/1.15 Cairo,Tajawal,sans-serif;color:#ffe2a0;opacity:0;transform:perspective(500px) rotateX(24deg) scale(.7);text-shadow:0 1px 0 #d99a2b,0 2px 0 #c98a20,0 3px 0 #b67a18,0 4px 0 #a06911,0 5px 0 #87570c,0 6px 0 #6d4508,0 12px 18px rgba(0,0,0,.65)}
 #area.on{animation:aIn 5s ease-out forwards}@keyframes aIn{0%{opacity:0;transform:perspective(500px) rotateX(50deg) scale(.4)}14%,78%{opacity:1;transform:perspective(500px) rotateX(24deg) scale(1)}100%{opacity:0;transform:perspective(500px) rotateX(10deg) scale(1.25)}}
@@ -363,7 +363,7 @@ body.mini:has(#mS.on) #sTop{top:calc(env(safe-area-inset-top) + 88px)}
 body.mini #strt{opacity:1;visibility:visible}
 #strt b{display:block;font-size:18px;font-weight:800;line-height:1.3}#strt span{display:block;font-size:14px;font-weight:700;line-height:1.35;color:var(--gold)}#strt b:empty,#strt span:empty{display:none}
 /* ===== دفتر الرالي ===== */
-#rbk{position:fixed;z-index:7;top:calc(env(safe-area-inset-top) + 6px);left:8px;right:8px;display:flex;flex-direction:column;gap:6px;
+#rbk{position:fixed;z-index:7;top:calc(var(--sat) + 6px);left:8px;right:8px;display:flex;flex-direction:column;gap:6px;
   --rbA:#ffb000;--rbI:#ffeccc;--rbM:#c4a573;--rbB:#0d1014;--rbL:rgba(255,176,0,.28);color:var(--rbI);font-family:Cairo,Tajawal,sans-serif}
 body.rbpaper #rbk{--rbA:#b45309;--rbI:#1b1006;--rbM:#7a5a36;--rbB:#f6eddb;--rbL:rgba(90,60,20,.3)}
 #rbTape{height:46px;background:var(--rbB);box-shadow:inset 0 0 0 1px var(--rbL)}#rbTape svg{width:100%;height:46px;display:block}
@@ -404,21 +404,45 @@ body.rb #uEnd{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 16px)
   body.rb #uEnd{left:calc(min(400px,44vw) + 24px)!important}
 }
 @media (orientation:landscape) and (max-height:500px){ .rbx{min-height:92px}.rbx.now{min-height:110px}.rbx .t svg{width:80px;height:80px}.rbx.now .t svg{width:96px;height:96px}#rbList .rbx:nth-child(2){display:none} }
-/* البوصلة ما تختفي أبد: لما تختفي الأزرار يبقى الشريط */
-body.mini:not(.rb) #top,body.slim:not(.rb)[data-ui=cab] #top{opacity:1!important;visibility:visible!important;pointer-events:none}
-body.mini:not(.rb) #top>:not(#tape),body.slim:not(.rb)[data-ui=cab] #top>:not(#tape){opacity:0;visibility:hidden;pointer-events:none}
-body.drv[data-ui=cab] #tape{display:block}
 .rbStg{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:2px}.rbStg b{font:900 18px/1 Orbitron,sans-serif;color:var(--rbI);direction:ltr}
 .rbStg button{min-height:28px;padding:0 9px;font-weight:900;font-size:13px;color:var(--rbB);background:var(--rbA)}
 #rbRem.on{box-shadow:inset 0 0 0 2px var(--rbA);color:var(--rbA)}
+/* شريط البوصلة ثابت أعلى الشاشة دايماً، وكل شي ثاني ينزل تحته */
+:root{--ct:34px;--sat:calc(env(safe-area-inset-top) + var(--ct))}
+body::before{content:'';position:fixed;z-index:20;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#000;pointer-events:none}
+#tape{position:fixed!important;z-index:20!important;top:env(safe-area-inset-top)!important;left:0!important;right:0!important;width:auto!important;max-width:none!important;height:var(--ct)!important;margin:0!important;
+  display:block!important;visibility:visible!important;opacity:1!important;transform:none!important;border-radius:0!important;clip-path:none!important;background:linear-gradient(180deg,#000,rgba(0,0,0,.82))!important;box-shadow:0 1px 0 rgba(255,176,0,.35)}
+#tape #hdg{font-size:13px}
+#tape{-webkit-mask:linear-gradient(90deg,#0006,#000 10%,#000 90%,#0006)!important;mask:linear-gradient(90deg,#0006,#000 10%,#000 90%,#0006)!important}
+#tQ,#tN{position:absolute;top:0;bottom:0;width:0;pointer-events:none;z-index:2}
+#tQ::after{content:'🕋';position:absolute;left:-8px;bottom:1px;font-size:14px;line-height:1}
+#tQ.edge::after{content:attr(data-a) '🕋';left:auto;font-size:12px}#tQ.edge.l::after{left:0}#tQ.edge.r::after{right:0}
+#tN::after{content:'';position:absolute;left:-8px;bottom:0;border:8px solid transparent;border-bottom:10px solid var(--amber);border-top:0}
+#tQ.hide,#tN.hide{display:none}
+#rbTape{display:none!important}
+/* ===== الأدوات ===== */
+#uTools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}#uTools button{min-height:56px;border-radius:14px;font-weight:800;font-size:14px;color:#fff;background:#26333f}
+#tTray{position:fixed;z-index:21;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end}#tTray.hide{display:none}
+#tBox{width:100%;max-width:520px;margin:0 auto;max-height:86vh;overflow-y:auto;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(180deg,#24272c,#0c0d10);border-radius:26px 26px 0 0;color:#fff}
+#tBox h3{margin:0 0 10px;font-size:18px;font-weight:800}
+.tlRow{display:flex;flex-direction:column;gap:6px;background:#0008;border-radius:14px;padding:12px}.tlRow small{color:var(--mute)}.tlRow b{font:800 17px Orbitron,Cairo,sans-serif;text-align:left}
+.tlQ{font-weight:800;color:var(--amber)}.tlSm{font-size:13px;color:var(--mute);margin-top:8px;line-height:1.5}
+#xyIn{width:100%;min-height:50px;border-radius:12px;padding:0 12px;font-size:16px;background:#0b0d10;color:#fff;border:1px solid #fff3}
+#tBox .btn:disabled{opacity:.4}
+.xyPin{font:900 30px/1 sans-serif;color:#ffb000;text-shadow:0 0 6px #000,0 0 2px #000}
+#msBar{position:fixed;z-index:21;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 14px);max-width:520px;margin:0 auto;padding:12px;border-radius:18px;background:rgba(8,9,12,.92);box-shadow:0 0 0 1.5px var(--amber);color:#fff}
+#msBar.hide{display:none}#msTxt{font-weight:800;font-size:16px;text-align:center;margin-bottom:10px}.msB{display:flex;gap:8px}.msB button{flex:1;min-height:46px;border-radius:12px;font-weight:800;background:#26333f;color:#fff}
+#msEnd{background:var(--amber)!important;color:#120b00!important}
+body.meas #uGo,body.meas #uEnd{visibility:hidden}
+.stG{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stG div{background:#0008;border-radius:12px;padding:10px;text-align:center}.stG small{display:block;font-size:12px;color:var(--mute)}.stG b{font:900 26px Orbitron,sans-serif;color:var(--amber)}
 </style>
 </head>
 <body>
 <div id="map"></div>
 <div id="hudfx"></div>
 
+<div id="tape"><div id="tapeIn"></div><i id="tQ" class="hide"></i><i id="tN" class="hide"></i><b id="hdg">000°</b></div>
 <div id="top">
-  <div id="tape"><div id="tapeIn"></div><b id="hdg">000°</b></div>
   <form class="search" id="sForm">
     <input id="q" type="search" enterkeyhint="search" placeholder="ابحث عن مكان" aria-label="ابحث عن مكان" autocomplete="off">
     <button>بحث</button>
@@ -1659,6 +1683,9 @@ function gPlay(){
     const once=()=>{ document.removeEventListener('pointerdown',once,true); if(!G.playing) gPlay(); }; document.addEventListener('pointerdown',once,true); });
 }
 
+/* ----- القبلة: من مكانك (أو وسط الخريطة) للكعبة ----- */
+const KAABA=[39.826206,21.422487];
+function qibla(){ let ll=null; try{ ll=S.me; }catch{} if(!ll){ const c=map.getCenter(); ll=[c.lng,c.lat]; } return (bearing(ll,KAABA)+360)%360; }
 /* ----- البوصلة: اتجاه التلفون نفسه وهو واقف، واتجاه السير من الـGPS إذا تمشي فوق 10 كم/س ----- */
 const CH={dev:null, t:0, on:false, ask:false};
 function chHd(){ const now=performance.now(); let kmh=null, hd=null; try{ kmh=UI.kmh; hd=UI.hd; }catch{}
@@ -1687,7 +1714,10 @@ chStart();                                                  // إذا سمحت �
     if(n%30===0){ const b=document.createElement('b'); b.style.left=x+'px'; b.textContent=lab[n]||String(n); if(lab[n]) b.className='c'; inn.append(b); } }
   let last=-1, lx=null;
   function upd(){ const br=((chHd()%360)+360)%360, r=Math.round(br)%360; const w=$('tape').clientWidth||300, x=Math.round((w/2-(br+360)*PX)*2)/2;
-    if(x!==lx){ lx=x; inn.style.transform='translateX('+x+'px)'; } if(r!==last){ last=r; $('hdg').textContent=String(r).padStart(3,'0')+'°'; } }
+    if(x!==lx){ lx=x; inn.style.transform='translateX('+x+'px)'; } if(r!==last){ last=r; $('hdg').textContent=String(r).padStart(3,'0')+'°'; }
+    const half=w/2/PX-6, put=(e,t,edge)=>{ if(t==null){ e.classList.add('hide'); return; } const o=((t-br+540)%360)-180, out=Math.abs(o)>half;
+      e.classList.remove('hide'); e.style.left=(w/2+Math.max(-half,Math.min(half,o))*PX)+'px'; if(edge){ e.classList.toggle('edge',out); e.classList.toggle('l',out&&o<0); e.classList.toggle('r',out&&o>0); e.dataset.a=o<0?'◀':'▶'; } };
+    put($('tQ'), qibla(), true); put($('tN'), document.body.classList.contains('rb') ? RB.need : null, false); }
   map.on('rotate', upd); map.on('load', upd); window.addEventListener('resize', upd); setInterval(upd, 100);
 })();
 
@@ -2397,7 +2427,7 @@ function miniTick(){
   // الاتجاه يطلع بروحه: قبل اللفة، أو طول ما انت ترجع على درب
   const on=!!T.fol || !!(S.nav && S.ui && (S.ui.turn<M.near || S.rerouting)), e=$('mS'); e.classList.toggle('on',on); e.classList.toggle('bad',!!(T.fol && T.fol.off));
   if(on){ setT(e.children[0],$('bArrow').textContent); e.children[0].style.transform=T.fol?$('bArrow').style.transform:''; setT(e.children[1],$('bDist').textContent); setT(e.children[2],$('bText').textContent); } }
-map.on('click',()=>{ if(!document.body.classList.contains('dash')) return; if(document.body.classList.contains('mini')) uiWake(); else if(!miniBusy()) uiHide(); });
+map.on('click',()=>{ if(!document.body.classList.contains('dash') || document.body.classList.contains('meas')) return; if(document.body.classList.contains('mini')) uiWake(); else if(!miniBusy()) uiHide(); });
 $('mini').onclick=uiWake;
 ['pointerdown','keydown','input'].forEach(v=>document.addEventListener(v,e=>{ if(e.target.closest && e.target.closest('#dash,#top,.uT,#uEnd,#uTray,#stk')) M.t=Date.now(); },true));
 setInterval(miniTick,300);
@@ -2916,7 +2946,7 @@ function rbTick(){
   b.classList.toggle('rbpaper',paper); setT($('rbPaper'), paper?'🌙 ليل':'☀︎ ورق');
   RB.odo=Math.max(0,d.along+RB.off); setT($('rbOdo'), (RB.odo/1000).toFixed(2)); setT($('rbStg'), (Math.max(0,RB.odo-(RB.s0||0))/1000).toFixed(2)); setT($('rbSpd'), UI.kmh!=null?String(UI.kmh):'–');
   const bx=RB.boxes; let i=bx.findIndex(x=>x.a>d.along+5); if(i<0) i=bx.length-1;
-  const cur=bx[i], nxt=bx[i+1], prev=bx[i-1], need=prev&&prev.cap!=null?prev.cap:cur.cap;
+  const cur=bx[i], nxt=bx[i+1], prev=bx[i-1], need=prev&&prev.cap!=null?prev.cap:cur.cap; RB.need=need;
   setT($('rbCap'), need!=null?rbDeg(need):'—');
   const hd=chHd(), off=need!=null?rbRel(hd,need):0;
   setT($('rbOff'), Math.abs(off)>20 ? (off>0?'↱ ':'↰ ')+Math.round(Math.abs(off))+'°' : '');
@@ -2953,6 +2983,75 @@ function remOn(){ const ms=navigator.mediaSession;
   $('rbHide').onclick=()=>{ RB.hide=true; rbTick(); }; $('rbZ').onclick=rbZero; $('rbRem').onclick=remOn; $('rbShow').onclick=()=>{ RB.hide=false; RB.lk=''; RB.tk=''; rbTick(); };
   $('rbPaper').onclick=()=>{ const now=document.body.classList.contains('rbpaper'); RB.paper=now?'0':'1'; try{ localStorage.setItem('kmap-rb-paper',RB.paper); }catch{} RB.tk=''; rbTick(); };
   setInterval(rbTick,500); }
+
+/* ================================================================
+   أدوات (من OsmAnd وخرائط الصحراء): الإحداثيات، قياس المسافة، عدادات الرحلة
+   ================================================================ */
+{ const h=document.createElement('div'); h.innerHTML='<h3 style="margin-top:18px">أدوات</h3><div id="uTools"><button id="tlXY">📍 الإحداثيات</button><button id="tlMs">📏 قياس المسافة</button><button id="tlSt">📊 عدادات الرحلة</button></div>';
+  $('uBox').insertBefore(h, $('uX'));
+  const t=document.createElement('div'); t.id='tTray'; t.className='hide'; t.innerHTML='<div id="tBox"></div>'; document.body.append(t);
+  const m=document.createElement('div'); m.id='msBar'; m.className='hide'; m.innerHTML='<div id="msTxt">اضغط على الخريطة عشان تحط أول نقطة</div><div class="msB"><button id="msUndo">↶ تراجع</button><button id="msEnd">✓ خلص</button></div>'; document.body.append(m); }
+const tlOpen=html=>{ $('uTray').classList.add('hide'); $('tBox').innerHTML=html+'<button class="btn" id="tClose" style="width:100%;margin-top:14px">تم</button>'; $('tTray').classList.remove('hide'); $('tClose').onclick=tlClose; };
+function tlClose(){ $('tTray').classList.add('hide'); clearInterval(ST.iv); }
+$('tTray').onclick=e=>{ if(e.target===$('tTray')) tlClose(); };
+const myLL=()=>{ try{ if(S.me) return S.me; }catch{} const c=map.getCenter(); return [c.lng,c.lat]; };
+const dms=(v,p,n)=>{ const a=Math.abs(v), d=Math.floor(a), mf=(a-d)*60, m=Math.floor(mf), s=((mf-m)*60).toFixed(1); return `${d}°${String(m).padStart(2,'0')}'${s.padStart(4,'0')}"${v<0?n:p}`; };
+// يقرا الإحداثيات بأي صيغة: عشري، درجات ودقايق، درجات ودقايق وثواني، ورابط قوقل أو أبل
+function parseXY(t){
+  t=String(t||'').trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[،؛]/g,',').replace(/[″“”]/g,'"').replace(/[′‘’]/g,"'");
+  let m=t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || t.match(/[?&](?:q|ll|query|daddr|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i);
+  if(m) return ok(+m[1],+m[2]);
+  const parts=[]; const re=/(-?\d+(?:\.\d+)?)\s*[°d:\s]\s*(?:(\d+(?:\.\d+)?)\s*['m:\s]\s*)?(?:(\d+(?:\.\d+)?)\s*(?:"|s)?\s*)?([NSEWnsewشجقغ])?/g;
+  const hasDeg=/[°'"]|\d\s+\d/.test(t) && !/^\s*-?\d+\.\d+\s*,\s*-?\d+\.\d+\s*$/.test(t);
+  if(!hasDeg){ const n=t.match(/-?\d+(?:\.\d+)?/g); if(n && n.length>=2) return ok(+n[0],+n[1]); return null; }
+  let x; while((x=re.exec(t)) && parts.length<2){ if(x[0].trim()==='') { re.lastIndex++; continue; } let v=+x[1]+(x[2]?+x[2]/60:0)+(x[3]?+x[3]/3600:0); const hm=(x[4]||'').toUpperCase(); if(/[SWجغ]/.test(hm)) v=-Math.abs(v); parts.push({v,h:hm}); }
+  if(parts.length<2) return null; let [a,b]=parts; if(/[EWقغ]/.test(a.h)) [a,b]=[b,a]; return ok(a.v,b.v);
+  function ok(lat,lon){ if(Math.abs(lat)>90 && Math.abs(lon)<=90) [lat,lon]=[lon,lat]; if(!(Math.abs(lat)<=90 && Math.abs(lon)<=180)) return null; if(lat>40 && lat<50 && lon>25 && lon<31) [lat,lon]=[lon,lat]; return [lon,lat]; }
+}
+$('tlXY').onclick=()=>{ const ll=myLL(), src=(()=>{ try{ return S.me?'مكانك':'وسط الخريطة'; }catch{ return 'وسط الخريطة'; } })();
+  const dec=ll[1].toFixed(6)+', '+ll[0].toFixed(6);
+  tlOpen(`<h3>📍 الإحداثيات</h3><div class="tlRow"><small>${src}</small><b dir="ltr">${dec}</b><b dir="ltr">${dms(ll[1],'N','S')} ${dms(ll[0],'E','W')}</b>
+    <div class="tlQ">🕋 القبلة ${Math.round(qibla())}° من الشمال</div><button class="btn" id="xyCopy">📋 انسخ إحداثيات ${src}</button></div>
+    <h3 style="margin-top:16px">روح لإحداثيات</h3><input id="xyIn" dir="ltr" placeholder="29.3375, 47.9335  أو  29°20'15&quot;N 47°56'00&quot;E" autocomplete="off">
+    <div id="xyOut" class="tlSm">تقدر تلصق إحداثيات أو رابط قوقل ماب أو أبل ماب</div><div class="grid2"><button class="btn" id="xyGo" disabled>🧭 سهم له</button><button class="btn" id="xyShow" disabled>🗺 وريني</button></div>`);
+  $('xyCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(dec); toast('نسخت الإحداثيات'); }catch{ prompt('انسخ',dec); } };
+  let got=null; $('xyIn').oninput=()=>{ got=parseXY($('xyIn').value); $('xyGo').disabled=$('xyShow').disabled=!got;
+    $('xyOut').textContent=got ? `${got[1].toFixed(6)}, ${got[0].toFixed(6)} · يبعد ${fmtDist(dist(myLL(),got))} باتجاه ${Math.round((bearing(myLL(),got)+360)%360)}°` : ($('xyIn').value.trim()?'ما فهمت الإحداثيات، جرب صيغة ثانية':'تقدر تلصق إحداثيات أو رابط قوقل ماب أو أبل ماب'); };
+  $('xyShow').onclick=()=>{ if(!got) return; tlClose(); xyPin(got); map.flyTo({center:got, zoom:15, duration:1200}); };
+  $('xyGo').onclick=()=>{ if(!got) return; tlClose(); xyPin(got); try{ compassOn(); }catch{} goStart(got, 'الإحداثيات'); };
+};
+let xyMk=null; function xyPin(ll){ if(!xyMk){ const e=document.createElement('div'); e.className='xyPin'; e.textContent='✚'; xyMk=new maplibregl.Marker({element:e}); } xyMk.setLngLat(ll).addTo(map); }
+/* ----- قياس المسافة ----- */
+const MS={on:false, pts:[]};
+function msDraw(){ const fc2={type:'FeatureCollection',features:[]};
+  if(MS.pts.length>1) fc2.features.push({type:'Feature',geometry:{type:'LineString',coordinates:MS.pts},properties:{}});
+  MS.pts.forEach(p=>fc2.features.push({type:'Feature',geometry:{type:'Point',coordinates:p},properties:{}}));
+  const src=map.getSource('meas'); if(src) src.setData(fc2);
+  else if(map.addSource){ try{ map.addSource('meas',{type:'geojson',data:fc2}); map.addLayer({id:'meas-l',type:'line',source:'meas',paint:{'line-color':'#ffb000','line-width':4,'line-dasharray':[2,1.2]}}); map.addLayer({id:'meas-p',type:'circle',source:'meas',filter:['==','$type','Point'],paint:{'circle-radius':6,'circle-color':'#ffb000','circle-stroke-color':'#000','circle-stroke-width':2}}); }catch{} }
+  let tot=0; for(let i=1;i<MS.pts.length;i++) tot+=dist(MS.pts[i-1],MS.pts[i]);
+  const n=MS.pts.length, last=n>1 ? ` · آخر قطعة ${fmtDist(dist(MS.pts[n-2],MS.pts[n-1]))} باتجاه ${Math.round((bearing(MS.pts[n-2],MS.pts[n-1])+360)%360)}°` : '';
+  setT($('msTxt'), n===0?'اضغط على الخريطة عشان تحط أول نقطة' : n===1?'حط النقطة الثانية' : `المسافة ${fmtDist(tot)}${last}`); }
+$('tlMs').onclick=()=>{ $('uTray').classList.add('hide'); MS.on=true; MS.pts=[]; $('msBar').classList.remove('hide'); document.body.classList.add('meas'); msDraw(); };
+map.on('click', e=>{ if(!MS.on) return; MS.pts.push([e.lngLat.lng,e.lngLat.lat]); msDraw(); });
+$('msUndo').onclick=()=>{ MS.pts.pop(); msDraw(); };
+$('msEnd').onclick=()=>{ MS.on=false; MS.pts=[]; msDraw(); $('msBar').classList.add('hide'); document.body.classList.remove('meas'); };
+/* ----- عدادات الرحلة ----- */
+const ST={on:false, w:null, d:0, mv:0, max:0, alt:null, last:null, t0:0, iv:null};
+function stStart(){ if(ST.w!=null) return; ST.on=true; ST.t0=Date.now();
+  ST.w=GEO.watch(p=>{ const c=p.coords, ll=[c.longitude,c.latitude], t=p.timestamp||Date.now(); if(c.altitude!=null) ST.alt=c.altitude;
+    if(c.accuracy!=null && c.accuracy>35) return; const sp=c.speed!=null && c.speed>=0 ? c.speed : null;
+    if(ST.last){ const dd=dist(ST.last.ll,ll), dt=(t-ST.last.t)/1000; const v=sp!=null?sp:(dt>0?dd/dt:0);
+      if(dd>3 && v<90){ ST.d+=dd; if(v>1) ST.mv+=Math.min(dt,10); } if(v<90) ST.max=Math.max(ST.max,v); }
+    ST.last={ll,t}; }, null, {enableHighAccuracy:true, maximumAge:1000}); }
+function stReset(){ ST.d=0; ST.mv=0; ST.max=0; ST.last=null; ST.t0=Date.now(); stShow(); toast('العدادات صفر'); }
+function stShow(){ if(!$('stD')) return; const hm=s=>{ s=Math.round(s); return Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0'); };
+  setT($('stD'), (ST.d/1000).toFixed(2)); setT($('stMax'), String(Math.round(ST.max*3.6))); setT($('stAvg'), ST.mv>20?String(Math.round(ST.d/ST.mv*3.6)):'–');
+  setT($('stAlt'), ST.alt!=null?String(Math.round(ST.alt)):'–'); setT($('stMv'), hm(ST.mv)); setT($('stT'), hm((Date.now()-ST.t0)/1000)); }
+$('tlSt').onclick=()=>{ stStart();
+  tlOpen(`<h3>📊 عدادات الرحلة</h3><div class="stG"><div><small>المسافة · كم</small><b id="stD">0.00</b></div><div><small>أعلى سرعة · كم/س</small><b id="stMax">0</b></div>
+    <div><small>متوسط السرعة · كم/س</small><b id="stAvg">–</b></div><div><small>الارتفاع · م</small><b id="stAlt">–</b></div><div><small>وقت المشي</small><b id="stMv">0:00</b></div><div><small>من البداية</small><b id="stT">0:00</b></div></div>
+    <div class="tlSm">العدادات تشتغل من أول ما فتحتها وتظل تحسب لين تصفرها. متوسط السرعة يحسب بس وقت ما تكون ماشي.</div><button class="btn" id="stZ" style="width:100%;margin-top:10px">↺ صفّر العدادات</button>`);
+  $('stZ').onclick=stReset; stShow(); clearInterval(ST.iv); ST.iv=setInterval(stShow,1000); };
 }
 </script>
 </body>
