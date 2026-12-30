@@ -85,7 +85,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #prog{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 76px);z-index:8;background:var(--card);border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px #0008;display:flex;align-items:center;gap:10px}
 #prog .bar{flex:1;height:8px;background:#26333f;border-radius:6px;overflow:hidden}
 #prog i{display:block;height:100%;width:0;background:var(--green)}
-#gCode{font-size:36px;letter-spacing:6px;font-weight:800;text-align:center;direction:ltr;margin:2px 0 4px}
+#gCode{font-size:36px;letter-spacing:3px;font-weight:800;text-align:center;direction:ltr;margin:2px 0 4px}
 #gIn{flex:1;background:#26333f;border:0;border-radius:12px;color:var(--ink);font:inherit;font-size:22px;padding:10px 12px;direction:ltr;text-align:center;letter-spacing:3px}
 #gTalk{width:100%;min-height:76px;font-size:20px;margin-top:10px;background:#1f7a4d;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #gTalk.talking{background:var(--red)}
@@ -385,7 +385,7 @@ body.mini #strt{opacity:1;visibility:visible}
   <button id="bSpd" class="on" title="سرعات الشوارع">km</button>
   <button id="bTrk" title="دروبي بالبر">🏜</button>
   <button id="bPoi" class="on" title="المحطات والمطاعم بالـ3D">⛽</button>
-  <button id="bGrp" title="قناة القروب">📻</button>
+  <button id="bGrp" title="جروب">📻</button>
 </div>
 <!-- شاشات الرالي -->
 <div id="unit"><div class="im"></div><div id="leds"></div></div>
@@ -409,7 +409,7 @@ body.mini #strt{opacity:1;visibility:visible}
   <button class="sw" id="wRec" aria-pressed="false"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></i><span>سجّل</span></button>
   <button class="sw" id="wBack" aria-pressed="false"><i><svg viewBox="0 0 24 24"><path d="M9 5 4 10 9 15M4 10H14a6 6 0 0 1 0 11H9"/></svg></i><span>رجّعني</span></button>
   <button class="sw" id="wMark"><i><svg viewBox="0 0 24 24"><path d="M6 21V4M6 5H18L15 9 18 13H6"/></svg></i><span>علامة</span></button>
-  <button class="sw" id="wCrew" aria-pressed="false"><i><svg viewBox="0 0 24 24"><path d="M12 13V21M9 10a3 3 0 1 1 6 0 3 3 0 1 1-6 0M6.500 15a7.500 7.500 0 0 1 0-10M17.500 5a7.500 7.500 0 0 1 0 10"/></svg></i><span>ربعي</span></button>
+  <button class="sw" id="wCrew" aria-pressed="false"><i><svg viewBox="0 0 24 24"><path d="M12 13V21M9 10a3 3 0 1 1 6 0 3 3 0 1 1-6 0M6.500 15a7.500 7.500 0 0 1 0-10M17.500 5a7.500 7.500 0 0 1 0 10"/></svg></i><span>جروب</span></button>
   <button class="sw" id="wFind" aria-pressed="false"><i><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg></i><span>بحث</span></button>
 </div>
 <div id="gan" aria-hidden="true"></div>
@@ -509,22 +509,22 @@ body.mini #strt{opacity:1;visibility:visible}
   </div>
 
   <!-- درب وصلك -->
-  <!-- قناة القروب -->
+  <!-- جروب -->
   <div id="grp" class="hide">
-    <div class="row"><div style="flex:1"><div class="big">📻 قناة القروب</div>
-      <div class="mute small">تحتاج نت، وتشتغل بس والشاشة مفتوحة والخريطة قدامك. المكان والصوت مشفّرين وما ينحفظون.</div></div>
+    <div class="row"><div style="flex:1"><div class="big">📻 جروب</div>
+      <div class="mute small">يحتاج نت، ويشتغل بس والشاشة مفتوحة. المكان والصوت يمرون مشفّرين عن طريق سيرفر عام (HiveMQ). اللي عنده الرمز يقدر يدخل، فلا تنشره.</div></div>
       <button class="btn" id="gBack" style="flex:none;padding:0 18px">→</button></div>
     <div id="gOut">
-      <button class="btn go" id="gNew" style="width:100%;margin-top:12px">افتح قناة جديدة</button>
-      <div class="row" style="margin-top:10px"><input id="gIn" inputmode="numeric" maxlength="9" placeholder="رقم القناة"><button class="btn" id="gJoin" style="flex:none;padding:0 20px">ادخل</button></div>
+      <button class="btn go" id="gNew" style="width:100%;margin-top:12px">افتح جروب جديد</button>
+      <div class="row" style="margin-top:10px"><input id="gIn" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="11" placeholder="رمز الجروب"><button class="btn" id="gJoin" style="flex:none;padding:0 20px">ادخل</button></div>
     </div>
     <div id="gIn2" class="hide">
-      <div class="mute small" style="margin-top:8px">رقم القناة</div><div id="gCode"></div>
-      <div class="grid2"><button class="btn" id="gShare">أرسل الرقم لربعك</button><button class="btn go" id="gMe">📍 شارك مكاني</button></div>
+      <div class="mute small" style="margin-top:8px">رمز الجروب</div><div id="gCode"></div>
+      <div class="grid2"><button class="btn" id="gShare">أرسل الرمز لربعك</button><button class="btn go" id="gMe">📍 شارك مكاني</button></div>
       <button class="btn" id="gTalk">🎙 اضغط وخلك ضاغط وتكلم</button>
       <div id="gList"></div>
       <div class="mute small" id="gStat" style="margin-top:6px"></div>
-      <button class="btn" id="gLeave" style="width:100%;margin-top:10px;color:#ff8a8d">اطلع من القناة</button>
+      <button class="btn" id="gLeave" style="width:100%;margin-top:10px;color:#ff8a8d">اطلع من الجروب</button>
     </div>
   </div>
 
@@ -1096,7 +1096,7 @@ map.on('load', () => {
     paint:{'circle-radius':9,'circle-color':['match',['get','k'],'s','#14a36b','#e5484d'],'circle-stroke-color':'#fff','circle-stroke-width':3}});
   map.addLayer({id:'rec',type:'line',source:'rec',layout:lay,paint:{'line-color':'#e5484d','line-width':5}});
 
-  if(/^#ch=\d{8}$/.test(location.hash) && GRP_ON){ const c=location.hash.slice(4); history.replaceState(null,'',location.pathname+location.search); grpOpen(c); }
+  if(/^#ch=[0-9A-HJKMNP-TV-Z]{10}$/.test(location.hash) && GRP_ON){ const c=location.hash.slice(4); history.replaceState(null,'',location.pathname+location.search); grpOpen(c); }
   else if(location.hash.length>3){ const t=parseShare(location.hash); history.replaceState(null,'',location.pathname+location.search);
     if(t) showGot(t,'وصلك درب · '); else toast('الرابط ما فيه درب'); }
   DB.all().then(a=>{ if(a.some(t=>t.live)) toast('فيه درب ما خلص تسجيله، افتح 🏜 وكمّله'); }).catch(()=>{});
@@ -1389,29 +1389,31 @@ async function shareGpx(t){
 }
 
 /* ================================================================
-   قناة القروب: واحد يفتح قناة وياخذ رقم (8 أرقام) يعطيه ربعه.
-   كل واحد بالقناة له لون، ويشوفون مكان بعض ودربهم، ويتكلمون بضغطة زر مثل الووكي توكي.
-   - كل شي يمر عن طريق سيرفر MQTT عام ومجاني (HiveMQ)، بس مشفّر بمفتاح يطلع من رقم القناة،
+   جروب: واحد يفتح جروب وياخذ رمز (10 حروف وأرقام) يعطيه ربعه.
+   كل واحد بالجروب له لون، ويشوفون مكان بعض ودربهم، ويتكلمون بضغطة زر مثل الووكي توكي.
+   - كل شي يمر عن طريق سيرفر MQTT عام ومجاني (HiveMQ)، بس مشفّر بمفتاح يطلع من رمز الجروب،
      فالسيرفر ما يقدر يقرا المكان ولا يسمع الصوت. ما ينحفظ شي (بدون retain).
    - المكان ما ينرسل إلا إذا ضغطت "شارك مكاني". والميكروفون ما يشتغل إلا وانت ضاغط الزر.
    - صفحة الويب توقف إذا قفلت الشاشة، وتحتاج نت.
    ================================================================ */
-// القناة مقفلة لين يوافق صاحب الخريطة على السيرفر (ما ينرسل شي قبلها)
-const GRP_ON=false;
+const GRP_ON=true;
 const G_BROKER='wss://broker.hivemq.com:8884/mqtt', G_LIB='https://unpkg.com/mqtt@5.18.1/dist/mqtt.min.js';
 const GCOL=['#e5484d','#3b82f6','#22c55e','#f59e0b','#a855f7','#ec4899','#14b8a6','#f97316','#84cc16','#06b6d4'];
 const G={on:false, code:'', name:'', id:'', col:'', cli:null, key:null, topic:'', mem:new Map(), share:false, watch:null, me:null, trail:[],
   sentAt:0, sentLL:null, mic:null, rec:null, recT:0, chunks:[], q:[], playing:false, audio:null, tick:null, gen:0};
 const enc=new TextEncoder(), dec=new TextDecoder();
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-const fmtCode=c=>c.slice(0,4)+' '+c.slice(4);
+const fmtCode=c=>c.slice(0,5)+' '+c.slice(5);
+// رمز طويل (32^10) عشان محد يقدر يخمنه ويفك التشفير. بدون I L O U عشان ما تتلخبط
+const G_AB='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const normCode=v=>v.toUpperCase().replace(/O/g,'0').replace(/[IL]/g,'1').replace(/[^0-9A-HJKMNP-TV-Z]/g,'');
 const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
 async function grpKeys(code){
   const base=await crypto.subtle.importKey('raw', enc.encode('kmap-ch:'+code), 'PBKDF2', false, ['deriveBits','deriveKey']);
   const kdf=salt=>({name:'PBKDF2', salt:enc.encode(salt), iterations:150000, hash:'SHA-256'});
-  const key=await crypto.subtle.deriveKey(kdf('kmap-ch-key-v1'), base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
-  const tb=await crypto.subtle.deriveBits(kdf('kmap-ch-topic-v1'), base, 128);
-  return {key, topic:'kmapch/v1/'+hex(tb)};
+  const key=await crypto.subtle.deriveKey(kdf('kmap-ch-key-v2'), base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+  const tb=await crypto.subtle.deriveBits(kdf('kmap-ch-topic-v2'), base, 128);
+  return {key, topic:'kmapch/v2/'+hex(tb)};
 }
 async function gSeal(o){ const iv=crypto.getRandomValues(new Uint8Array(12));
   const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, G.key, enc.encode(JSON.stringify(o))));
@@ -1427,15 +1429,15 @@ function grpOpen(code){ setPanel('grp'); grpUI(); if(code && !G.on) $('gIn').val
 $('bGrp').onclick = () => grpOpen();
 if(!GRP_ON) $('bGrp').classList.add('hide');
 $('gBack').onclick = () => setPanel('idle');
-$('gNew').onclick = () => { const a=crypto.getRandomValues(new Uint32Array(2)); const code=String(1+a[0]%9)+String(a[1]%10000000).padStart(7,'0'); grpJoin(code,true); };
-$('gJoin').onclick = () => { const c=$('gIn').value.replace(/\D/g,''); if(c.length!==8) return toast('رقم القناة 8 أرقام'); grpJoin(c,false); };
+$('gNew').onclick = () => { const a=crypto.getRandomValues(new Uint8Array(10)); grpJoin([...a].map(x=>G_AB[x&31]).join(''),true); };
+$('gJoin').onclick = () => { const c=normCode($('gIn').value); if(c.length!==10) return toast('رمز الجروب 10 حروف وأرقام'); grpJoin(c,false); };
 $('gIn').addEventListener('keydown', e => { if(e.key==='Enter') $('gJoin').onclick(); });
 
 async function grpJoin(code, isNew){
   if(!GRP_ON || G.on || G.busy) return;
-  if(!navigator.onLine) return toast('القناة تحتاج نت');
-  if(!crypto.subtle) return toast('هالمتصفح ما يدعم القناة');
-  const nm=(prompt('اسمك يطلع لربعك بالقناة', localStorage.getItem('kmapName')||'')||'').trim().slice(0,20); if(!nm) return;
+  if(!navigator.onLine) return toast('الجروب يحتاج نت');
+  if(!crypto.subtle) return toast('هالمتصفح ما يدعم الجروب');
+  const nm=(prompt('اسمك يطلع لربعك بالجروب', localStorage.getItem('kmapName')||'')||'').trim().slice(0,20); if(!nm) return;
   localStorage.setItem('kmapName', nm);
   gUnlockAudio(); G.busy=true; $('gStat').textContent='أتصل…';
   try{
@@ -1451,8 +1453,8 @@ async function grpJoin(code, isNew){
     await sleepMs(1500);                               // نشوف الألوان اللي مأخوذة
     const used=new Set([...G.mem.values()].map(m=>m.c)); G.col=GCOL.find(c=>!used.has(c)) || GCOL[Math.floor(Math.random()*GCOL.length)];
     gSend({t:'hi'}); wakeOn(); clearInterval(G.tick); G.tick=setInterval(gRender, 10000);
-    toast(isNew ? 'فتحت القناة '+fmtCode(code)+'. أرسل الرقم لربعك' : 'دخلت القناة');
-  }catch(e){ grpEnd(); toast('ما قدرت أتصل بالقناة. تأكد من النت وجرب مرة ثانية'); }
+    toast(isNew ? 'فتحت الجروب. أرسل الرمز لربعك' : 'دخلت الجروب');
+  }catch(e){ grpEnd(); toast('ما قدرت أتصل بالجروب. تأكد من النت وجرب مرة ثانية'); }
   G.busy=false; grpUI(); gRender();
 }
 function grpEnd(){
@@ -1461,11 +1463,11 @@ function grpEnd(){
   try{ G.cli?.end(true); }catch{} G.cli=null; G.on=false; G.key=null; G.mem=new Map(); G.trail=[]; G.me=null; G.q=[];
   map.getSource('grp')?.setData(fc([])); wakeOff(); grpUI();
 }
-$('gLeave').onclick = async () => { if(!confirm('تطلع من القناة؟ ربعك ما بيشوفون مكانك بعدها.')) return; await gSend({t:'bye'}); await sleepMs(300); grpEnd(); };
+$('gLeave').onclick = async () => { if(!confirm('تطلع من الجروب؟ ربعك ما بيشوفون مكانك بعدها.')) return; await gSend({t:'bye'}); await sleepMs(300); grpEnd(); };
 $('gShare').onclick = async () => {
-  const url=location.origin+location.pathname+'#ch='+G.code, text='ادخل قناتي بخريطة الكويت 3D. رقم القناة: '+fmtCode(G.code);
-  try{ if(navigator.share){ await navigator.share({title:'قناة القروب', text, url}); return; } }catch(e){ if(e.name==='AbortError') return; }
-  try{ await navigator.clipboard.writeText(text+'\n'+url); toast('نسخت الرقم والرابط'); }catch{ prompt('انسخ', text+' '+url); }
+  const url=location.origin+location.pathname+'#ch='+G.code, text='ادخل جروبي بخريطة الكويت 3D. رمز الجروب: '+fmtCode(G.code);
+  try{ if(navigator.share){ await navigator.share({title:'جروب', text, url}); return; } }catch(e){ if(e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(text+'\n'+url); toast('نسخت الرمز والرابط'); }catch{ prompt('انسخ', text+' '+url); }
 };
 
 /* ----- مكاني ----- */
@@ -1488,12 +1490,12 @@ function thin(pts, n){ if(pts.length<=n) return pts; const k=pts.length/n, o=[];
 /* ----- الرسايل ----- */
 async function gMsg(buf){
   const m=await gOpen(buf); if(!m || typeof m.id!=='string' || m.id===G.id) return;
-  if(m.t==='bye'){ const x=G.mem.get(m.id); G.mem.delete(m.id); if(x) toast(x.n+' طلع من القناة'); gRender(); return; }
+  if(m.t==='bye'){ const x=G.mem.get(m.id); G.mem.delete(m.id); if(x) toast(x.n+' طلع من الجروب'); gRender(); return; }
   let x=G.mem.get(m.id); const fresh=!x;
   if(!x){ x={n:'', c:'#999', ll:null, trail:[], ts:0}; G.mem.set(m.id,x); }
   x.n=String(m.n||'؟').slice(0,20); if(/^#[0-9a-f]{6}$/i.test(m.c||'')) x.c=m.c; x.ts=Date.now();
   const okP=a=>Array.isArray(a) && okLL(a);
-  if(m.t==='hi'){ if(fresh && G.col) toast(x.n+' دخل القناة');
+  if(m.t==='hi'){ if(fresh && G.col) toast(x.n+' دخل الجروب');
     if(G.col) gSend(G.share && G.me ? {t:'tr', pts:thin(G.trail,400), ll:G.me} : {t:'here'}); }
   else if(m.t==='p' && okP(m.ll)){ x.ll=m.ll; const l=x.trail[x.trail.length-1]; if(!l || dist(l,m.ll)>=12){ x.trail.push(m.ll); if(x.trail.length>3000) x.trail.shift(); } x.s=m.s; }
   else if(m.t==='tr' && Array.isArray(m.pts)){ const pts=m.pts.filter(okP).slice(-1000); if(pts.length>x.trail.length) x.trail=pts; if(okP(m.ll)) x.ll=m.ll; }
@@ -1530,7 +1532,7 @@ function grpList(){
   for(const [id,x] of G.mem){ const ago=Math.round((now-x.ts)/60000);
     const info = x.talk ? '🔊 يتكلم' : !x.ll ? 'مكانه مخفي' : (G.me ? fmtDist(dist(G.me,x.ll))+' عنك' : 'يشارك مكانه')+(ago>=2?' · قبل '+ago+' د':'');
     const r=row(x.c, x.n, info); if(x.ll){ r.style.cursor='pointer'; r.onclick=()=>map.flyTo({center:x.ll, zoom:Math.max(map.getZoom(),14)}); } }
-  if(!G.mem.size) { const d=document.createElement('div'); d.className='mute small'; d.style.marginTop='8px'; d.textContent='ما فيه أحد غيرك للحين. أرسل الرقم لربعك.'; box.append(d); }
+  if(!G.mem.size) { const d=document.createElement('div'); d.className='mute small'; d.style.marginTop='8px'; d.textContent='ما فيه أحد غيرك للحين. أرسل الرمز لربعك.'; box.append(d); }
 }
 function grpUI(){
   $('bGrp').classList.toggle('live', G.on);
