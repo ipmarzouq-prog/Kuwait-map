@@ -421,7 +421,7 @@ body::before{content:'';position:fixed;z-index:20;left:0;right:0;top:0;height:en
 #tQ.hide,#tN.hide{display:none}
 #rbTape{display:none!important}
 /* ===== الأدوات ===== */
-#uTools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}#uTools button{min-height:56px;border-radius:14px;font-weight:800;font-size:14px;color:#fff;background:#26333f}
+#uTools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}#uTools button.on{background:#7a4a00;color:#ffd38a}#uTools button{min-height:56px;border-radius:14px;font-weight:800;font-size:14px;color:#fff;background:#26333f}
 #tTray{position:fixed;z-index:21;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end}#tTray.hide{display:none}
 #tBox{width:100%;max-width:520px;margin:0 auto;max-height:86vh;overflow-y:auto;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(180deg,#24272c,#0c0d10);border-radius:26px 26px 0 0;color:#fff}
 #tBox h3{margin:0 0 10px;font-size:18px;font-weight:800}
@@ -3052,6 +3052,46 @@ $('tlSt').onclick=()=>{ stStart();
     <div><small>متوسط السرعة · كم/س</small><b id="stAvg">–</b></div><div><small>الارتفاع · م</small><b id="stAlt">–</b></div><div><small>وقت المشي</small><b id="stMv">0:00</b></div><div><small>من البداية</small><b id="stT">0:00</b></div></div>
     <div class="tlSm">العدادات تشتغل من أول ما فتحتها وتظل تحسب لين تصفرها. متوسط السرعة يحسب بس وقت ما تكون ماشي.</div><button class="btn" id="stZ" style="width:100%;margin-top:10px">↺ صفّر العدادات</button>`);
   $('stZ').onclick=stReset; stShow(); clearInterval(ST.iv); ST.iv=setInterval(stShow,1000); };
+/* ----- فتح ملفات الدروب من الأدوات (GPX و KML و KMZ) ----- */
+{ const b=document.createElement('button'); b.id='tlImp'; b.textContent='📂 افتح ملف درب'; $('uTools').append(b);
+  const c=document.createElement('button'); c.id='tlCnt'; $('uTools').append(c); }
+$('tlImp').onclick=()=>{ $('uTray').classList.add('hide'); fileIn.click(); };
+fileIn.accept='.gpx,.kml,.kmz,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz';
+// KMZ ملف مضغوط فيه KML: نفكه بالمتصفح
+async function kmzText(buf){
+  const u=new Uint8Array(buf), v=new DataView(buf); let e=-1;
+  for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--) if(v.getUint32(i,true)===0x06054b50){ e=i; break; }
+  if(e<0) return null; const n=v.getUint16(e+10,true); let p=v.getUint32(e+16,true); const ents=[];
+  for(let k=0;k<n && v.getUint32(p,true)===0x02014b50;k++){ const m=v.getUint16(p+10,true), cs=v.getUint32(p+20,true), nl=v.getUint16(p+28,true), xl=v.getUint16(p+30,true), cl=v.getUint16(p+32,true), off=v.getUint32(p+42,true);
+    ents.push({name:new TextDecoder().decode(u.subarray(p+46,p+46+nl)), m, cs, off}); p+=46+nl+xl+cl; }
+  const f=ents.find(x=>/doc\.kml$/i.test(x.name)) || ents.find(x=>/\.kml$/i.test(x.name)); if(!f) return null;
+  const lh=f.off, s=lh+30+v.getUint16(lh+26,true)+v.getUint16(lh+28,true), data=u.slice(s,s+f.cs);
+  if(f.m===0) return new TextDecoder().decode(data);
+  if(f.m!==8 || typeof DecompressionStream==='undefined') return null;
+  const out=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+  return new TextDecoder().decode(out); }
+fileIn.onchange = async () => { const f=fileIn.files[0]; fileIn.value=''; if(!f) return;
+  if(f.size>40e6) return toast('الملف كبير وايد');
+  let t=null; try{ const kmz=/\.kmz$/i.test(f.name) || (f.type||'').includes('kmz'); const txt=kmz ? await kmzText(await f.arrayBuffer()) : await f.text(); if(txt) t=fromFile(txt, f.name); }catch{}
+  if(!t) return toast('ما قدرت أقرا الملف. أرسل ملف GPX أو KML أو KMZ'); showGot(t,'من ملف · '); };
+/* ----- خطوط الكنتور: تنرسم بالجهاز من بيانات التضاريس نفسها، فتشتغل بدون نت بالمناطق المحفوظة ----- */
+const CNT={on:false, src:null, busy:false};
+try{ CNT.on=localStorage.getItem('kmap-cnt')==='1'; }catch{}
+function cntBtn(){ setT($('tlCnt'), CNT.on?'⛰ الكنتور شغال':'⛰ خطوط الكنتور'); $('tlCnt').classList.toggle('on',CNT.on); }
+async function cntLib(){ if(window.mlcontour) return true; await new Promise(ok=>{ const s=document.createElement('script'); s.src='https://unpkg.com/maplibre-contour@0.1.1/dist/index.min.js'; s.onload=s.onerror=ok; document.head.append(s); }); return !!window.mlcontour; }
+async function cntApply(){ cntBtn(); if(!map.getStyle || !map.getStyle()) return;
+  if(!CNT.on){ ['cnt-l','cnt-t'].forEach(id=>{ try{ if(map.getLayer(id)) map.setLayoutProperty(id,'visibility','none'); }catch{} }); return; }
+  if(CNT.busy) return; CNT.busy=true;
+  try{ if(!await cntLib()){ toast('خطوط الكنتور تبي نت أول مرة بس'); CNT.on=false; cntBtn(); return; }
+    if(!CNT.src){ CNT.src=new mlcontour.DemSource({url:DEM, encoding:'terrarium', maxzoom:12, worker:false, cacheSize:60}); CNT.src.setupMaplibre(maplibregl); }
+    if(!map.getSource('cnt')) map.addSource('cnt',{type:'vector', maxzoom:15, tiles:[CNT.src.contourProtocolUrl({thresholds:{10:[20,100],11:[10,50],12:[10,50],13:[5,25],14:[5,25]}, contourLayer:'c', elevationKey:'ele', levelKey:'lv', extent:4096, buffer:1})]});
+    if(!map.getLayer('cnt-l')){ map.addLayer({id:'cnt-l', type:'line', source:'cnt', 'source-layer':'c', minzoom:10, paint:{'line-color':['match',['get','lv'],1,'rgba(255,190,90,.85)','rgba(255,190,90,.45)'], 'line-width':['match',['get','lv'],1,1.4,.7]}}, firstSymbol());
+      map.addLayer({id:'cnt-t', type:'symbol', source:'cnt', 'source-layer':'c', minzoom:12, filter:['>',['get','lv'],0], layout:{'symbol-placement':'line','text-size':11,'text-field':['concat',['to-string',['get','ele']],' م'],'text-font':['Noto Sans Bold']}, paint:{'text-color':'#ffd38a','text-halo-color':'#000','text-halo-width':1.4}}); }
+    ['cnt-l','cnt-t'].forEach(id=>map.setLayoutProperty(id,'visibility','visible'));
+  }catch(e){ toast('ما قدرت أرسم الكنتور'); } finally{ CNT.busy=false; } }
+$('tlCnt').onclick=()=>{ CNT.on=!CNT.on; try{ localStorage.setItem('kmap-cnt',CNT.on?'1':'0'); }catch{} cntApply(); if(CNT.on) toast('⛰ خطوط الكنتور: كل خط فرق 5 أو 10 متر، والعريض كل 25 أو 50 متر. قرّب الخريطة عشان تبين'); };
+cntBtn(); if(map.loaded && map.loaded()) cntApply(); else map.on('load',()=>cntApply());
+map.on('styledata',()=>{ if(CNT.on && !CNT.busy && map.getStyle && map.getStyle() && !map.getLayer('cnt-l')) setTimeout(cntApply,300); });
 }
 </script>
 </body>
