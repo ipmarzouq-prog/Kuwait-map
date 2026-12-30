@@ -435,6 +435,11 @@ body::before{content:'';position:fixed;z-index:20;left:0;right:0;top:0;height:en
 #msEnd{background:var(--amber)!important;color:#120b00!important}
 body.meas #uGo,body.meas #uEnd{visibility:hidden}
 .stG{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stG div{background:#0008;border-radius:12px;padding:10px;text-align:center}.stG small{display:block;font-size:12px;color:var(--mute)}.stG b{font:900 26px Orbitron,sans-serif;color:var(--amber)}
+.rnHead{font-size:17px;font-weight:900;color:var(--amber);line-height:1.5}
+.rnL{display:flex;flex-direction:column;gap:3px;margin-top:10px;max-height:46vh;overflow-y:auto}
+.rnR{display:grid;grid-template-columns:52px 1fr 44px 92px;align-items:center;gap:6px;font-size:13px;padding:3px 6px;border-radius:8px;background:#0006}
+.rnR.w{background:rgba(40,110,200,.25)}.rnR b{font-weight:800}.rnR em{font-style:normal;font-family:Orbitron,sans-serif;font-size:12px;text-align:left;direction:ltr}.rnR small{color:var(--mute);font-size:12px}
+.rnBar{height:8px;border-radius:4px;background:#ffffff1a;overflow:hidden}.rnBar i{display:block;height:100%;background:#4aa3ff}
 </style>
 </head>
 <body>
@@ -3092,6 +3097,28 @@ async function cntApply(){ cntBtn(); if(!map.getStyle || !map.getStyle()) return
 $('tlCnt').onclick=()=>{ CNT.on=!CNT.on; try{ localStorage.setItem('kmap-cnt',CNT.on?'1':'0'); }catch{} cntApply(); if(CNT.on) toast('⛰ خطوط الكنتور: كل خط فرق 5 أو 10 متر، والعريض كل 25 أو 50 متر. قرّب الخريطة عشان تبين'); };
 cntBtn(); if(map.loaded && map.loaded()) cntApply(); else map.on('load',()=>cntApply());
 map.on('styledata',()=>{ if(CNT.on && !CNT.busy && map.getStyle && map.getStyle() && !map.getLayer('cnt-l')) setTimeout(cntApply,300); });
+/* ----- توقعات المطر لمكانك (Open-Meteo، مجاني وبدون مفتاح) ----- */
+{ const b=document.createElement('button'); b.id='tlRain'; b.textContent='🌧 توقعات المطر'; $('uTools').append(b); }
+const RN={k:'kmap-rain'};
+const rnHour=s=>{ const h=+s.slice(11,13); return (h%12||12)+(h<12?' ص':' م'); };
+function rnHtml(j, at){
+  const H=j.hourly, now=Date.now(), rows=[]; let first=null, mx=0, tot=0;
+  for(let i=0;i<H.time.length;i++){ const t=Date.parse(H.time[i]+':00'+j.tz); if(t<now-3600e3 || t>now+24*3600e3) continue;
+    const p=H.precipitation_probability[i]??0, mm=H.precipitation[i]??0, g=H.wind_gusts_10m[i]??0; mx=Math.max(mx,p); tot+=mm;
+    if(first==null && (p>=40 || mm>=0.2)) first={h:H.time[i],p,mm};
+    rows.push(`<div class="rnR${p>=40||mm>=0.2?' w':''}"><b>${rnHour(H.time[i])}</b><span class="rnBar"><i style="width:${p}%"></i></span><em>${p}%</em><small>${mm?mm.toFixed(1)+' مم':''}${g>=40?' · 💨 '+Math.round(g):''}</small></div>`); }
+  const head = first ? `🌧 مطر محتمل الساعة ${rnHour(first.h)} (${first.p}%)، والمجموع تقريباً ${tot.toFixed(1)} مم باليوم الجاي` : (mx>=20 ? `⛅ احتمال مطر خفيف، أعلى شي ${mx}%` : '☀︎ ما فيه مطر متوقع بالـ24 ساعة الجاية');
+  const age=Math.round((Date.now()-at)/60000);
+  return `<div class="rnHead">${head}</div><div class="tlSm">${age<2?'تحدّث الحين':'آخر تحديث قبل '+(age<60?age+' دقيقة':Math.round(age/60)+' ساعة')} · لمكانك</div><div class="rnL">${rows.join('')}</div><div class="tlSm">الأرقام احتمال المطر بكل ساعة، و💨 هبات الريح بالكم/س إذا كانت قوية. بيانات الطقس من Open-Meteo.com (CC BY 4.0).</div>`;
+}
+async function rnLoad(){ const ll=myLL(), u=`https://api.open-meteo.com/v1/forecast?latitude=${ll[1].toFixed(3)}&longitude=${ll[0].toFixed(3)}&hourly=precipitation_probability,precipitation,wind_gusts_10m&forecast_days=2&timezone=auto`;
+  const r=await fetch(u,{cache:'no-store'}); if(!r.ok) throw new Error('http '+r.status); const j=await r.json();
+  const off=j.utc_offset_seconds||0, sg=off<0?'-':'+', a=Math.abs(off); j.tz=sg+String(Math.floor(a/3600)).padStart(2,'0')+':'+String(Math.floor(a%3600/60)).padStart(2,'0');
+  const at=Date.now(); try{ localStorage.setItem(RN.k, JSON.stringify({at, j})); }catch{} return {at, j}; }
+$('tlRain').onclick=async()=>{ tlOpen('<h3>🌧 توقعات المطر</h3><div id="rnBox" class="tlSm">أجيب التوقعات…</div>');
+  let old=null; try{ old=JSON.parse(localStorage.getItem(RN.k)||'null'); }catch{}
+  try{ const x=await rnLoad(); if($('rnBox')) $('rnBox').outerHTML='<div id="rnBox">'+rnHtml(x.j,x.at)+'</div>'; }
+  catch{ if(!$('rnBox')) return; $('rnBox').outerHTML = old ? '<div id="rnBox"><div class="tlSm">ما فيه نت، هذي آخر توقعات محفوظة:</div>'+rnHtml(old.j,old.at)+'</div>' : '<div id="rnBox" class="tlSm">ما قدرت أجيب التوقعات، تبي نت.</div>'; } };
 }
 </script>
 </body>
