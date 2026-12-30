@@ -85,7 +85,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #prog{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 76px);z-index:8;background:var(--card);border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px #0008;display:flex;align-items:center;gap:10px}
 #prog .bar{flex:1;height:8px;background:#26333f;border-radius:6px;overflow:hidden}
 #prog i{display:block;height:100%;width:0;background:var(--green)}
-#gCode{font-size:36px;letter-spacing:3px;font-weight:800;text-align:center;direction:ltr;margin:2px 0 4px}
+#gCode{font-size:40px;letter-spacing:8px;font-weight:800;text-align:center;direction:ltr;margin:2px 0 4px}
 #gIn{flex:1;background:#26333f;border:0;border-radius:12px;color:var(--ink);font:inherit;font-size:22px;padding:10px 12px;direction:ltr;text-align:center;letter-spacing:3px}
 #gTalk{width:100%;min-height:76px;font-size:20px;margin-top:10px;background:#1f7a4d;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #gTalk.talking{background:var(--red)}
@@ -516,7 +516,7 @@ body.mini #strt{opacity:1;visibility:visible}
       <button class="btn" id="gBack" style="flex:none;padding:0 18px">→</button></div>
     <div id="gOut">
       <button class="btn go" id="gNew" style="width:100%;margin-top:12px">افتح جروب جديد</button>
-      <div class="row" style="margin-top:10px"><input id="gIn" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="11" placeholder="رمز الجروب"><button class="btn" id="gJoin" style="flex:none;padding:0 20px">ادخل</button></div>
+      <div class="row" style="margin-top:10px"><input id="gIn" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="6" placeholder="الرمز، مثل C23B"><button class="btn" id="gJoin" style="flex:none;padding:0 20px">ادخل</button></div>
     </div>
     <div id="gIn2" class="hide">
       <div class="mute small" style="margin-top:8px">رمز الجروب</div><div id="gCode"></div>
@@ -1096,7 +1096,7 @@ map.on('load', () => {
     paint:{'circle-radius':9,'circle-color':['match',['get','k'],'s','#14a36b','#e5484d'],'circle-stroke-color':'#fff','circle-stroke-width':3}});
   map.addLayer({id:'rec',type:'line',source:'rec',layout:lay,paint:{'line-color':'#e5484d','line-width':5}});
 
-  if(/^#ch=[0-9A-HJKMNP-TV-Z]{10}$/.test(location.hash) && GRP_ON){ const c=location.hash.slice(4); history.replaceState(null,'',location.pathname+location.search); grpOpen(c); }
+  if(/^#ch=[A-E][0-9]{2}[A-E]$/.test(location.hash) && GRP_ON){ const c=location.hash.slice(4); history.replaceState(null,'',location.pathname+location.search); grpOpen(c); }
   else if(location.hash.length>3){ const t=parseShare(location.hash); history.replaceState(null,'',location.pathname+location.search);
     if(t) showGot(t,'وصلك درب · '); else toast('الرابط ما فيه درب'); }
   DB.all().then(a=>{ if(a.some(t=>t.live)) toast('فيه درب ما خلص تسجيله، افتح 🏜 وكمّله'); }).catch(()=>{});
@@ -1403,10 +1403,12 @@ const G={on:false, code:'', name:'', id:'', col:'', cli:null, key:null, topic:''
   sentAt:0, sentLL:null, mic:null, rec:null, recT:0, chunks:[], q:[], playing:false, audio:null, tick:null, gen:0};
 const enc=new TextEncoder(), dec=new TextDecoder();
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-const fmtCode=c=>c.slice(0,5)+' '+c.slice(5);
-// رمز طويل (32^10) عشان محد يقدر يخمنه ويفك التشفير. بدون I L O U عشان ما تتلخبط
-const G_AB='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-const normCode=v=>v.toUpperCase().replace(/O/g,'0').replace(/[IL]/g,'1').replace(/[^0-9A-HJKMNP-TV-Z]/g,'');
+const fmtCode=c=>c;
+// الرمز: حرف من A إلى E، ورقمين، وحرف من A إلى E (مثل C23B)
+const G_AB='ABCDE';
+const G_RE=/^[A-E][0-9]{2}[A-E]$/;
+const normCode=v=>{ const c=v.toUpperCase().replace(/[^0-9A-Z]/g,'').split(''); if(c.length!==4) return c.join('');
+  const L=x=>x==='0'?'O':x==='1'?'I':x, D=x=>x==='O'?'0':(x==='I'||x==='L')?'1':x; return L(c[0])+D(c[1])+D(c[2])+L(c[3]); };
 const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
 async function grpKeys(code){
   const base=await crypto.subtle.importKey('raw', enc.encode('kmap-ch:'+code), 'PBKDF2', false, ['deriveBits','deriveKey']);
@@ -1429,8 +1431,8 @@ function grpOpen(code){ setPanel('grp'); grpUI(); if(code && !G.on) $('gIn').val
 $('bGrp').onclick = () => grpOpen();
 if(!GRP_ON) $('bGrp').classList.add('hide');
 $('gBack').onclick = () => setPanel('idle');
-$('gNew').onclick = () => { const a=crypto.getRandomValues(new Uint8Array(10)); grpJoin([...a].map(x=>G_AB[x&31]).join(''),true); };
-$('gJoin').onclick = () => { const c=normCode($('gIn').value); if(c.length!==10) return toast('رمز الجروب 10 حروف وأرقام'); grpJoin(c,false); };
+$('gNew').onclick = () => { const a=crypto.getRandomValues(new Uint32Array(4)); grpJoin(G_AB[a[0]%5]+(a[1]%10)+(a[2]%10)+G_AB[a[3]%5],true); };
+$('gJoin').onclick = () => { const c=normCode($('gIn').value); if(!G_RE.test(c)) return toast('الرمز حرف من A إلى E، ورقمين، وحرف من A إلى E. مثل C23B'); grpJoin(c,false); };
 $('gIn').addEventListener('keydown', e => { if(e.key==='Enter') $('gJoin').onclick(); });
 
 async function grpJoin(code, isNew){
