@@ -24,6 +24,8 @@ h2{font-size:16px;margin:6px 0;color:#ffc861;text-align:center}
 .odo .m b{display:block;font:900 42px/1 Orbitron,sans-serif;color:var(--a);text-shadow:0 0 16px rgba(255,176,0,.55);direction:ltr}
 .odo .adj{display:flex;flex-direction:column;gap:6px;width:54px}
 .odo .adj i{font-style:normal;flex:1;display:grid;place-items:center;font:900 24px Orbitron,sans-serif;color:var(--a);background:rgba(255,176,0,.08);box-shadow:inset 0 0 0 1px rgba(255,176,0,.4);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.odo .cmp{width:112px;flex:none;position:relative}
+.odo .cmp svg{width:112px;height:112px;display:block}
 .odo .cap{width:86px;background:#0b0e12;border:1px solid rgba(255,176,0,.35);text-align:center;padding:6px 4px;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
 .odo .cap small{display:block;font-size:11px;color:var(--mute);font-weight:800}
 .odo .cap b{display:block;font:900 24px/1.2 Orbitron,sans-serif;color:var(--ink);direction:ltr}
@@ -35,10 +37,12 @@ h2{font-size:16px;margin:6px 0;color:#ffc861;text-align:center}
 .box .d .n{font-size:11px;color:var(--mute);font-weight:800;position:absolute;top:4px;right:8px}
 .box .d b{font:900 22px/1.1 Orbitron,sans-serif;color:var(--ink);direction:ltr}
 .box .d span{font:700 12px Orbitron,sans-serif;color:var(--mute);direction:ltr;margin-top:4px}
+.box .d em{font-style:normal;font-size:10px;color:var(--mute);font-weight:700}
 .box .t{align-items:center;border-left:1px solid rgba(255,176,0,.22)}
 .box .t svg{width:96px;height:96px}
 .box .x{align-items:center;text-align:center;gap:4px}
-.box .x .c{font:800 15px Orbitron,sans-serif;color:var(--ink);direction:ltr}
+.box .x .c{font:800 15px Orbitron,sans-serif;color:var(--ink);direction:ltr;display:flex;align-items:center;gap:4px}
+.box .x .c svg{width:20px;height:20px}
 .box .x .w{font-size:13px;font-weight:800;color:var(--ink);line-height:1.3}
 .box .x .ic{font-size:22px;line-height:1}
 .box .x .dg{font:900 15px Orbitron,sans-serif;color:var(--red)}
@@ -63,6 +67,7 @@ h2{font-size:16px;margin:6px 0;color:#ffc861;text-align:center}
 .dock .ic{width:62%;aspect-ratio:1;border-radius:22%;display:grid;place-items:center;font-size:min(2.6vw,26px)}
 .cpbook{width:30%;flex:none;display:flex;flex-direction:column;gap:2%;padding:1.2%;direction:rtl}
 .cpbook .odo2{display:flex;gap:3%}
+.cpbook .odo2 svg{width:100%;height:auto;display:block}
 .cpbook .odo2 div{flex:1;background:#0b0e12;border:1px solid rgba(255,176,0,.35);text-align:center;padding:2% 0}
 .cpbook .odo2 small{display:block;font-size:min(1.1vw,11px);color:var(--mute);font-weight:800}
 .cpbook .odo2 b{font:900 min(2.6vw,26px)/1.1 Orbitron,sans-serif;color:var(--a);direction:ltr;display:block}
@@ -78,6 +83,11 @@ h2{font-size:16px;margin:6px 0;color:#ffc861;text-align:center}
 .cpmap svg{position:absolute;inset:0;width:100%;height:100%}
 .cpbtns{position:absolute;right:2%;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:min(1.4vw,12px)}
 .cpbtns i{font-style:normal;width:min(5.2vw,50px);aspect-ratio:1;border-radius:12px;background:rgba(13,15,18,.9);display:grid;place-items:center;color:#ffc861;font:800 min(1.9vw,18px) Cairo,sans-serif}
+.legend{max-width:560px;margin:0 auto 14px;background:#121418;border-radius:14px;padding:12px 14px;box-shadow:inset 0 0 0 1px #2a2d33}
+.legend h3{font-size:15px;color:#ffc861;margin-bottom:6px}
+.legend div{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.6;color:#d6dadf;padding:5px 0;border-top:1px solid #23262c}
+.legend div:first-of-type{border-top:0}
+.legend b{flex:none;min-width:64px;font:900 14px Orbitron,Cairo,sans-serif;color:#ffb000;direction:ltr;text-align:center}
 .note{max-width:980px;margin:16px auto 0;background:#121418;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.75;color:#c9cdd2;box-shadow:inset 0 0 0 1px #2a2d33}
 .note b{color:#ffc861}
 .hint{text-align:center;color:#6c7680;font-size:12px;margin-top:8px}
@@ -86,13 +96,20 @@ h2{font-size:16px;margin:6px 0;color:#ffc861;text-align:center}
 <body>
 <h1>دفتر الرالي</h1>
 <div class="lead">تصور لشكل الدفتر وانت سايق. اسحب يمين ويسار بين المدينة والبر، وتحت شكله على الكاربلاي.</div>
+<div class="legend"><h3>شلون تقرا الدفتر</h3>
+<div><b>7.85</b><span>الرقم الكبير بالمربع: المسافة من بداية الرحلة لين هالمربع، بالكيلو. تقارنه بعداد الرحلة فوق.</span></div>
+<div><b>4.65</b><span>الرقم الصغير تحته: المسافة من المربع اللي قبله. يعني بعد ما تعدي المربع اللي قبل، امشِ 4.65 كم وتوصل هالمربع.</span></div>
+<div><b>+ −</b><span>أزرار عداد الرحلة: إذا وصلت المربع والعداد مختلف عن رقمه، تعدّله. كل ضغطة تزيد أو تنقص 10 متر، وإذا خليت إصبعك ضاغط يمشي أسرع.</span></div>
+<div><b>255°</b><span>الاتجاه بالدرجات اللي لازم تمشي عليه بعد المربع. البوصلة فوق تبين اتجاهك الحين، والمثلث الكهرماني عليها يبين الاتجاه المطلوب.</span></div>
+<div><b>!! ⚠️</b><span>درجة الخطر: ! انتبه، !! خفف، !!! خطر وايد.</span></div>
+</div>
 <div class="strip" id="strip"></div>
 <div class="hint">هذي صفحة تصور بس، والخريطة نفسها ما تغيرت.</div>
 <h2 style="margin-top:22px">على الكاربلاي</h2>
 <div class="car"><div class="scr" id="cp"></div></div>
 <div class="note">
-<b>شلون تقرا المربع:</b> على اليمين المسافة من البداية (الرقم الكبير) ومن المربع اللي قبله (الصغير). بالنص رسمة التقاطع: النقطة مكانك، والسهم طريقك، والخطوط الخفيفة شوارع أو دروب ثانية. على اليسار اتجاهك بالدرجات وأي ملاحظة، مثل ⚠️ طعس (والعلامات !!! تعني خطر أكبر) أو ⛺ مخيم.<br>
-<b>عداد الرحلة:</b> الرقم الكبير فوق. إذا وصلت المربع والعداد مختلف شوي، تعدّله بـ + و −، مثل سواقين الرالي.
+<b>شلون تقرا المربع:</b> على اليمين المسافة من البداية (الرقم الكبير) ومن المربع اللي قبله (الصغير، مكتوب تحته "من اللي قبله"). بالنص رسمة التقاطع: النقطة مكانك، والسهم طريقك، والخطوط الخفيفة شوارع أو دروب ثانية. على اليسار اتجاهك بالدرجات وأي ملاحظة، مثل ⚠️ طعس (والعلامات !!! تعني خطر أكبر) أو ⛺ مخيم.<br>
+<b>عداد الرحلة:</b> الرقم الكبير فوق. إذا وصلت المربع والعداد مختلف شوي، تعدّله بـ + و −، وكل ضغطة 10 متر.
 </div>
 <script>
 const A='#FFB000', INK='#FFECCC', DIM='rgba(255,236,204,.35)';
@@ -110,6 +127,19 @@ function tulip({out=0, others=[], round=false, fork=false, finish=false, sz=100}
   if(finish) s+=`<g transform="translate(${hx-6} ${hy-22})"><rect x="0" y="0" width="2" height="18" fill="${INK}"/><path d="M2 0h12v8H2z" fill="${A}"/></g>`;
   return s+'</svg>';
 }
+// البوصلة: الحروف تلف مع اتجاهك، والخط فوق اتجاه السيارة، والمثلث الكهرماني الاتجاه المطلوب
+function compass(hd, cap){
+  const c=56, R=48, rd=d=>(d-90)*Math.PI/180, P=(d,l)=>[c+l*Math.cos(rd(d)), c+l*Math.sin(rd(d))];
+  let ticks=''; for(let d=0; d<360; d+=10){ const m=d%30===0, [x1,y1]=P(d-hd,R-(m?9:5)), [x2,y2]=P(d-hd,R); ticks+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${m?A:'rgba(255,176,0,.45)'}" stroke-width="${m?2:1}"/>`; }
+  const lab=[[0,'ش'],[90,'ق'],[180,'ج'],[270,'غ']].map(([d,t])=>{ const [x,y]=P(d-hd,R-19); return `<text x="${x.toFixed(1)}" y="${(y+5).toFixed(1)}" text-anchor="middle" font-family="Cairo" font-weight="900" font-size="${d===0?15:12}" fill="${d===0?'#ff4a3d':INK}">${t}</text>`; }).join('');
+  const [tx,ty]=P(cap-hd,R+1), [lx,ly]=P(cap-hd-9,R+9), [rx,ry]=P(cap-hd+9,R+9);
+  return `<svg viewBox="0 0 112 112" xmlns="http://www.w3.org/2000/svg"><circle cx="${c}" cy="${c}" r="${R+4}" fill="#0b0e12" stroke="rgba(255,176,0,.45)"/>${ticks}${lab}
+    <path d="M${tx.toFixed(1)} ${ty.toFixed(1)}L${lx.toFixed(1)} ${ly.toFixed(1)}L${rx.toFixed(1)} ${ry.toFixed(1)}Z" fill="${A}"/>
+    <path d="M${c} ${c-R-6}L${c-6} ${c-R+6}H${c+6}Z" fill="${INK}"/>
+    <text x="${c}" y="${c+6}" text-anchor="middle" font-family="Orbitron" font-weight="900" font-size="17" fill="${INK}">${String(Math.round(hd)).padStart(3,'0')}°</text>
+    <text x="${c}" y="${c+20}" text-anchor="middle" font-family="Cairo" font-weight="800" font-size="9" fill="#c4a573">اتجاهك</text></svg>`;
+}
+const capIco=d=>`<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="none" stroke="#c4a573" stroke-width="1.2"/><path d="M10 3L13 12L10 10L7 12Z" fill="${A}" transform="rotate(${d} 10 10)"/></svg>`;
 const city=[
   {tot:'0.00',par:'',cap:'005°',w:'انطلق من البيت',t:{out:0,others:[]},st:'done'},
   {tot:'0.85',par:'0.85',cap:'092°',w:'دوّار، المخرج الثاني',t:{out:0,others:[90,270],round:true},st:'done'},
@@ -124,26 +154,26 @@ const desert=[
   {tot:'11.40',par:'3.55',cap:'210°',w:'لفة يمين قوية',t:{out:60,others:[]},dg:'!'},
   {tot:'15.90',par:'4.50',cap:'—',w:'المخيم',t:{out:0,others:[],finish:true},ic:'⛺'},
 ];
-function boxes(list){ return list.map((b,i)=>`<div class="box ${b.st||''}"><div class="d"><span class="n">${i+1}</span><b>${b.tot}</b><span>${b.par?'+'+b.par:''}</span></div><div class="t">${tulip(b.t)}</div><div class="x"><div class="c">${b.cap}</div>${b.ic?`<div class="ic">${b.ic}</div>`:''}${b.dg?`<div class="dg">${b.dg}</div>`:''}<div class="w">${b.w}</div></div>${b.togo?`<div class="togo">باقي ${b.togo}</div>`:''}</div>`).join(''); }
+function boxes(list){ return list.map((b,i)=>`<div class="box ${b.st||''}"><div class="d"><span class="n">${i+1}</span><b>${b.tot}</b>${b.par?`<span>${b.par}</span><em>من اللي قبله</em>`:''}</div><div class="t">${tulip(b.t)}</div><div class="x"><div class="c">${b.cap!=='—'?capIco(parseInt(b.cap)):''}${b.cap}</div>${b.ic?`<div class="ic">${b.ic}</div>`:''}${b.dg?`<div class="dg">${b.dg}</div>`:''}<div class="w">${b.w}</div></div>${b.togo?`<div class="togo">باقي ${b.togo}</div>`:''}</div>`).join(''); }
 function miniMap(desert){
   const dn=desert?[...Array(6)].map((_,i)=>`<path d="M-20 ${28*i+10} C80 ${28*i-6} 160 ${28*i+18} 360 ${28*i+4}" stroke="${A}" stroke-opacity=".09" stroke-width="2" fill="none"/>`).join(''):`<g stroke="#2b3037" stroke-width="9" fill="none"><path d="M-10 90 L360 70"/><path d="M200 -10 L180 160"/></g>`;
   const r=desert?'M40 150 C80 110 120 100 150 80 S220 40 300 30':'M175 160 L180 80 C182 70 190 68 210 68 L360 60';
   return `<svg viewBox="0 0 330 150" preserveAspectRatio="xMidYMid slice"><rect width="330" height="150" fill="${desert?'#1c140a':'#12161b'}"/>${dn}<path d="${r}" stroke="${A}" stroke-opacity=".25" stroke-width="12" fill="none" stroke-linecap="round"/><path d="${r}" stroke="${A}" stroke-width="5" fill="none" stroke-linecap="round"/><g transform="translate(${desert?150:180} ${desert?80:95})"><circle r="14" fill="${A}" fill-opacity=".2"/><path d="M0 -10L7 8L0 4L-7 8Z" fill="${A}" stroke="#fff" stroke-width="1.5"/></g></svg>`;
 }
-function phone(title, list, desert, odo, cap){
+function phone(title, list, desert, odo, hd, capT){
   return `<div class="opt"><h2>${title}</h2><div class="phone"><div class="stat"></div>
-    <div class="odo"><div class="adj"><i>+</i><i>−</i></div><div class="m"><small>عداد الرحلة · كم</small><b>${odo}</b></div><div class="cap"><small>الاتجاه</small><b>${cap}</b></div></div>
+    <div class="odo"><div class="adj"><i>+</i><i>−</i></div><div class="m"><small>عداد الرحلة · كم</small><b>${odo}</b></div><div class="cmp">${compass(hd,capT)}</div></div>
     <div class="book">${boxes(list.filter(b=>b.st!=='done'))}<div class="fade"></div></div>
     <div class="mini">${miniMap(desert)}</div>
     <div class="bar"><i class="m">◼ إنهاء</i><i>📍 علامة</i><i>🗺 الخريطة</i></div></div></div>`;
 }
-document.getElementById('strip').innerHTML = phone('بالمدينة', city, false, '2.05', '350°') + phone('بالبر', desert, true, '6.45', '255°');
+document.getElementById('strip').innerHTML = phone('بالمدينة', city, false, '2.05', 12, 350) + phone('بالبر', desert, true, '6.45', 262, 255);
 // الكاربلاي
-const cpb=desert.filter(b=>b.st!=='done').slice(0,3).map(b=>`<div class="bx ${b.st||''}"><div class="d"><b>${b.tot}</b><span>${b.par?'+'+b.par:''}</span></div><div class="t">${tulip(b.t)}</div><div><b style="font-size:min(1.5vw,15px)">${b.cap}</b><div class="w">${b.ic||''} ${b.w}</div></div></div>`).join('');
+const cpb=desert.filter(b=>b.st!=='done').slice(0,3).map(b=>`<div class="bx ${b.st||''}"><div class="d"><b>${b.tot}</b><span>${b.par||''}</span></div><div class="t">${tulip(b.t)}</div><div><b style="font-size:min(1.5vw,15px)">${b.cap}</b><div class="w">${b.ic||''} ${b.w}</div></div></div>`).join('');
 const dn=[...Array(10)].map((_,i)=>`<path d="M-40 ${50*i+20} C200 ${50*i-10} 420 ${50*i+35} 900 ${50*i+10}" stroke="${A}" stroke-opacity="${.05+.03*(i%3)}" stroke-width="2" fill="none"/>`).join('');
 const rt='M120 480 C170 400 250 380 300 320 S360 230 450 190 S560 120 640 90';
 document.getElementById('cp').innerHTML = `<div class="dock"><div class="t">9:41</div><div class="ic" style="background:linear-gradient(145deg,#2a1d0a,#0b0907);box-shadow:inset 0 0 0 1.5px #ffb000">🗺</div><div class="ic" style="background:#35c759">📞</div><div class="ic" style="background:linear-gradient(#fc5c7d,#f2324b)">🎵</div><div></div></div>
-  <div class="cpbook"><div class="odo2"><div><small>عداد الرحلة</small><b>6.45</b></div><div><small>الاتجاه</small><b style="color:#ffeccc">255°</b></div></div>${cpb}</div>
+  <div class="cpbook"><div class="odo2"><div><small>عداد الرحلة</small><b>6.45</b></div><div style="flex:none;width:30%;padding:0;border:0;background:none">${compass(262,255)}</div></div>${cpb}</div>
   <div class="cpmap"><svg viewBox="0 0 800 480" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="cg" cx=".5" cy=".55" r=".7"><stop offset="0" stop-color="#2c1e0e"/><stop offset="1" stop-color="#07090c"/></radialGradient></defs><rect width="800" height="480" fill="url(#cg)"/>${dn}
    <path d="${rt}" stroke="${A}" stroke-opacity=".25" stroke-width="22" fill="none" stroke-linecap="round"/><path d="${rt}" stroke="${A}" stroke-width="9" fill="none" stroke-linecap="round"/>
    <g transform="translate(300 320)"><circle r="26" fill="${A}" fill-opacity=".18"/><path d="M0 -17L12 13L0 7L-12 13Z" fill="${A}" stroke="#fff" stroke-width="2.5"/></g>
