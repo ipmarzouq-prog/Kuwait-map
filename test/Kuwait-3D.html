@@ -415,9 +415,6 @@ body::before{content:'';position:fixed;z-index:20;left:0;right:0;top:0;height:en
 #tape #hdg{font-size:13px}
 #tape{-webkit-mask:linear-gradient(90deg,#0006,#000 10%,#000 90%,#0006)!important;mask:linear-gradient(90deg,#0006,#000 10%,#000 90%,#0006)!important}
 #tQ,#tN{position:absolute;top:0;bottom:0;width:0;pointer-events:none;z-index:2}
-#tQ::after{content:'';position:absolute;left:-10px;bottom:1px;width:20px;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5 21.5 6.8 12 11.1 2.5 6.8Z' fill='#3a3a3a' stroke='#000' stroke-width='.6'/%3E%3Cpath d='M2.5 6.8 12 11.1V21.5L2.5 17.2Z' fill='#111' stroke='#000' stroke-width='.6'/%3E%3Cpath d='M21.5 6.8 12 11.1V21.5L21.5 17.2Z' fill='#050505' stroke='#000' stroke-width='.6'/%3E%3Cpath d='M2.5 9.1 12 13.4V15.1L2.5 10.8Z' fill='#d4a017'/%3E%3Cpath d='M21.5 9.1 12 13.4V15.1L21.5 10.8Z' fill='#b8870f'/%3E%3Cpath d='M15.6 14.6 18.4 13.3V17.8L15.6 19.1Z' fill='#c9961a'/%3E%3Cpath d='M12 2.5 21.5 6.8 12 11.1 2.5 6.8Z' fill='none' stroke='#ffd76a' stroke-width='.5' opacity='.7'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 2px rgba(255,200,90,.9))}
-#tQ.edge::after{left:auto}#tQ.edge.l::after{left:2px}#tQ.edge.r::after{right:2px}#tQ.edge::before{content:attr(data-a);position:absolute;bottom:5px;font-size:10px;color:#ffd76a}#tQ.edge.l::before{left:24px}#tQ.edge.r::before{right:24px}
-.kaaba{display:inline-block;width:20px;height:20px;vertical-align:-4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5 21.5 6.8 12 11.1 2.5 6.8Z' fill='#3a3a3a' stroke='#000' stroke-width='.6'/%3E%3Cpath d='M2.5 6.8 12 11.1V21.5L2.5 17.2Z' fill='#111' stroke='#000' stroke-width='.6'/%3E%3Cpath d='M21.5 6.8 12 11.1V21.5L21.5 17.2Z' fill='#050505' stroke='#000' stroke-width='.6'/%3E%3Cpath d='M2.5 9.1 12 13.4V15.1L2.5 10.8Z' fill='#d4a017'/%3E%3Cpath d='M21.5 9.1 12 13.4V15.1L21.5 10.8Z' fill='#b8870f'/%3E%3Cpath d='M15.6 14.6 18.4 13.3V17.8L15.6 19.1Z' fill='#c9961a'/%3E%3Cpath d='M12 2.5 21.5 6.8 12 11.1 2.5 6.8Z' fill='none' stroke='#ffd76a' stroke-width='.5' opacity='.7'/%3E%3C/svg%3E") center/contain no-repeat}
 #tN::after{content:'';position:absolute;left:-8px;bottom:0;border:8px solid transparent;border-bottom:10px solid var(--amber);border-top:0}
 #tQ.hide,#tN.hide{display:none}
 #rbTape{display:none!important}
@@ -441,13 +438,18 @@ body.meas #uGo,body.meas #uEnd{visibility:hidden}
 .rnR{display:grid;grid-template-columns:52px 1fr 44px 92px;align-items:center;gap:6px;font-size:13px;padding:3px 6px;border-radius:8px;background:#0006}
 .rnR.w{background:rgba(40,110,200,.25)}.rnR b{font-weight:800}.rnR em{font-style:normal;font-family:Orbitron,sans-serif;font-size:12px;text-align:left;direction:ltr}.rnR small{color:var(--mute);font-size:12px}
 .rnBar{height:8px;border-radius:4px;background:#ffffff1a;overflow:hidden}.rnBar i{display:block;height:100%;background:#4aa3ff}
+#tQ .kb{position:absolute;left:-12px;bottom:3px;width:24px;height:24px;filter:drop-shadow(0 0 2px rgba(255,210,110,.95)) drop-shadow(0 0 1px #000)}
+#tQ .qa{display:none;position:absolute;bottom:8px;font:900 12px/1 sans-serif;color:#ffd76a;text-shadow:0 0 3px #000}
+#tQ.edge.l .kb{left:2px}#tQ.edge.l .qa{display:block;left:-8px}
+#tQ.edge.r .kb{left:-26px}#tQ.edge.r .qa{display:block;left:2px}
+.kaaba{display:inline-block;width:22px;height:22px;vertical-align:-5px}.kaaba svg{width:100%;height:100%}
 </style>
 </head>
 <body>
 <div id="map"></div>
 <div id="hudfx"></div>
 
-<div id="tape"><div id="tapeIn"></div><i id="tQ" class="hide"></i><i id="tN" class="hide"></i><b id="hdg">000°</b></div>
+<div id="tape"><div id="tapeIn"></div><i id="tQ" class="hide"><svg class="kb" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21.5 6.8 12 11.1 2.5 6.8Z" fill="#3a3a3a" stroke="#ffd76a" stroke-width=".5"/><path d="M2.5 6.8 12 11.1V21.5L2.5 17.2Z" fill="#141414" stroke="#000" stroke-width=".6"/><path d="M21.5 6.8 12 11.1V21.5L21.5 17.2Z" fill="#060606" stroke="#000" stroke-width=".6"/><path d="M2.5 9.1 12 13.4V15.1L2.5 10.8Z" fill="#e0ab1f"/><path d="M21.5 9.1 12 13.4V15.1L21.5 10.8Z" fill="#b8870f"/><path d="M15.6 14.6 18.4 13.3V17.8L15.6 19.1Z" fill="#c9961a"/></svg><b class="qa"></b></i><i id="tN" class="hide"></i><b id="hdg">000°</b></div>
 <div id="top">
   <form class="search" id="sForm">
     <input id="q" type="search" enterkeyhint="search" placeholder="ابحث عن مكان" aria-label="ابحث عن مكان" autocomplete="off">
@@ -1722,7 +1724,7 @@ chStart();                                                  // إذا سمحت �
   function upd(){ const br=((chHd()%360)+360)%360, r=Math.round(br)%360; const w=$('tape').clientWidth||300, x=Math.round((w/2-(br+360)*PX)*2)/2;
     if(x!==lx){ lx=x; inn.style.transform='translateX('+x+'px)'; } if(r!==last){ last=r; $('hdg').textContent=String(r).padStart(3,'0')+'°'; }
     const half=w/2/PX-6, put=(e,t,edge)=>{ if(t==null){ e.classList.add('hide'); return; } const o=((t-br+540)%360)-180, out=Math.abs(o)>half;
-      e.classList.remove('hide'); e.style.left=(w/2+Math.max(-half,Math.min(half,o))*PX)+'px'; if(edge){ e.classList.toggle('edge',out); e.classList.toggle('l',out&&o<0); e.classList.toggle('r',out&&o>0); e.dataset.a=o<0?'◀':'▶'; } };
+      e.classList.remove('hide'); e.style.left=(w/2+Math.max(-half,Math.min(half,o))*PX)+'px'; if(edge){ e.classList.toggle('edge',out); e.classList.toggle('l',out&&o<0); e.classList.toggle('r',out&&o>0); const qa=e.querySelector('.qa'); if(qa) qa.textContent=o<0?'◀':'▶'; } };
     put($('tQ'), qibla(), true); put($('tN'), document.body.classList.contains('rb') ? RB.need : null, false); }
   map.on('rotate', upd); map.on('load', upd); window.addEventListener('resize', upd);
   { let lt=0; const loop=t=>{ requestAnimationFrame(loop); if(document.hidden || t-lt<33) return; lt=t; upd(); }; if(window.requestAnimationFrame) requestAnimationFrame(loop); else setInterval(()=>{ if(!document.hidden) upd(); },100); }
@@ -3021,7 +3023,7 @@ function parseXY(t){
 $('tlXY').onclick=()=>{ const ll=myLL(), src=(()=>{ try{ return S.me?'مكانك':'وسط الخريطة'; }catch{ return 'وسط الخريطة'; } })();
   const dec=ll[1].toFixed(6)+', '+ll[0].toFixed(6);
   tlOpen(`<h3>📍 الإحداثيات</h3><div class="tlRow"><small>${src}</small><b dir="ltr">${dec}</b><b dir="ltr">${dms(ll[1],'N','S')} ${dms(ll[0],'E','W')}</b>
-    <div class="tlQ"><i class="kaaba"></i> القبلة ${Math.round(qibla())}° من الشمال</div><button class="btn" id="xyCopy">📋 انسخ إحداثيات ${src}</button></div>
+    <div class="tlQ"><i class="kaaba">${$('tQ').querySelector('.kb').outerHTML}</i> القبلة ${Math.round(qibla())}° من الشمال</div><button class="btn" id="xyCopy">📋 انسخ إحداثيات ${src}</button></div>
     <h3 style="margin-top:16px">روح لإحداثيات</h3><input id="xyIn" dir="ltr" placeholder="29.3375, 47.9335  أو  29°20'15&quot;N 47°56'00&quot;E" autocomplete="off">
     <div id="xyOut" class="tlSm">تقدر تلصق إحداثيات أو رابط قوقل ماب أو أبل ماب</div><div class="grid2"><button class="btn" id="xyGo" disabled>🧭 سهم له</button><button class="btn" id="xyShow" disabled>🗺 وريني</button></div>`);
   $('xyCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(dec); toast('نسخت الإحداثيات'); }catch{ prompt('انسخ',dec); } };
