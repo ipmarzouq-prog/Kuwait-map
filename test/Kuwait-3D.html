@@ -92,6 +92,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .gm{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid #ffffff12}
 .gm i{width:16px;height:16px;border-radius:50%;border:2px solid #fff;flex:none}
 .gm b{flex:1}
+.gm .gf{flex:none;min-height:34px;padding:0 10px;font-size:13px}
 #bGrp.live{background:var(--green)}
 #prog button{background:#26333f;border-radius:10px;padding:6px 12px;font-size:14px}
 
@@ -361,6 +362,48 @@ body.mini:has(#mS.on) #sTop{top:calc(env(safe-area-inset-top) + 88px)}
 #strt{position:fixed;z-index:4;left:14px;bottom:calc(env(safe-area-inset-bottom) + 116px);max-width:min(74vw,340px);padding:7px 14px;border-radius:16px;color:#fff3dc;background:rgba(8,8,10,.82);box-shadow:inset 0 1px 0 rgba(255,236,190,.35);opacity:0;visibility:hidden;transition:opacity .3s}
 body.mini #strt{opacity:1;visibility:visible}
 #strt b{display:block;font-size:18px;font-weight:800;line-height:1.3}#strt span{display:block;font-size:14px;font-weight:700;line-height:1.35;color:var(--gold)}#strt b:empty,#strt span:empty{display:none}
+/* ===== دفتر الرالي ===== */
+#rbk{position:fixed;z-index:7;top:calc(env(safe-area-inset-top) + 6px);left:8px;right:8px;display:flex;flex-direction:column;gap:6px;
+  --rbA:#ffb000;--rbI:#ffeccc;--rbM:#c4a573;--rbB:#0d1014;--rbL:rgba(255,176,0,.28);color:var(--rbI);font-family:Cairo,Tajawal,sans-serif}
+body.rbpaper #rbk{--rbA:#b45309;--rbI:#1b1006;--rbM:#7a5a36;--rbB:#f6eddb;--rbL:rgba(90,60,20,.3)}
+#rbTape{height:46px;background:var(--rbB);box-shadow:inset 0 0 0 1px var(--rbL)}#rbTape svg{width:100%;height:46px;display:block}
+.rbo{display:flex;gap:6px;align-items:stretch}
+.rbo>div{background:var(--rbB);box-shadow:inset 0 0 0 1px var(--rbL);text-align:center;padding:4px 6px;display:flex;flex-direction:column;justify-content:center}
+.rbo small{font-size:12px;color:var(--rbM);font-weight:800}
+.rbAdj{flex-direction:column!important;gap:4px;padding:0!important;background:none!important;box-shadow:none!important;width:54px}
+.rbAdj button{flex:1;min-height:30px;font:900 24px/1 Orbitron,sans-serif;color:var(--rbA);background:var(--rbB);box-shadow:inset 0 0 0 1.5px var(--rbA);touch-action:none;user-select:none;-webkit-user-select:none}
+.rbOdo{flex:1}.rbOdo b{font:900 38px/1.05 Orbitron,sans-serif;color:var(--rbA);direction:ltr}
+.rbCap{width:86px;position:relative}.rbCap b{font:900 20px/1.2 Orbitron,sans-serif;color:var(--rbA);direction:ltr}
+#rbOff{font-style:normal;font:900 14px Orbitron,Cairo,sans-serif;color:#ff4a3d;direction:ltr}
+.rbSpd{width:64px}.rbSpd b{font:900 22px/1.1 Orbitron,sans-serif;direction:ltr}
+#rbList{display:flex;flex-direction:column;gap:6px}
+.rbx{display:grid;grid-template-columns:92px 1fr 104px;background:var(--rbB);box-shadow:inset 0 0 0 1px var(--rbL);min-height:110px;position:relative}
+.rbx>div{padding:6px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.rbx .d{border-left:1px solid var(--rbL)}.rbx .t{border-left:1px solid var(--rbL)}
+.rbx .n{position:absolute;top:3px;right:7px;font-size:12px;color:var(--rbM);font-weight:800}
+.rbx .d b{font:900 24px/1.1 Orbitron,sans-serif;direction:ltr}.rbx .d span{font:800 15px Orbitron,sans-serif;color:var(--rbM);direction:ltr;margin-top:4px}
+.rbx .d em{font-style:normal;font-size:11px;color:var(--rbM);font-weight:700}
+.rbx .t svg{width:100px;height:100px}
+.rbx .c{font:900 18px Orbitron,sans-serif;direction:ltr}.rbx .ic{font-size:24px;line-height:1.1}.rbx .w{font-size:16px;font-weight:800;line-height:1.3}
+.rbx .dgm{font:900 18px Orbitron,sans-serif}
+.rbx.dg1 .dgm{color:#eab308}.rbx.dg2 .dgm{color:#f97316}.rbx.dg3 .dgm{color:#ef4444}
+.rbx.now{box-shadow:inset 0 0 0 2.5px var(--rbA),0 0 18px rgba(255,176,0,.25);min-height:136px}
+.rbx.now .d b{color:var(--rbA);font-size:28px}.rbx.now .t svg{width:124px;height:124px}
+.rbx.now::after{content:'التالي';position:absolute;top:0;left:0;background:var(--rbA);color:var(--rbB);font-size:12px;font-weight:900;padding:1px 9px}
+.rbx .togo{position:absolute;left:110px;bottom:6px;font:900 14px Orbitron,Cairo,sans-serif;color:var(--rbA);direction:ltr}
+.rbx.near.dg2,.rbx.near.dg3{animation:rbBlink 1s infinite}
+@keyframes rbBlink{50%{box-shadow:inset 0 0 0 3px #ef4444,0 0 24px rgba(239,68,68,.6)}}
+.rbBar{display:flex;gap:6px}.rbBar button{flex:1;min-height:40px;font-weight:800;font-size:15px;color:var(--rbI);background:var(--rbB);box-shadow:inset 0 0 0 1px var(--rbL)}
+#rbShow{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);min-height:48px;padding:0 20px;border-radius:24px;font-weight:900;font-size:16px;color:#1a1000;background:linear-gradient(#ffd76a,#ff9d00);box-shadow:0 6px 16px rgba(0,0,0,.6)}
+body.rb #unit,body.rb #dash,body.rb #top,body.rb #mini,body.rb #mS{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+body.rb #uEnd{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 16px)!important}
+/* الآيباد وبالعرض: الدفتر عمود على اليسار والخريطة الباقي */
+@media (min-width:700px),(orientation:landscape){
+  #rbk{right:auto;left:calc(env(safe-area-inset-left) + 8px);width:min(400px,44vw);bottom:calc(env(safe-area-inset-bottom) + 8px);overflow-y:auto}
+  #rbList{flex:1}
+  body.rb #uEnd{left:calc(min(400px,44vw) + 24px)!important}
+}
+@media (orientation:landscape) and (max-height:500px){ .rbx{min-height:92px}.rbx.now{min-height:110px}.rbx .t svg{width:80px;height:80px}.rbx.now .t svg{width:96px;height:96px}#rbList .rbx:nth-child(2){display:none} }
 </style>
 </head>
 <body>
@@ -547,6 +590,12 @@ body.mini #strt{opacity:1;visibility:visible}
 <script>
 {
 const $ = id => document.getElementById(id);
+/* الموقع يمر من هني: من GPS الجهاز، أو من جهاز ثاني بالجروب (مثل آيباد يتبع تلفون السايق) */
+const GEO={ w:new Map(), n:0, remote:null, last:null,
+  watch(ok,no,o){ const id=++GEO.n, real=navigator.geolocation.watchPosition(p=>{ if(!GEO.remote) ok(p); }, e=>{ if(!GEO.remote && no) no(e); }, o); GEO.w.set(id,{ok,no,real}); return id; },
+  clear(id){ const x=GEO.w.get(id); if(x){ navigator.geolocation.clearWatch(x.real); GEO.w.delete(id); } },
+  get(ok,no,o){ if(GEO.remote && GEO.last) return void setTimeout(()=>ok(GEO.last),0); navigator.geolocation.getCurrentPosition(ok,no,o); },
+  feed(p){ GEO.last=p; for(const x of GEO.w.values()) try{ x.ok(p); }catch{} } };
 const S = {me:null, dest:null, destName:'', routes:[], ri:0, nav:false, sim:null, watch:null,
            spoken:{}, off:0, lastStep:-1, is3d:true, sat:false, voice:true, spd:true, wake:null, rerouting:false};
 
@@ -686,7 +735,7 @@ const destM = new maplibregl.Marker({color:'#e5484d'});
 /* ===== الموقع ===== */
 function locate(fly){
   if(!navigator.geolocation){ toast('المتصفح لا يدعم تحديد الموقع'); return; }
-  navigator.geolocation.getCurrentPosition(p => {
+  GEO.get(p => {
     S.me = [p.coords.longitude, p.coords.latitude];
     car.setLngLat(S.me).addTo(map);
     if(fly && !T.got && !T.fol) map.flyTo({center:S.me, zoom:16, pitch:S.is3d?60:0});
@@ -793,14 +842,14 @@ async function startNav(sim){
       onPos(pointAt(r,d), v);
     },500);
   }else{
-    S.watch = navigator.geolocation.watchPosition(p=>onPos([p.coords.longitude,p.coords.latitude], p.coords.speed),
+    S.watch = GEO.watch(p=>onPos([p.coords.longitude,p.coords.latitude], p.coords.speed),
       ()=>toast('فقدت إشارة GPS'), {enableHighAccuracy:true, maximumAge:1000});
   }
 }
 
 function stopNav(){ if(S.sim) UI.kmh=null; S.ui=null;
   S.nav=false; clearInterval(S.sim); S.sim=null;
-  if(S.watch!=null) navigator.geolocation.clearWatch(S.watch); S.watch=null;
+  if(S.watch!=null) GEO.clear(S.watch); S.watch=null;
   try{ S.wake?.release(); }catch{} S.wake=null;
   window.speechSynthesis?.cancel();
   $('banner').classList.add('hide'); $('sForm').classList.remove('hide'); $('speed').classList.add('hide'); $('limit').classList.add('hide');
@@ -1218,7 +1267,7 @@ function recStart(old){
   T.rec = old || newTrk('درب '+now.toLocaleDateString('ar-KW',{day:'numeric',month:'long'})+' '+now.toLocaleTimeString('ar-KW',{hour:'numeric',minute:'2-digit'}), [], []);
   T.rec.live=true; T.lastFix=0; T.acc=null; T.lock=true;
   if(T.cur===T.rec) showTrk(null);
-  T.recW = navigator.geolocation.watchPosition(recFix, e => { $('rInfo').textContent = e.code===1 ? 'لازم تسمح بالموقع للمتصفح من الإعدادات' : 'أدوّر على إشارة GPS…'; },
+  T.recW = GEO.watch(recFix, e => { $('rInfo').textContent = e.code===1 ? 'لازم تسمح بالموقع للمتصفح من الإعدادات' : 'أدوّر على إشارة GPS…'; },
     {enableHighAccuracy:true, maximumAge:0, timeout:30000});
   wakeOn(); setPanel('rec'); drawRec(true); refreshMarks(); recUI();
   clearInterval(T.saveT); T.saveT=setInterval(()=>{ if(T.rec && T.dirty){ T.dirty=false; DB.put(T.rec).catch(()=>{}); } }, 15000);
@@ -1254,7 +1303,7 @@ $('rHome').onclick = () => { if(!T.rec || !T.rec.pts.length) return toast('ما 
   const c=campOf(T.rec); goStart(c?c.ll:xy(T.rec.pts[0]), c?c.n:'أول الدرب'); };
 $('rStop').onclick = async () => {
   if(!confirm('توقف التسجيل وتحفظ الدرب؟')) return;
-  const r=T.rec; navigator.geolocation.clearWatch(T.recW); T.recW=null; clearInterval(T.saveT); T.rec=null; wakeOff();
+  const r=T.rec; GEO.clear(T.recW); T.recW=null; clearInterval(T.saveT); T.rec=null; wakeOff();
   map.getSource('rec')?.setData(fc([])); refreshMarks();
   if(r.pts.length<2 && !r.marks.length){ await DB.del(r.id).catch(()=>{}); toast('الدرب قصير وايد، ما حفظته'); return openList(); }
   if(r.pts.length<2) r.pts=r.pts.length ? [r.pts[0], r.pts[0]] : [[...r.marks[0].ll,0],[...r.marks[0].ll,0]];
@@ -1271,7 +1320,7 @@ function markStart(owner){
   $('mName').value=''; $('mName').placeholder=KINDS.camp[1]; $('mPhotoTxt').textContent='📷 صورة (اختياري)';
   [...$('mKinds').children].forEach(b=>b.classList.toggle('on', b.dataset.k==='camp'));
   $('mWhere').textContent='أدوّر على موقعك…';
-  navigator.geolocation.getCurrentPosition(p => { if(!T.mk) return; T.mk.ll=[r6(p.coords.longitude), r6(p.coords.latitude)];
+  GEO.get(p => { if(!T.mk) return; T.mk.ll=[r6(p.coords.longitude), r6(p.coords.latitude)];
     $('mWhere').textContent='بتنحط على موقعك الحين (دقة '+Math.round(p.coords.accuracy)+' م)'; },
     () => { if(T.mk && S.me){ T.mk.ll=[r6(S.me[0]),r6(S.me[1])]; $('mWhere').textContent='بتنحط على آخر موقع معروف'; } else $('mWhere').textContent='ما لقيت موقعك'; },
     {enableHighAccuracy:true, maximumAge:5000, timeout:15000});
@@ -1303,7 +1352,7 @@ function back(o){ if(o && o===T.rec){ setPanel('rec'); recUI(); } else if(o){ op
 function folBegin(f){
   if(S.nav){ stopNav(); clearAll(); }
   folStop(true); T.fol=f; T.lock=true; f.z=0; f.brg=null; f.moving=null; arrowRot=0;
-  T.folW = navigator.geolocation.watchPosition(folFix, () => { $('fInfo').textContent='أدوّر على إشارة GPS…'; }, {enableHighAccuracy:true, maximumAge:1000, timeout:30000});
+  T.folW = GEO.watch(folFix, () => { $('fInfo').textContent='أدوّر على إشارة GPS…'; }, {enableHighAccuracy:true, maximumAge:1000, timeout:30000});
   wakeOn(); setPanel('fol'); $('sForm').classList.add('hide'); $('results').classList.add('hide');
   $('banner').classList.remove('hide'); $('bNext').classList.add('hide'); $('bArrow').textContent='↑'; $('bArrow').style.transform='';
   $('bDist').textContent='…'; $('fRem').textContent='—'; $('fInfo').textContent='أدوّر على موقعك…';
@@ -1359,7 +1408,7 @@ function folFix(p){
   }
 }
 function folStop(silent){
-  if(!T.fol) return; navigator.geolocation.clearWatch(T.folW); T.folW=null; T.fol=null; wakeOff();
+  if(!T.fol) return; GEO.clear(T.folW); T.folW=null; T.fol=null; wakeOff();
   $('banner').classList.add('hide'); $('banner').style.background=''; $('bArrow').style.transform=''; $('sForm').classList.remove('hide');
   if(!silent) setPanel('idle');
 }
@@ -1466,8 +1515,12 @@ async function grpJoin(code, isNew){
   }catch(e){ grpEnd(); toast('ما قدرت أتصل بالجروب. تأكد من النت وجرب مرة ثانية'); }
   G.busy=false; grpUI(); gRender();
 }
-function grpEnd(){
-  clearInterval(G.tick); if(G.watch!=null) navigator.geolocation.clearWatch(G.watch); G.watch=null; G.share=false;
+// جهاز ياخذ موقعه من جهاز ثاني بالجروب (مثل آيباد بدون GPS يتبع تلفون السايق)
+function grpFollow(id){ G.follow=id||null; GEO.remote=G.follow?true:null; const x=id&&G.mem.get(id);
+  toast(x ? '📡 الخريطة تاخذ موقع '+x.n+'. لازم يكون مشغّل "شارك مكاني"' : 'رجعت الخريطة لموقع جهازك'); if(x && x.ll) grpFeed({ll:x.ll,h:null,s:x.s}); grpList(); }
+function grpFeed(m){ GEO.feed({coords:{longitude:m.ll[0], latitude:m.ll[1], accuracy:8, altitude:null, altitudeAccuracy:null, speed:m.s!=null?m.s/3.6:null, heading:m.h!=null?m.h:null}, timestamp:Date.now()}); }
+function grpEnd(){ if(G.follow) grpFollow(null);
+  clearInterval(G.tick); if(G.watch!=null) GEO.clear(G.watch); G.watch=null; G.share=false;
   try{ G.rec && G.rec.state!=='inactive' && G.rec.stop(); }catch{} G.mic?.getTracks().forEach(t=>t.stop()); G.mic=null; G.rec=null;
   try{ G.cli?.end(true); }catch{} G.cli=null; G.on=false; G.key=null; G.mem=new Map(); G.trail=[]; G.me=null; G.q=[];
   map.getSource('grp')?.setData(fc([])); wakeOff(); grpUI();
@@ -1482,16 +1535,16 @@ $('gShare').onclick = async () => {
 /* ----- مكاني ----- */
 $('gMe').onclick = () => {
   if(!G.on) return;
-  if(G.share){ G.share=false; if(G.watch!=null) navigator.geolocation.clearWatch(G.watch); G.watch=null; gSend({t:'off'}); grpUI(); gRender(); return; }
+  if(G.share){ G.share=false; if(G.watch!=null) GEO.clear(G.watch); G.watch=null; gSend({t:'off'}); grpUI(); gRender(); return; }
   G.share=true; grpUI();
-  G.watch=navigator.geolocation.watchPosition(gFix, e => { if(e.code===1){ G.share=false; grpUI(); toast('لازم تسمح بالموقع للمتصفح من الإعدادات'); } },
+  G.watch=GEO.watch(gFix, e => { if(e.code===1){ G.share=false; grpUI(); toast('لازم تسمح بالموقع للمتصفح من الإعدادات'); } },
     {enableHighAccuracy:true, maximumAge:2000, timeout:30000});
 };
 function gFix(p){
   if(!G.on || !G.share) return; const c=p.coords; if(c.accuracy>80) return;
   const ll=[r6(c.longitude), r6(c.latitude)], now=Date.now(); G.me=ll;
   const last=G.trail[G.trail.length-1]; if(!last || dist(last,ll)>=12){ G.trail.push(ll); if(G.trail.length>3000) G.trail.splice(0,G.trail.length-3000); }
-  if(now-G.sentAt>=4000 || (G.sentLL && dist(G.sentLL,ll)>=40 && now-G.sentAt>=1500)){
+  if(now-G.sentAt>=2000 || (G.sentLL && dist(G.sentLL,ll)>=15 && now-G.sentAt>=1000)){
     G.sentAt=now; G.sentLL=ll; gSend({t:'p', ll, h:isFinite(c.heading)?Math.round(c.heading):null, s:isFinite(c.speed)?Math.round(c.speed*3.6):null}); gRender(); }
 }
 function thin(pts, n){ if(pts.length<=n) return pts; const k=pts.length/n, o=[]; for(let i=0;i<n;i++) o.push(pts[Math.floor(i*k)]); o.push(pts[pts.length-1]); return o; }
@@ -1499,14 +1552,14 @@ function thin(pts, n){ if(pts.length<=n) return pts; const k=pts.length/n, o=[];
 /* ----- الرسايل ----- */
 async function gMsg(buf){
   const m=await gOpen(buf); if(!m || typeof m.id!=='string' || m.id===G.id) return;
-  if(m.t==='bye'){ const x=G.mem.get(m.id); G.mem.delete(m.id); if(x) toast(x.n+' طلع من الجروب'); gRender(); return; }
+  if(m.t==='bye'){ if(G.follow===m.id) grpFollow(null); const x=G.mem.get(m.id); G.mem.delete(m.id); if(x) toast(x.n+' طلع من الجروب'); gRender(); return; }
   let x=G.mem.get(m.id); const fresh=!x;
   if(!x){ x={n:'', c:'#999', ll:null, trail:[], ts:0}; G.mem.set(m.id,x); }
   x.n=String(m.n||'؟').slice(0,20); if(/^#[0-9a-f]{6}$/i.test(m.c||'')) x.c=m.c; x.ts=Date.now();
   const okP=a=>Array.isArray(a) && okLL(a);
   if(m.t==='hi'){ if(fresh && G.col) toast(x.n+' دخل الجروب');
     if(G.col) gSend(G.share && G.me ? {t:'tr', pts:thin(G.trail,400), ll:G.me} : {t:'here'}); }
-  else if(m.t==='p' && okP(m.ll)){ x.ll=m.ll; const l=x.trail[x.trail.length-1]; if(!l || dist(l,m.ll)>=12){ x.trail.push(m.ll); if(x.trail.length>3000) x.trail.shift(); } x.s=m.s; }
+  else if(m.t==='p' && okP(m.ll)){ if(G.follow===m.id) grpFeed(m); x.ll=m.ll; const l=x.trail[x.trail.length-1]; if(!l || dist(l,m.ll)>=12){ x.trail.push(m.ll); if(x.trail.length>3000) x.trail.shift(); } x.s=m.s; }
   else if(m.t==='tr' && Array.isArray(m.pts)){ const pts=m.pts.filter(okP).slice(-1000); if(pts.length>x.trail.length) x.trail=pts; if(okP(m.ll)) x.ll=m.ll; }
   else if(m.t==='off'){ x.ll=null; }
   else if(m.t==='v' && typeof m.a==='string' && m.a.length<400000){ gQueue(x, m); }
@@ -1540,7 +1593,8 @@ function grpList(){
   if(G.col) row(G.col, G.name+' (انت)', G.share?'تشارك مكانك':'مكانك مخفي');
   for(const [id,x] of G.mem){ const ago=Math.round((now-x.ts)/60000);
     const info = x.talk ? '🔊 يتكلم' : !x.ll ? 'مكانه مخفي' : (G.me ? fmtDist(dist(G.me,x.ll))+' عنك' : 'يشارك مكانه')+(ago>=2?' · قبل '+ago+' د':'');
-    const r=row(x.c, x.n, info); if(x.ll){ r.style.cursor='pointer'; r.onclick=()=>map.flyTo({center:x.ll, zoom:Math.max(map.getZoom(),14)}); } }
+    const r=row(x.c, x.n, info); if(x.ll){ r.style.cursor='pointer'; r.onclick=()=>map.flyTo({center:x.ll, zoom:Math.max(map.getZoom(),14)}); }
+    if(x.ll || G.follow===id){ const f=document.createElement('button'); f.className='btn small gf'+(G.follow===id?' go':''); f.textContent=G.follow===id?'📡 وقّف':'📡 خذ مكانه'; f.onclick=e=>{ e.stopPropagation(); grpFollow(G.follow===id?null:id); }; r.append(f); } }
   if(!G.mem.size) { const d=document.createElement('div'); d.className='mute small'; d.style.marginTop='8px'; d.textContent='ما فيه أحد غيرك للحين. أرسل الرمز لربعك.'; box.append(d); }
 }
 function grpUI(){
@@ -2212,16 +2266,17 @@ function uiFit(){ const land=innerWidth>innerHeight*1.15, s=land ? Math.min(inne
   document.documentElement.style.setProperty('--db', land ? '0px' : Math.round(s*({cab:246,lamp:150,book:400}[u]||246))+'px');
   try{ if(driving() && S.me) driveCam(S.me, UI.hd, true); }catch{} }
 // مكان السيارة على الخريطة: فوق الطبلون مو تحته
-function uiPad(){ if(document.body.classList.contains('mini')) return {top:innerHeight*.42,bottom:40,left:0,right:0}; if(!document.body.classList.contains('dash')) return {top:innerHeight*.35,bottom:60,left:0,right:0};
+function uiPad(){ if(document.body.classList.contains('rb')){ const e=$('rbk'), wide=innerWidth>=700 || innerWidth>innerHeight; return wide ? {top:innerHeight*.3,bottom:30,left:(e.offsetWidth||400)+16,right:0} : {top:(e.offsetHeight||420)+30,bottom:40,left:0,right:0}; }
+  if(document.body.classList.contains('mini')) return {top:innerHeight*.42,bottom:40,left:0,right:0}; if(!document.body.classList.contains('dash')) return {top:innerHeight*.35,bottom:60,left:0,right:0};
   const s=+getComputedStyle(document.documentElement).getPropertyValue('--s')||1, b=s*({cab:346,lamp:190,book:400}[document.body.dataset.ui]||346);
   if(document.body.classList.contains('land')) return {top:innerHeight*.3, bottom:20, left:Math.round(390*s+12), right:0};
   return {top:Math.max(0,innerHeight-b-150), bottom:b, left:0, right:0}; }
 function uiSpeed(){ if(UI.W!=null || !navigator.geolocation) return;
-  UI.W=navigator.geolocation.watchPosition(p=>{ const c=p.coords; if(S.sim || D.demo) return; const m=driveMotion(c,p.timestamp); UI.kmh=m.sp==null?null:Math.round(m.sp*3.6); UI.hd=m.hd;
+  UI.W=GEO.watch(p=>{ const c=p.coords; if(S.sim || D.demo) return; const m=driveMotion(c,p.timestamp); UI.kmh=m.sp==null?null:Math.round(m.sp*3.6); UI.hd=m.hd;
     if(!S.nav && !T.rec && !T.fol){ S.me=m.ll; car.setLngLat(S.me).addTo(map); if(m.hd!=null) car.setRotation(m.hd); }
     D.err=''; D.fix=Date.now(); D.acc=c.accuracy; if(!D.on && !S.nav && c.accuracy<200 && !RT.m.has(rtKey(m.ll))){ RT.at=null; if(!((RT.bad.get(rtKey(m.ll))?.t||0)>Date.now())) rtGet(rtKey(m.ll)); } driveFix(m, c.accuracy);
-  }, e=>{ D.err=e.code===1?'no':'weak'; if(e.code===1){ navigator.geolocation.clearWatch(UI.W); UI.W=null; } goTick(); }, {enableHighAccuracy:true, maximumAge:1500, timeout:20000}); }
-function uiSpeedOff(){ if(UI.W!=null) navigator.geolocation.clearWatch(UI.W); UI.W=null; UI.kmh=null; }
+  }, e=>{ D.err=e.code===1?'no':'weak'; if(e.code===1){ GEO.clear(UI.W); UI.W=null; } goTick(); }, {enableHighAccuracy:true, maximumAge:1500, timeout:20000}); }
+function uiSpeedOff(){ if(UI.W!=null) GEO.clear(UI.W); UI.W=null; UI.kmh=null; }
 document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'?uiSpeed():uiSpeedOff());
 const setT=(e,t)=>{ if(e.textContent!==t) e.textContent=t; };
 function uiRead(id,v,l){ const e=$(id); setT(e.children[0],v); setT(e.children[1],l); }
@@ -2723,6 +2778,116 @@ function driveGo(){ if(D.on) return goStop(); compOn(); D.mute=false; D.hold=0; 
   if(S.me && D.fix && Date.now()-D.fix<10000){ D.go=false; D.on=true; D.n=2; wakeOn(); roadsLoad(S.me); driveCam(S.me, UI.hd, true); } goTick(); uiTick(); }
 function goStop(){ D.on=false; D.go=false; D.n=0; D.mute=true; $('strt').classList.add('hide'); if(S.me) map.easeTo({center:S.me, zoom:16, pitch:S.is3d?60:0, duration:900, padding:{top:0,bottom:0,left:0,right:0}}); uiWake(); goTick(); uiTick(); }
 { const e=document.createElement('button'); e.id='uGo'; e.className='hide'; e.onclick=driveGo; document.body.append(e); } setInterval(goTick,400);
+
+/* ================================================================
+   دفتر الرالي: مربعات بالمسافة من البداية ومن اللي قبله، ورسمة التقاطع، والاتجاه بالدرجات.
+   - بالمدينة من خطوات الطريق (زوايا الشوارع من خدمة الطرق)
+   - بالبر من الدرب المحفوظ، بدون نت: اللفات القوية وعلاماتك وأوله وآخره
+   - عداد الرحلة يمشي مع موقعك، و+ و − يعدّلونه (كل ضغطة 10 م)
+   ================================================================ */
+const RB={off:0, key:'', boxes:[], hide:false, said:{}, lk:'', tk:''};
+try{ RB.paper=localStorage.getItem('kmap-rb-paper'); }catch{}
+const rbEsc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rbRel=(a,b)=>((b-a+540)%360)-180;           // + يمين، − يسار
+const rbDeg=v=>String(Math.round(((v%360)+360)%360)).padStart(3,'0')+'°';
+{ const e=document.createElement('div'); e.id='rbk'; e.className='hide';
+  e.innerHTML='<div id="rbTape"></div><div class="rbo"><div class="rbAdj"><button id="rbP" aria-label="زيد العداد">+</button><button id="rbM" aria-label="نقص العداد">−</button></div>'
+   +'<div class="rbOdo"><small>عداد الرحلة · كم</small><b id="rbOdo">0.00</b></div><div class="rbCap"><small>المطلوب</small><b id="rbCap">—</b><i id="rbOff"></i></div>'
+   +'<div class="rbSpd"><b id="rbSpd">–</b><small>كم/س</small></div></div><div id="rbList"></div>'
+   +'<div class="rbBar"><button id="rbPaper">☀︎ ورق</button><button id="rbHide">🗺 الخريطة بس</button></div>';
+  document.body.append(e);
+  const s=document.createElement('button'); s.id='rbShow'; s.className='hide'; s.textContent='📖 الدفتر'; document.body.append(s); }
+// رسمة التقاطع: الدخول من تحت، والسهم للمخرج، والخطوط الخفيفة شوارع أو دروب ثانية
+function rbTulip({out=0, others=[], round=false, finish=false, track=false}){
+  const c=50, r=34, rd=d=>(d-90)*Math.PI/180, P=(d,l)=>[(c+l*Math.cos(rd(d))).toFixed(1),(c+l*Math.sin(rd(d))).toFixed(1)];
+  const dash=track?' stroke-dasharray="7 5"':''; let s='<svg viewBox="0 0 100 100" aria-hidden="true">';
+  if(round) s+=`<circle cx="${c}" cy="${c}" r="13" fill="none" style="stroke:var(--rbM)" stroke-width="3.5"/>`;
+  others.forEach(d=>{ const [x,y]=P(d,r+6), [x0,y0]=round?P(d,13):[c,c]; s+=`<line x1="${x0}" y1="${y0}" x2="${x}" y2="${y}" style="stroke:var(--rbM)" stroke-width="6" stroke-linecap="round"${dash}/>`; });
+  const [ex,ey]=P(180,r+8), [ix,iy]=round?P(180,13):[c,c];
+  s+=`<line x1="${ex}" y1="${ey}" x2="${ix}" y2="${iy}" style="stroke:var(--rbI)" stroke-width="7" stroke-linecap="round"${dash}/><circle cx="${ex}" cy="${ey}" r="7" style="fill:var(--rbI)"/>`;
+  if(round){ const a1=out>180?out-360:out; let p=''; for(let a=180;a>=a1;a-=10){ const [x,y]=P(a,13); p+=(p?'L':'M')+x+' '+y; } s+=`<path d="${p}" fill="none" style="stroke:var(--rbA)" stroke-width="7" stroke-linecap="round"/>`; }
+  const [ox,oy]=P(out,r), [o0x,o0y]=round?P(out,13):[c,c], [hx,hy]=P(out,r+10), [lx,ly]=P(out-22,r-4), [rx,ry]=P(out+22,r-4);
+  s+=`<line x1="${o0x}" y1="${o0y}" x2="${ox}" y2="${oy}" style="stroke:var(--rbA)" stroke-width="8" stroke-linecap="round"${dash}/><path d="M${hx} ${hy}L${lx} ${ly}L${rx} ${ry}Z" style="fill:var(--rbA)"/>`;
+  if(finish) s+=`<g transform="translate(${hx-7} ${hy-24})"><rect width="2.5" height="20" style="fill:var(--rbI)"/><path d="M2.5 0h13v9h-13z" style="fill:var(--rbA)"/></g>`;
+  return s+'</svg>';
+}
+// شريط البوصلة
+function rbTapeSvg(hd, need){
+  const W=360, H=46, px=2.6, cx=W/2, lab={0:'ش',90:'ق',180:'ج',270:'غ'}; let t='';
+  for(let d=Math.floor((hd-72)/5)*5; d<=hd+72; d+=5){ const x=(cx+(d-hd)*px).toFixed(1), n=((d%360)+360)%360, m=n%30===0;
+    t+=`<rect x="${x}" y="${m?27:34}" width="${m?2:1}" height="${m?14:7}" style="fill:var(--rbA)" opacity="${m?1:.5}"/>`;
+    if(m) t+=`<text x="${x}" y="22" text-anchor="middle" font-family="${lab[n]?'Cairo':'Orbitron'}" font-weight="900" font-size="${lab[n]?16:11}" style="fill:${n===0?'#ff4a3d':lab[n]?'var(--rbI)':'var(--rbM)'}">${lab[n]||n}</text>`; }
+  if(need!=null){ const off=rbRel(hd,need); let x=cx+off*px; const edge=x<14||x>W-14; x=Math.max(14,Math.min(W-14,x));
+    t+= edge ? `<path d="M${x+(off<0?-9:9)} 40L${x} 33L${x} 46Z" style="fill:var(--rbA)"/>` : `<path d="M${x-9} 46L${x} 35L${x+9} 46Z" style="fill:var(--rbA)"/>`; }
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${t}<path d="M${cx-28} 0H${cx+28}V15L${cx} 23L${cx-28} 15Z" style="fill:var(--rbI)"/><text x="${cx}" y="13" text-anchor="middle" font-family="Orbitron" font-weight="900" font-size="13" style="fill:var(--rbB)">${rbDeg(hd)}</text><rect x="${cx-1}" y="23" width="2" height="23" style="fill:var(--rbI)"/></svg>`;
+}
+// مربعات المدينة
+function rbCity(rt){
+  const out=[];
+  (rt.steps||[]).forEach((s,i)=>{ const m=s.maneuver||{};
+    if(i===0 || m.type==='depart'){ out.push({a:0, cap:m.bearing_after??null, t:{out:0,others:[]}, w:'انطلق', k:'start'}); return; }
+    const bb=m.bearing_before??0, ba=m.bearing_after??bb, it=(s.intersections||[])[0]||{}, arr=m.type==='arrive';
+    const others=(it.bearings||[]).filter((b,j)=>j!==it.in && j!==it.out).map(b=>(rbRel(bb,b)+360)%360);
+    out.push({a:s.start, cap:arr?null:ba, t:{out:arr?0:(rbRel(bb,ba)+360)%360, others:arr?[]:others, round:/roundabout|rotary/.test(m.type), finish:arr}, w:arr?'وصلت':instr(s), k:arr?'end':'turn', dg:''}); });
+  return out;
+}
+// مربعات البر من الدرب
+function rbTrack(f){
+  const rt=f.rt, c=rt.geometry.coordinates, cum=rt.cum, L=rt.distance; if(!c || c.length<2 || !(L>0)) return [];
+  const at=a=>{ a=Math.max(0,Math.min(L,a)); const i=Math.max(1,idxAt(cum,a)); const sg=(cum[i]-cum[i-1])||1, t=(a-cum[i-1])/sg; return [c[i-1][0]+(c[i][0]-c[i-1][0])*t, c[i-1][1]+(c[i][1]-c[i-1][1])*t]; };
+  const hdg=(a,b)=>bearing(at(a),at(b));
+  const out=[{a:0, cap:hdg(0,Math.min(80,L)), t:{out:0,others:[],track:true}, w:f.reverse?'بداية الرجعة':'بداية الدرب', k:'start'}];
+  const cand=[]; for(let a=80; a<L-80; a+=20){ const d=rbRel(hdg(a-80,a),hdg(a,a+80)); if(Math.abs(d)>=35) cand.push({a,d}); }
+  cand.sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)); const pick=[]; for(const x of cand) if(pick.every(p=>Math.abs(p.a-x.a)>=150)) pick.push(x);
+  pick.forEach(x=>{ const ad=Math.abs(x.d); out.push({a:x.a, cap:hdg(x.a,x.a+80), t:{out:(Math.round(x.d)+360)%360,others:[],track:true}, w:(x.d>0?'يمين':'يسار')+(ad>=100?' قوية':''), k:'turn', dg:ad>=100?'!':''}); });
+  (f.t.marks||[]).forEach(m=>{ const p=projR(rt,m.ll,0,Infinity); if(!(p.d<=150)) return; const k=KINDS[m.k]?m.k:'pin';
+    out.push({a:p.along, cap:p.along<L-20?hdg(p.along,p.along+80):null, t:{out:0,others:[],track:true}, w:m.n, ic:KINDS[k][0], dg:k==='dune'?'!!':k==='stuck'?'!':'', k:'mark'}); });
+  out.push({a:L, cap:null, t:{out:0,others:[],finish:true,track:true}, w:f.reverse?'أول الدرب':'آخر الدرب', k:'end'});
+  return out.sort((x,y)=>x.a-y.a);
+}
+function rbWords(x){
+  if(x.k==='end') return x.w; if(x.k==='mark') return x.w+(x.dg?'، انتبه':'');
+  const r=rbRel(0,x.t.out), w=Math.abs(r)<25?'كمّل سيدا':(r>0?'يمين':'يسار')+(Math.abs(r)>=100?' قوية':'');
+  return w+(x.cap!=null?'، اتجاه '+Math.round(x.cap):'');
+}
+function rbData(){
+  if(S.nav && S.routes[S.ri] && S.routes[S.ri].steps){ const rt=S.routes[S.ri], k='n'+S.ri+'|'+Math.round(rt.distance);
+    if(RB.key!==k){ RB.key=k; RB.boxes=rbCity(rt); RB.off=0; RB.said={}; RB.lk=''; } return {along:S.ui?S.ui.along:0, city:true}; }
+  if(T.fol && T.fol.mode==='trk' && T.fol.rt){ const f=T.fol, k='t'+f.t.id+(f.reverse?'r':'');
+    if(RB.key!==k){ RB.key=k; RB.boxes=rbTrack(f); RB.off=0; RB.said={}; RB.lk=''; } return {along:f.along??0, city:false}; }
+  RB.key=''; return null;
+}
+function rbBox(x,i,now,to,p,near){
+  const lv=x.dg?x.dg.length:0;
+  return `<div class="rbx${now?' now':''}${near?' near':''} dg${lv}"><div class="d"><span class="n">${i+1}</span><b>${(x.a/1000).toFixed(2)}</b>${p?`<span>${((x.a-p.a)/1000).toFixed(2)}</span><em>من اللي قبله</em>`:''}</div>`
+   +`<div class="t">${rbTulip(x.t)}</div><div class="x">${x.cap!=null?`<div class="c">${rbDeg(x.cap)}</div>`:''}${x.ic?`<div class="ic">${x.ic}</div>`:''}${lv?`<div class="dgm">${x.dg}</div>`:''}<div class="w">${rbEsc(x.w)}</div></div>`
+   +`${now&&to!=null?`<div class="togo">باقي ${fmtDist(Math.max(0,to))}</div>`:''}</div>`;
+}
+function rbTick(){
+  const d=rbData(), b=document.body, on=!!d && !RB.hide;
+  b.classList.toggle('rb',on); $('rbk').classList.toggle('hide',!on); $('rbShow').classList.toggle('hide',!(d && RB.hide));
+  if(!on || !RB.boxes.length) return;
+  const hr=new Date().getHours(), paper=RB.paper ? RB.paper==='1' : (hr>=6 && hr<17);
+  b.classList.toggle('rbpaper',paper); setT($('rbPaper'), paper?'🌙 ليل':'☀︎ ورق');
+  setT($('rbOdo'), (Math.max(0,d.along+RB.off)/1000).toFixed(2)); setT($('rbSpd'), UI.kmh!=null?String(UI.kmh):'–');
+  const bx=RB.boxes; let i=bx.findIndex(x=>x.a>d.along+5); if(i<0) i=bx.length-1;
+  const cur=bx[i], nxt=bx[i+1], prev=bx[i-1], need=prev&&prev.cap!=null?prev.cap:cur.cap;
+  setT($('rbCap'), need!=null?rbDeg(need):'—');
+  const hd=UI.hd!=null?UI.hd:map.getBearing(), off=need!=null?rbRel(hd,need):0;
+  setT($('rbOff'), Math.abs(off)>20 ? (off>0?'↱ ':'↰ ')+Math.round(Math.abs(off))+'°' : '');
+  const tk=Math.round(hd)+'|'+Math.round(need??-1)+'|'+paper; if(tk!==RB.tk){ RB.tk=tk; $('rbTape').innerHTML=rbTapeSvg(((hd%360)+360)%360, need); }
+  const to=cur.a-d.along, near=to<300 && cur.dg, lk=i+'|'+Math.round(to/10)+'|'+near;
+  if(lk!==RB.lk){ RB.lk=lk; $('rbList').innerHTML=rbBox(cur,i,true,to,prev,near)+(nxt?rbBox(nxt,i+1,false,null,cur,false):''); }
+  if(!d.city) [[300,'a'],[60,'b']].forEach(([m,t])=>{ const k=i+t; if(to<=m && to>m-150 && !RB.said[k]){ RB.said[k]=1; say((t==='a'?'بعد '+fmtDist(to,true)+'، ':'')+rbWords(cur)); } });
+}
+{ const step=v=>{ RB.off+=v; RB.lk=''; rbTick(); };
+  for(const [id,v] of [['rbP',10],['rbM',-10]]){ const e=$(id); let tm=null, iv=null;
+    const end=()=>{ clearTimeout(tm); clearInterval(iv); tm=iv=null; };
+    e.addEventListener('pointerdown', ev=>{ ev.preventDefault(); step(v); tm=setTimeout(()=>{ iv=setInterval(()=>step(v*5),120); },450); });
+    ['pointerup','pointercancel','pointerleave'].forEach(t=>e.addEventListener(t,end)); }
+  $('rbHide').onclick=()=>{ RB.hide=true; rbTick(); }; $('rbShow').onclick=()=>{ RB.hide=false; RB.lk=''; RB.tk=''; rbTick(); };
+  $('rbPaper').onclick=()=>{ const now=document.body.classList.contains('rbpaper'); RB.paper=now?'0':'1'; try{ localStorage.setItem('kmap-rb-paper',RB.paper); }catch{} RB.tk=''; rbTick(); };
+  setInterval(rbTick,500); }
 }
 </script>
 </body>
