@@ -1517,8 +1517,11 @@ async function gSeal(o){ const iv=crypto.getRandomValues(new Uint8Array(12));
   const out=new Uint8Array(12+ct.length); out.set(iv); out.set(ct,12); return out; }
 async function gOpen(buf){ const u=new Uint8Array(buf); if(u.length<29) return null;
   try{ return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:u.slice(0,12)}, G.key, u.slice(12)))); }catch{ return null; } }
-async function gSend(o){ if(!G.cli || !G.on) return; o.id=G.id; o.n=G.name; o.c=G.col;
-  try{ G.cli.publish(G.topic, await gSeal(o), {qos:0, retain:false}); }catch{} }
+async function gSend(o){ if(!G.cli || !G.on) return; o.id=G.id; o.n=G.name; o.c=G.col; o.at=Date.now();
+  try{ const b=await gSeal(o); G.cli.publish(G.topic, b, {qos:o.t==='v'?1:0, retain:false});
+    // آخر مكان لكل واحد يظل محفوظ عند السيرفر، فاللي يدخل أو يرجع للبرنامج يشوفه حتى لو صاحبه طالع
+    if(o.t==='p' && Date.now()-(G.retAt||0)>=10000){ G.retAt=Date.now(); G.cli.publish(G.topic+'/m/'+G.id, await gSeal({...o, pts:thin(G.trail,300)}), {qos:1, retain:true}); }
+    if(o.t==='off' || o.t==='bye'){ G.retAt=0; G.cli.publish(G.topic+'/m/'+G.id, new Uint8Array(0), {qos:1, retain:true}); } }catch{} }
 function gLib(){ if(window.mqtt) return Promise.resolve(window.mqtt);
   return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=G_LIB; s.onload=()=>window.mqtt?ok(window.mqtt):no(new Error('lib')); s.onerror=()=>no(new Error('lib')); document.head.append(s); }); }
 
@@ -1530,26 +1533,29 @@ $('gNew').onclick = () => { const a=crypto.getRandomValues(new Uint32Array(4)); 
 $('gJoin').onclick = () => { const c=normCode($('gIn').value); if(!G_RE.test(c)) return toast('الرمز حرف من A إلى E، ورقمين، وحرف من A إلى E. مثل C23B'); grpJoin(c,false); };
 $('gIn').addEventListener('keydown', e => { if(e.key==='Enter') $('gJoin').onclick(); });
 
-async function grpJoin(code, isNew){
+async function grpJoin(code, isNew, opts){
   if(!GRP_ON || G.on || G.busy) return;
   if(!navigator.onLine) return toast('الجروب يحتاج نت');
   if(!crypto.subtle) return toast('هالمتصفح ما يدعم الجروب');
-  const nm=(prompt('اسمك يطلع لربعك بالجروب', localStorage.getItem('kmapName')||'')||'').trim().slice(0,20); if(!nm) return;
+  const saved=gSaved(), auto=saved && saved.code===code && opts && opts.auto;
+  const nm=(auto ? (localStorage.getItem('kmapName')||'') : (prompt('اسمك يطلع لربعك بالجروب', localStorage.getItem('kmapName')||'')||'')).trim().slice(0,20); if(!nm) return;
   localStorage.setItem('kmapName', nm);
   gUnlockAudio(); G.busy=true; $('gStat').textContent='أتصل…';
   try{
     const [mq, k]=await Promise.all([gLib(), grpKeys(code)]);
-    Object.assign(G,{code, name:nm, id:Math.random().toString(36).slice(2,10), key:k.key, topic:k.topic, mem:new Map(), trail:[], col:'', on:true, gen:G.gen+1});
-    const will=await gSeal({t:'bye', id:G.id});
-    G.cli=mq.connect(G_BROKER,{clientId:'kmap_'+G.id, clean:true, connectTimeout:10000, reconnectPeriod:3000, keepalive:30, timerVariant:'native',
+    let gid=null; try{ gid=localStorage.getItem('kmap-gid-'+code); }catch{} if(!/^[a-z0-9]{8}$/.test(gid||'')){ gid=Math.random().toString(36).slice(2,10).padEnd(8,'0'); try{ localStorage.setItem('kmap-gid-'+code,gid); }catch{} }
+    Object.assign(G,{code, name:nm, id:gid, key:k.key, topic:k.topic, mem:new Map(), trail:[], col:'', on:true, gen:G.gen+1});
+    const will=await gSeal({t:'away', id:G.id, at:Date.now()});
+    G.cli=mq.connect(G_BROKER,{clientId:'kmap_'+G.id, clean:false, connectTimeout:10000, reconnectPeriod:3000, keepalive:30, timerVariant:'native',
       will:{topic:G.topic, payload:will, qos:0, retain:false}});
-    G.cli.on('message', (t,buf) => gMsg(buf));
-    G.cli.on('connect', () => { G.cli.subscribe(G.topic,{qos:0}); gSend({t:'hi'}); grpUI(); });
+    G.cli.on('message', (t,buf) => gMsg(buf,t));
+    G.cli.on('connect', () => { G.cli.subscribe({[G.topic]:{qos:1}, [G.topic+'/m/+']:{qos:1}}); gSend({t:'hi'}); if(G.share && G.me) gSend({t:'p', ll:G.me, h:null, s:null}); grpUI(); });
     G.cli.on('reconnect', () => grpUI()); G.cli.on('offline', () => grpUI()); G.cli.on('close', () => grpUI());
     await new Promise((ok,no)=>{ const tm=setTimeout(()=>no(new Error('timeout')),15000); G.cli.once('connect',()=>{clearTimeout(tm);ok();}); });
     await sleepMs(1500);                               // نشوف الألوان اللي مأخوذة
     const used=new Set([...G.mem.values()].map(m=>m.c)); G.col=GCOL.find(c=>!used.has(c)) || GCOL[Math.floor(Math.random()*GCOL.length)];
-    gSend({t:'hi'}); wakeOn(); clearInterval(G.tick); G.tick=setInterval(gRender, 10000);
+    gSend({t:'hi'}); wakeOn(); clearInterval(G.tick); G.tick=setInterval(gRender, 10000); gSave();
+    if(auto && saved.share && !G.share) $('gMe').onclick();
     toast(isNew ? 'فتحت الجروب. أرسل الرمز لربعك' : 'دخلت الجروب');
   }catch(e){ grpEnd(); toast('ما قدرت أتصل بالجروب. تأكد من النت وجرب مرة ثانية'); }
   G.busy=false; grpUI(); gRender();
@@ -1564,7 +1570,10 @@ function grpEnd(){ if(G.follow) grpFollow(null);
   try{ G.cli?.end(true); }catch{} G.cli=null; G.on=false; G.key=null; G.mem=new Map(); G.trail=[]; G.me=null; G.q=[];
   map.getSource('grp')?.setData(fc([])); wakeOff(); grpUI();
 }
-$('gLeave').onclick = async () => { if(!confirm('تطلع من الجروب؟ ربعك ما بيشوفون مكانك بعدها.')) return; await gSend({t:'bye'}); await sleepMs(300); grpEnd(); };
+$('gLeave').onclick = async () => { if(!confirm('تطلع من الجروب؟ ربعك ما بيشوفون مكانك بعدها.')) return; await gSend({t:'bye'}); await sleepMs(400); try{ localStorage.removeItem('kmap-grp'); }catch{} grpEnd(); };
+// الجروب ينحفظ بالجهاز: إذا سفاري سكّر الصفحة وانت طالع، ترجع تدخل بروحك وتكمل تشارك مكانك
+function gSaved(){ try{ const o=JSON.parse(localStorage.getItem('kmap-grp')||'null'); return o && G_RE.test(o.code) && Date.now()-o.at<12*3600e3 ? o : null; }catch{ return null; } }
+function gSave(){ if(!G.on) return; try{ localStorage.setItem('kmap-grp', JSON.stringify({code:G.code, share:!!G.share, at:Date.now()})); }catch{} }
 $('gShare').onclick = async () => {
   const url=location.origin+location.pathname+'#ch='+G.code, text='ادخل جروبي بخريطة الكويت 3D. رمز الجروب: '+fmtCode(G.code);
   try{ if(navigator.share){ await navigator.share({title:'جروب', text, url}); return; } }catch(e){ if(e.name==='AbortError') return; }
@@ -1574,8 +1583,8 @@ $('gShare').onclick = async () => {
 /* ----- مكاني ----- */
 $('gMe').onclick = () => {
   if(!G.on) return;
-  if(G.share){ G.share=false; if(G.watch!=null) GEO.clear(G.watch); G.watch=null; gSend({t:'off'}); grpUI(); gRender(); return; }
-  G.share=true; grpUI();
+  if(G.share){ G.share=false; if(G.watch!=null) GEO.clear(G.watch); G.watch=null; gSend({t:'off'}); gSave(); grpUI(); gRender(); return; }
+  G.share=true; gSave(); grpUI();
   G.watch=GEO.watch(gFix, e => { if(e.code===1){ G.share=false; grpUI(); toast('لازم تسمح بالموقع للمتصفح من الإعدادات'); } },
     {enableHighAccuracy:true, maximumAge:2000, timeout:30000});
 };
@@ -1589,12 +1598,19 @@ function gFix(p){
 function thin(pts, n){ if(pts.length<=n) return pts; const k=pts.length/n, o=[]; for(let i=0;i<n;i++) o.push(pts[Math.floor(i*k)]); o.push(pts[pts.length-1]); return o; }
 
 /* ----- الرسايل ----- */
-async function gMsg(buf){
-  const m=await gOpen(buf); if(!m || typeof m.id!=='string' || m.id===G.id) return;
+async function gMsg(buf, topic){
+  const ret=topic && topic.startsWith(G.topic+'/m/'), rid=ret ? topic.slice(G.topic.length+3) : null;
+  if(ret && (!buf || !buf.length)){ if(rid!==G.id){ const x=G.mem.get(rid); if(x && x.away){ G.mem.delete(rid); gRender(); } } return; }
+  const m=await gOpen(buf); if(!m || typeof m.id!=='string' || m.id===G.id || (ret && m.id!==rid)) return;
+  if(ret){ let x=G.mem.get(m.id); if(x && x.ts>=(m.at||0)) return; if(!x){ x={n:'', c:'#999', ll:null, trail:[], ts:0, away:true}; G.mem.set(m.id,x); }
+    x.n=String(m.n||'؟').slice(0,20); if(/^#[0-9a-f]{6}$/i.test(m.c||'')) x.c=m.c; const at=Math.min(Date.now(), +m.at||Date.now()); x.ts=at; if(Date.now()-at>60000) x.away=true;
+    if(Array.isArray(m.pts)){ const pts=m.pts.filter(a=>Array.isArray(a) && okLL(a)).slice(-1000); if(pts.length>x.trail.length) x.trail=pts; }
+    if(Array.isArray(m.ll) && okLL(m.ll)){ x.ll=m.ll; if(!x.trail.length) x.trail.push(m.ll); } gRender(); return; }
+  if(m.t==='away'){ const x=G.mem.get(m.id); if(x){ x.away=true; gRender(); } return; }
   if(m.t==='bye'){ if(G.follow===m.id) grpFollow(null); const x=G.mem.get(m.id); G.mem.delete(m.id); if(x) toast(x.n+' طلع من الجروب'); gRender(); return; }
   let x=G.mem.get(m.id); const fresh=!x;
   if(!x){ x={n:'', c:'#999', ll:null, trail:[], ts:0}; G.mem.set(m.id,x); }
-  x.n=String(m.n||'؟').slice(0,20); if(/^#[0-9a-f]{6}$/i.test(m.c||'')) x.c=m.c; x.ts=Date.now();
+  x.n=String(m.n||'؟').slice(0,20); if(/^#[0-9a-f]{6}$/i.test(m.c||'')) x.c=m.c; x.ts=Date.now(); x.away=false;
   const okP=a=>Array.isArray(a) && okLL(a);
   if(m.t==='hi'){ if(fresh && G.col) toast(x.n+' دخل الجروب');
     if(G.col) gSend(G.share && G.me ? {t:'tr', pts:thin(G.trail,400), ll:G.me} : {t:'here'}); }
@@ -1622,7 +1638,8 @@ function gRender(){
   if(G.on && G.trail.length>1 && G.col) f.push({type:'Feature',properties:{c:G.col},geometry:{type:'LineString',coordinates:G.trail}});
   for(const x of G.mem.values()){
     if(x.trail.length>1) f.push({type:'Feature',properties:{c:x.c},geometry:{type:'LineString',coordinates:x.trail}});
-    if(x.ll) f.push({type:'Feature',properties:{c:x.c, n:x.n, old:now-x.ts>120000},geometry:{type:'Point',coordinates:x.ll}}); }
+    if(x.ll){ const ago=Math.round((now-x.ts)/60000), old=!!x.away || now-x.ts>120000;
+      f.push({type:'Feature',properties:{c:x.c, n:old && ago>=1 ? x.n+' · قبل '+(ago<60?ago+' د':Math.round(ago/60)+' س') : x.n, old},geometry:{type:'Point',coordinates:x.ll}}); } }
   map.getSource('grp')?.setData(fc(f)); if(!$('grp').classList.contains('hide')) grpList();
 }
 function grpList(){
@@ -1631,7 +1648,7 @@ function grpList(){
     const b=document.createElement('b'); b.textContent=n; const s=document.createElement('span'); s.className='mute small'; s.textContent=info; r.append(i,b,s); box.append(r); return r; };
   if(G.col) row(G.col, G.name+' (انت)', G.share?'تشارك مكانك':'مكانك مخفي');
   for(const [id,x] of G.mem){ const ago=Math.round((now-x.ts)/60000);
-    const info = x.talk ? '🔊 يتكلم' : !x.ll ? 'مكانه مخفي' : (G.me ? fmtDist(dist(G.me,x.ll))+' عنك' : 'يشارك مكانه')+(ago>=2?' · قبل '+ago+' د':'');
+    const info = x.talk ? '🔊 يتكلم' : !x.ll ? 'مكانه مخفي' : (G.me ? fmtDist(dist(G.me,x.ll))+' عنك' : 'يشارك مكانه')+(x.away||ago>=2?' · آخر ظهور قبل '+(ago<1?'أقل من دقيقة':ago<60?ago+' د':Math.round(ago/60)+' س'):'');
     const r=row(x.c, x.n, info); if(x.ll){ r.style.cursor='pointer'; r.onclick=()=>map.flyTo({center:x.ll, zoom:Math.max(map.getZoom(),14)}); }
     if(x.ll || G.follow===id){ const f=document.createElement('button'); f.className='btn small gf'+(G.follow===id?' go':''); f.textContent=G.follow===id?'📡 وقّف':'📡 خذ مكانه'; f.onclick=e=>{ e.stopPropagation(); grpFollow(G.follow===id?null:id); }; r.append(f); } }
   if(!G.mem.size) { const d=document.createElement('div'); d.className='mute small'; d.style.marginTop='8px'; d.textContent='ما فيه أحد غيرك للحين. أرسل الرمز لربعك.'; box.append(d); }
@@ -1644,7 +1661,12 @@ function grpUI(){
   $('gMe').textContent = G.share ? '⏹ وقّف مشاركة مكاني' : '📍 شارك مكاني'; $('gMe').classList.toggle('go', !G.share);
   const st = G.cli && G.cli.connected ? 'متصل' : 'أحاول أتصل…'; $('gStat').textContent = st; grpList();
 }
-document.addEventListener('visibilitychange', () => { if(document.visibilityState==='visible' && G.on && G.col){ try{ if(!G.cli.connected) G.cli.reconnect(); }catch{} gSend({t:'hi'}); } });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState==='hidden' && G.on && G.share && G.me){ G.retAt=0; gSend({t:'p', ll:G.me, h:null, s:null}); return; }   // قبل ما سفاري ينيّم الصفحة نحفظ آخر مكانك وخط سيرك عند السيرفر
+  if(document.visibilityState!=='visible' || !G.on || !G.col) return;
+  try{ if(!G.cli.connected) G.cli.reconnect(); }catch{} gSend({t:'hi'});
+  if(G.share){ G.sentAt=0; GEO.get(p=>gFix(p), ()=>{}, {enableHighAccuracy:true, maximumAge:5000, timeout:15000}); } });
+// إذا سفاري سكّر الصفحة وانت بالجروب، أول ما تفتحها ترجع للجروب بروحك
+setTimeout(()=>{ const sv=gSaved(); if(GRP_ON && sv && !G.on && !G.busy && localStorage.getItem('kmapName')) grpJoin(sv.code,false,{auto:true}); }, 1500);
 
 /* ----- الصوت: اضغط وتكلم ----- */
 function gUnlockAudio(){ try{ if(!G.audio){ G.audio=new Audio(); G.audio.playsInline=true; }
