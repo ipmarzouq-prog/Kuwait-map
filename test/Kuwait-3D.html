@@ -606,6 +606,15 @@ map.on('load', () => {
   locate(true);
 });
 
+/* ===== مواقع بيانات الشوارع: الأول مسموح للتطبيقات، والثاني للضرورة بس ===== */
+const OVH=['https://overpass.private.coffee/api/interpreter?data=','https://overpass-api.de/api/interpreter?data='], OVX=[0,0];
+async function ovp(q, ms=15000){ let err=new Error('all down'); const now=Date.now(), up=[0,1].filter(i=>OVX[i]<now);
+  for(const i of up){ const c=new AbortController(), t=setTimeout(()=>c.abort(),ms);
+    try{ const r=await fetch(OVH[i]+encodeURIComponent(q),{signal:c.signal}); if(!r.ok) throw new Error('http '+r.status); const j=await r.json();
+      if(!Array.isArray(j.elements) || /error|timed out/i.test(j.remark||'')) throw new Error(j.remark||'bad'); OVX[i]=0; return j; }        // الموقع أحياناً يرد «تمام» وداخله خطأ
+    catch(e){ err=e; if(navigator.onLine) OVX[i]=Date.now()+(i?60000:20000); } finally{ clearTimeout(t); } }
+  throw err; }
+const ovpUrl=async(u,ms)=>new Response(JSON.stringify(await ovp(decodeURIComponent(u.split('?data=')[1]),ms)),{headers:{'Content-Type':'application/json'}});
 /* ===== تحميل حدود السرعة (Overpass) ===== */
 let spdBox=null, spdT, spdFeats=[];
 map.on('moveend', () => { if(K.run) return; clearTimeout(spdT); spdT=setTimeout(loadSpeeds, S.nav?2500:700); });
@@ -617,7 +626,7 @@ async function loadSpeeds(){
   const dx=(e-w)*.5, dy=(n-so)*.5, box=[w-dx,so-dy,e+dx,n+dy];
   const q=`[out:json][timeout:20];way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street|service|motorway_link|trunk_link|primary_link|secondary_link)$"]["maxspeed"](${box[1]},${box[0]},${box[3]},${box[2]});out geom;`;
   try{
-    const r=await (await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q))).json();
+    const r=await ovp(q,22000);
     spdFeats = r.elements.filter(x=>x.geometry).map(x=>({type:'Feature',
       properties:{sp:parseInt(x.tags.maxspeed)||0, hw:x.tags.highway},
       geometry:{type:'LineString',coordinates:x.geometry.map(p=>[p.lon,p.lat])}})).filter(f=>f.properties.sp>0);
@@ -1653,6 +1662,7 @@ function urlsFor(boxes){
   layer(EOX,6,10,[KW]); layer(EOX,11,14,boxes); // صور القمر الصناعي
   layer(DEM,7,10,[KW]); layer(DEM,11,12,boxes); // التضاريس
   brTilesFor(boxes).forEach(u=>urls.add(u));          // ماركات المحلات
+  { const rs=[...new Set(boxes.flatMap(rtIn))]; if(rs.length>120) urls.part=true; rs.slice(0,120).forEach(k=>urls.add(rtURL(k))); }      // الشوارع المجسمة
   urls.add(PL.url);                                     // أسامي مناطق البر
   urls.add('https://tiles.openfreemap.org/styles/liberty'); if(vurl) urls.add(vurl);
   if(st.glyphs){ const fonts=new Set(); st.layers.forEach(l=>{ let f=l.layout && l.layout['text-font']; if(Array.isArray(f) && f[0]==='literal') f=f[1];
@@ -1661,24 +1671,25 @@ function urlsFor(boxes){
       urls.add(st.glyphs.replace('{fontstack}',f).replace('{range}',r)); }
   const sp = typeof st.sprite==='string' ? [st.sprite] : (st.sprite||[]).map(s=>s.url);
   for(const s of sp) ['.json','.png','@2x.json','@2x.png'].forEach(e=>urls.add(s+e));
-  return [...urls];
+  const list=[...urls]; list.part=urls.part; return list;
 }
+const isRt=u=>u.startsWith('https://kmap.local/');
 async function download(urls, label){
   if(!urls) return toast('الخريطة للحين ما حمّلت، انتظر شوي');
   if(!('caches' in window)) return toast('هالمتصفح ما يدعم الحفظ بدون نت');
   if(T.dl) return toast('فيه تحميل شغال');
   if(!navigator.onLine) return toast('تحتاج نت عشان تحمّل');
   const cache=await caches.open('kmap-offline'), todo=[];
-  for(const u of urls) if(!(await cache.match(tileKey(u)))) todo.push(u);
+  for(const u of urls) if(!(await (isRt(u)?caches:cache).match(tileKey(u)))) todo.push(u);
   if(!todo.length) return toast('الخريطة هني محفوظة من قبل ✓');
   if(todo.length>8000) return toast('المنطقة كبيرة وايد، قرّب أكثر وحمّل على أجزاء');
   const mb=Math.max(1,Math.round(todo.length*22/1024));
-  if(!confirm(label+'\n\nبحمّل '+todo.length+' قطعة (تقريباً '+mb+' ميجا) مع صور القمر الصناعي. الأفضل على واي فاي. أكمل؟')) return;
+  if(!confirm(label+'\n\nبحمّل '+todo.length+' قطعة (تقريباً '+mb+' ميجا) مع صور القمر الصناعي.'+(urls.part?' المنطقة كبيرة، فالشوارع المجسمة بتنحفظ لجزء منها.':'')+' الأفضل على واي فاي. أكمل؟')) return;
   try{ await navigator.storage?.persist?.(); }catch{}
   T.dl={n:0, fail:0, all:todo.length, stop:false}; dlUI(); wakeOn();
-  const slow=todo.filter(u=>u.includes('overpass-api.de')), fast=todo.filter(u=>!u.includes('overpass-api.de'));
+  const isSlow=u=>isRt(u)||u.includes('overpass-api.de'), slow=todo.filter(isSlow), fast=todo.filter(u=>!isSlow(u));
   let i=0; const worker = async (list, one) => { while(i<list.length && !T.dl.stop){ const u=list[i++];
-    try{ const r=await fetch(u,{cache:'no-store'}); if(r.ok) await cache.put(tileKey(u), r); else if(r.status!==404) T.dl.fail++; }catch{ T.dl.fail++; }
+    try{ if(isRt(u)){ await rtSave(u.split('/').pop()); if(!(await caches.match(u))) T.dl.fail++; } else { const r=u.includes('overpass-api.de')?await ovpUrl(u,60000):await fetch(u,{cache:'no-store'}); if(r.ok) await cache.put(tileKey(u), r); else if(r.status!==404) T.dl.fail++; } }catch{ T.dl.fail++; }
     T.dl.n++; dlUI(); if(one) await new Promise(r=>setTimeout(r,1200)); } };
   await Promise.all(Array.from({length:6}, ()=>worker(fast,false))); i=0; await worker(slow,true);
   const d=T.dl; T.dl=null; $('prog').classList.add('hide'); wakeOff();
@@ -1698,7 +1709,7 @@ $('tArea').onclick = () => {
 };
 async function storeInfo(){ try{ const e=await navigator.storage.estimate(); $('tStore').textContent='المحفوظ بالجهاز: '+Math.round((e.usage||0)/1048576)+' ميجا'; }catch{} }
 $('tClear').onclick = async () => { if(!confirm('أمسح الخريطة المحفوظة بدون نت؟ دروبك ما تنمسح.')) return;
-  await caches.delete('kmap-offline'); await caches.delete('kmap-tiles'); toast('مسحت الخريطة المحفوظة'); storeInfo(); };
+  await caches.delete('kmap-offline'); await caches.delete('kmap-tiles'); await caches.delete('kmap-roads'); toast('مسحت الخريطة المحفوظة'); storeInfo(); };
 
 /* ----- النت ----- */
 const netUI = () => $('net').classList.toggle('hide', navigator.onLine);
@@ -1884,7 +1895,7 @@ async function brLoad(){
   for(const u of urls){
     try{
       let r = await caches.match(u);
-      if(!r && navigator.onLine){ const net=await fetch(u); if(net.ok){ (await caches.open('kmap-brands')).put(u, net.clone()).catch(()=>{}); r=net; } }
+      if(!r && navigator.onLine){ const net=await ovpUrl(u,30000); if(net.ok){ (await caches.open('kmap-brands')).put(u, net.clone()).catch(()=>{}); r=net; } }
       if(!r) continue;
       const j=await r.json(); BR.loaded.add(u);
       for(const e of j.elements||[]){ const t=e.tags||{}, wd=String(t['brand:wikidata']||'').split(';')[0].trim();
@@ -2056,7 +2067,7 @@ async function plLoad(){
   if(PL.done || PL.busy) return; PL.busy=true;
   try{
     let r=await caches.match(PL.url); const age=Date.now()-(+localStorage.getItem('kmapPlacesAt')||0);
-    if((!r || age>30*864e5) && navigator.onLine){ try{ const net=await fetch(PL.url); if(net.ok){ (await caches.open('kmap-brands')).put(PL.url, net.clone()).catch(()=>{}); localStorage.setItem('kmapPlacesAt', Date.now()); r=net; } }catch{} }
+    if((!r || age>30*864e5) && navigator.onLine){ try{ const net=await ovpUrl(PL.url,90000); if(net.ok){ (await caches.open('kmap-brands')).put(PL.url, net.clone()).catch(()=>{}); localStorage.setItem('kmapPlacesAt', Date.now()); r=net; } }catch{} }
     if(r){ const f=plFeatures(await r.json()); map.getSource('dnames')?.setData(fc(f)); PL.done=true; }
   }catch{}
   PL.busy=false;
@@ -2194,7 +2205,7 @@ function uiPad(){ if(document.body.classList.contains('mini')) return {top:inner
 function uiSpeed(){ if(UI.W!=null || !navigator.geolocation) return;
   UI.W=navigator.geolocation.watchPosition(p=>{ const c=p.coords; if(S.sim || D.demo) return; const m=driveMotion(c,p.timestamp); UI.kmh=m.sp==null?null:Math.round(m.sp*3.6); UI.hd=m.hd;
     if(!S.nav && !T.rec && !T.fol){ S.me=m.ll; car.setLngLat(S.me).addTo(map); if(m.hd!=null) car.setRotation(m.hd); }
-    D.err=''; D.fix=Date.now(); D.acc=c.accuracy; driveFix(m, c.accuracy);
+    D.err=''; D.fix=Date.now(); D.acc=c.accuracy; if(!D.on && !S.nav && c.accuracy<200 && !RT.m.has(rtKey(m.ll))){ RT.at=null; if(!((RT.bad.get(rtKey(m.ll))?.t||0)>Date.now())) rtGet(rtKey(m.ll)); } driveFix(m, c.accuracy);
   }, e=>{ D.err=e.code===1?'no':'weak'; if(e.code===1){ navigator.geolocation.clearWatch(UI.W); UI.W=null; } goTick(); }, {enableHighAccuracy:true, maximumAge:1500, timeout:20000}); }
 function uiSpeedOff(){ if(UI.W!=null) navigator.geolocation.clearWatch(UI.W); UI.W=null; UI.kmh=null; }
 document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'?uiSpeed():uiSpeedOff());
@@ -2393,15 +2404,43 @@ const isBig=c=>/^(motorway|trunk|primary)/.test(c);
 function driveZoom(){ const k=UI.kmh||0; return 20-Math.min(1,Math.max(0,(k-30)/90))*.7; }
 const driving=()=>D.on||D.demo||S.nav;
 
-/* ----- بيانات الشوارع حول السيارة ----- */
-async function roadsLoad(ll){
-  if(RD.busy || !navigator.onLine || Date.now()-RD.t<6000) return;
-  const k=Math.cos(rad(ll[1]))*111320, b=RD.box; if(b && ll[0]>b[0]+350/k && ll[0]<b[2]-350/k && ll[1]>b[1]+350/111320 && ll[1]<b[3]-350/111320) return;
-  RD.busy=true; RD.t=Date.now(); const hd=UI.hd, ax=hd==null?0:Math.sin(rad(hd)), ay=hd==null?0:Math.cos(rad(hd));    // أبعد شوي لقدام
-  const bx=(r,o)=>[ll[0]+(ax*o-r)/k, ll[1]+(ay*o-r)/111320, ll[0]+(ax*o+r)/k, ll[1]+(ay*o+r)/111320], bb=x=>`(${x[1]},${x[0]},${x[3]},${x[2]})`, box=bx(1000,400), far=bb(bx(1900,900));
-  const q=`[out:json][timeout:25];(way["highway"~"^(motorway|trunk|primary|secondary|motorway_link|trunk_link|primary_link|secondary_link)$"]${far};way["highway"~"^(tertiary|residential|unclassified|living_street|service|tertiary_link)$"]${bb(box)};node["highway"="traffic_signals"]${bb(box)};node["place"~"^(suburb|neighbourhood|quarter|town|village)$"]${bb(bx(4500,0))};);out body geom;`;
-  try{ const r=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q)); if(r.ok){ const j=await r.json(); RD.box=box; roadsBuild(j.elements||[]); } }catch(e){ console.warn('roads',e); }
-  RD.busy=false; }
+/* ----- بيانات الشوارع: الكويت مربعات (3 كيلو تقريباً). كل مربع ينطلب مرة وحدة، وينحفظ بالتلفون، ونطلب اللي قدامك قبل لا توصله ----- */
+const RT={g:.03, m:new Map(), run:new Set(), q:[], bad:new Map(), said:0, dirty:false, old:30*864e5};
+const rtKey=ll=>Math.floor(ll[0]/RT.g+1e-9)+'_'+Math.floor(ll[1]/RT.g+1e-9), rtURL=k=>'https://kmap.local/roads1/'+k;
+const rtBox=k=>{ const [x,y]=k.split('_').map(Number); return [x*RT.g,y*RT.g,(x+1)*RT.g,(y+1)*RT.g]; };
+function rtIn(b){ const o=[]; for(let x=Math.floor(b[0]/RT.g+1e-9);x<=Math.floor(b[2]/RT.g+1e-9);x++) for(let y=Math.floor(b[1]/RT.g+1e-9);y<=Math.floor(b[3]/RT.g+1e-9);y++) o.push(x+'_'+y); return o; }
+const TAGS=/^(highway|oneway|lanes|maxspeed|name|name:ar|name:en|ref|layer|bridge|tunnel|junction|place|direction|traffic_signals:direction|turn:lanes.*|destination.*)$/;
+function rtQ(k){ const b=rtBox(k), bb=e=>`(${(b[1]-e).toFixed(4)},${(b[0]-e).toFixed(4)},${(b[3]+e).toFixed(4)},${(b[2]+e).toFixed(4)})`;
+  return `[out:json][timeout:25];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street|service|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$"]${bb(0)};node["highway"="traffic_signals"]${bb(0)};node["place"~"^(suburb|neighbourhood|quarter|town|village)$"]${bb(.03)};);out body geom;`; }
+function rtSlim(els){ return els.map(e=>{ const t={}; for(const k in e.tags||{}) if(TAGS.test(k)) t[k]=e.tags[k]; return e.type==='node'?{type:'node',id:e.id,lon:e.lon,lat:e.lat,tags:t}:{type:'way',id:e.id,nodes:e.nodes,geometry:e.geometry,tags:t}; }); }
+function rtPut(k,els){ RT.m.delete(k); RT.m.set(k,els); if(RT.m.size>36) RT.m.delete(RT.m.keys().next().value); if(RT.want && RT.want.has(k)) RT.dirty=true; }
+async function rtSave(k){ const els=rtSlim((await ovp(rtQ(k))).elements); try{ await (await caches.open('kmap-roads')).put(rtURL(k),new Response(JSON.stringify({t:Date.now(),e:els}))); }catch{} return els; }
+// من التلفون أول. وإذا المحفوظ أقدم من شهر، نستعمله ونجدده بنفس الوقت
+async function rtGet(k){ if(RT.m.has(k)||RT.run.has(k)) return; RT.run.add(k);
+  try{ let hit=null; try{ const r=await caches.match(rtURL(k)); if(r) hit=await r.json(); }catch{}
+    if(hit){ rtPut(k,hit.e); if(Date.now()-hit.t<RT.old || !navigator.onLine) return; }
+    if(!navigator.onLine) throw new Error('offline'); rtPut(k,await rtSave(k)); RT.bad.delete(k); }
+  catch(e){ if(!RT.m.has(k)){ const n=(RT.bad.get(k)?.n||0)+1; RT.bad.set(k,{n,t:Date.now()+Math.min(60000,5000*2**(n-1))}); console.warn('roads',k,e.message); } }
+  finally{ RT.run.delete(k); rtPump(); } }
+function rtPump(){ while(RT.run.size<2 && RT.q.length) rtGet(RT.q.shift()); if(RT.dirty && RT.at) roadsLoad(RT.at); }
+addEventListener('online',()=>{ RT.bad.clear(); OVX.fill(0); });
+const rtSay=()=>{ if(Date.now()-RT.said<60000) return; RT.said=Date.now(); toast(navigator.onLine?'بيانات الشوارع ما وصلت، قاعد أحاول مرة ثانية':'شوارع هالمنطقة مو محفوظة، ترجع مع النت'); };
+// وين بتكون بعد دقيقتين ونص: على مسار الملاحة، أو على اتجاهك
+function rtAhead(ll){ const o=[], far=Math.max(3000,Math.min(6000,(UI.kmh||0)/3.6*150)), rt=S.nav&&S.routes[0];
+  if(rt && rt.cum){ const a=project(rt,ll).along; for(let d=700;d<=far+2000 && a+d<rt.distance;d+=700) o.push(pointAt(rt,a+d)); }
+  else if(UI.hd!=null && UI.kmh>8) for(let d=700;d<=far;d+=700) o.push(shift(ll,UI.hd,d,0)); return o.map(rtKey); }
+function roadsLoad(ll){ RT.at=ll;
+  const k=Math.cos(rad(ll[1]))*111320, hd=UI.hd, ax=hd==null?0:Math.sin(rad(hd)), ay=hd==null?0:Math.cos(rad(hd)), bx=(r,o)=>[ll[0]+(ax*o-r)/k, ll[1]+(ay*o-r)/111320, ll[0]+(ax*o+r)/k, ll[1]+(ay*o+r)/111320];    // أبعد شوي لقدام
+  const here=rtKey(ll), near=rtIn(bx(1000,400)), far=rtIn(bx(1900,900)), now=Date.now(); RT.want=new Set([here,...near,...far]);
+  RT.q=[...new Set([here,...near,...rtAhead(ll).slice(0,2),...far,...rtAhead(ll)])].filter(t=>!RT.m.has(t) && !RT.run.has(t) && !((RT.bad.get(t)?.t||0)>now));
+  for(const t of RT.want) if(RT.m.has(t)){ const v=RT.m.get(t); RT.m.delete(t); RT.m.set(t,v); }          // المستعمل ما ينطرد من الذاكرة
+  const b=RD.box, inB=(p,m)=>p[0]>b[0]+m/k && p[0]<b[2]-m/k && p[1]>b[1]+m/111320 && p[1]<b[3]-m/111320, inb=b && inB(ll,300) && inB([ll[0]+ax*800/k,ll[1]+ay*800/111320],0);      // دايماً 800 متر جاهزة قدامك
+  if(RT.m.has(here) && (!inb || (RT.dirty && now-RD.t>2500))){ RT.dirty=false; RD.t=now; const N=bx(1000,400), F=bx(1900,900), P=bx(4500,0), seen=new Set(), els=[];
+    const hit=(g,x)=>{ let a=1e9,c=1e9,d=-1e9,e=-1e9; for(const p of g){ if(p.lon<a)a=p.lon; if(p.lon>d)d=p.lon; if(p.lat<c)c=p.lat; if(p.lat>e)e=p.lat; } return a<=x[2]&&d>=x[0]&&c<=x[3]&&e>=x[1]; };
+    for(const t of RT.m.values()) for(const e of t){ const id=e.type+e.id; if(seen.has(id)) continue; if(e.type==='way' ? e.geometry && hit(e.geometry,/^(motorway|trunk|primary|secondary)/.test(e.tags.highway)?F:N) : hit([e],e.tags.place?P:N)){ seen.add(id); els.push(e); } }
+    RD.box=N; try{ roadsBuild(els); }catch(e){ console.warn('roads',e); } }
+  if(!RT.m.has(here) && driving() && RT.bad.has(here)) rtSay();
+  while(RT.run.size<2 && RT.q.length) rtGet(RT.q.shift()); }
 function wayFin(w){ const L=w.L; w.cs=[0]; for(let i=1;i<L.length;i++) w.cs.push(w.cs[i-1]+dist(L[i-1],L[i])); w.len=w.cs[L.length-1]; let a=1e9,b=1e9,c=-1e9,d=-1e9; for(const p of L){ if(p[0]<a)a=p[0]; if(p[0]>c)c=p[0]; if(p[1]<b)b=p[1]; if(p[1]>d)d=p[1]; } w.bb=[a,b,c,d]; }
 function nodesFin(){ RD.nodes=new Map(); for(const w of RD.ways) w.nd.forEach((id,i)=>{ if(id==null) return; let a=RD.nodes.get(id); if(!a) RD.nodes.set(id,a=[]); a.push([w,i]); }); }
 /* تركيبة الشوارع: البيانات ترسم كل شارع بخط بالنص، والمخرج يبدأ من هالنص.
