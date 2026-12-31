@@ -390,7 +390,7 @@ body.rbpaper #rbk{--rbA:#b45309;--rbI:#1b1006;--rbM:#7a5a36;--rbB:#f6eddb;--rbL:
 .rbx.now{box-shadow:inset 0 0 0 2.5px var(--rbA),0 0 18px rgba(255,176,0,.25);min-height:136px}
 .rbx.now .d b{color:var(--rbA);font-size:28px}.rbx.now .t svg{width:124px;height:124px}
 .rbx.now::after{content:'التالي';position:absolute;top:0;left:0;background:var(--rbA);color:var(--rbB);font-size:12px;font-weight:900;padding:1px 9px}
-.rbx .togo{position:absolute;left:110px;bottom:6px;font:900 14px Orbitron,Cairo,sans-serif;color:var(--rbA);direction:ltr}
+.rbx .togo{position:absolute;left:110px;bottom:6px;font:900 14px Cairo,sans-serif;color:var(--rbA);direction:rtl;unicode-bidi:isolate}
 .rbx.near.dg2,.rbx.near.dg3{animation:rbBlink 1s infinite}
 @keyframes rbBlink{50%{box-shadow:inset 0 0 0 3px #ef4444,0 0 24px rgba(239,68,68,.6)}}
 .rbBar{display:flex;gap:6px}.rbBar button{flex:1;min-height:40px;font-weight:800;font-size:15px;color:var(--rbI);background:var(--rbB);box-shadow:inset 0 0 0 1px var(--rbL)}
@@ -443,6 +443,8 @@ body.meas #uGo,body.meas #uEnd{visibility:hidden}
 #tQ.edge.l .kb{left:2px}#tQ.edge.l .qa{display:block;left:-8px}
 #tQ.edge.r .kb{left:-26px}#tQ.edge.r .qa{display:block;left:2px}
 .kaaba{display:inline-block;width:22px;height:22px;vertical-align:-5px}.kaaba svg{width:100%;height:100%}
+#fProf{height:56px!important}
+#fElev.pTap{cursor:pointer;padding:6px 0;color:var(--amber);font-weight:800}
 </style>
 </head>
 <body>
@@ -1423,7 +1425,7 @@ function folFix(p){
     if(f.along!=null){ pr=projR(rt,ll, idxAt(rt.cum,f.along-300)-1, idxAt(rt.cum,f.along+3000)+1); if(pr.d>80) pr=null; }
     if(!pr) pr=projR(rt,ll,0,Infinity);
     f.along=pr.along; off=pr.d; toGo=Math.max(0, rt.distance-pr.along);
-    if(f.prof) drawProfile($('fProf'), f.prof, f.along);
+    if(f.prof && !$('fProf').classList.contains('hide')) drawProfile($('fProf'), f.prof, f.along);
     tgt=pointAt(rt, Math.min(rt.distance, pr.along + (off>40 ? 0 : 60)));
   }
   f.brg=bearing(ll,tgt); lastArrowT=0; setArrow(f.brg-hd);
@@ -1630,7 +1632,7 @@ map.on('load', () => {
   map.addLayer({id:'grp-pt',type:'circle',source:'grp',filter:['==',['geometry-type'],'Point'],
     paint:{'circle-radius':10,'circle-color':['get','c'],'circle-stroke-color':'#fff','circle-stroke-width':3,'circle-opacity':['case',['get','old'],.45,1],'circle-stroke-opacity':['case',['get','old'],.45,1],'circle-pitch-alignment':'viewport'}});
   map.addLayer({id:'grp-lbl',type:'symbol',source:'grp',filter:['==',['geometry-type'],'Point'],
-    layout:{'text-field':['get','n'],'text-font':['Noto Sans Bold'],'text-size':14,'text-offset':[0,-1.7],'text-anchor':'bottom','text-allow-overlap':true,'text-pitch-alignment':'viewport'},
+    layout:{'text-field':['get','n'],'text-font':['Noto Sans Bold'],'text-size':14,'text-variable-anchor':['bottom','top','left','right','bottom-left','bottom-right','top-left','top-right'],'text-radial-offset':1.3,'text-justify':'auto','text-padding':3,'text-allow-overlap':false,'text-ignore-placement':false,'text-pitch-alignment':'viewport'},
     paint:{'text-color':['get','c'],'text-halo-color':'#fff','text-halo-width':2.2}});
 });
 function gRender(){
@@ -2308,11 +2310,16 @@ async function showOneProfile(t){
   const pr=await profileOf(t.pts.map(xy)); if(tok!==profTok) return;
   $('oElev').textContent=elevText(pr); if(pr) drawProfile(cv, pr, null); else cv.classList.add('hide');
 }
+// رسم الارتفاعات وانت تمشي: مسكّر عشان ما يغطي الخريطة، وتفتحه بضغطة على سطر الارتفاعات
+let profOpen=false; try{ profOpen=localStorage.getItem('kmap-prof')==='1'; }catch{}
+function profShow(){ const f=T.fol, cv=$('fProf'), e=$('fElev'); const ok=!!(f && f.prof); cv.classList.toggle('hide', !(ok && profOpen)); e.classList.toggle('pTap', ok);
+  if(ok){ e.textContent=elevText(f.prof)+(profOpen?'  ▴ سكّر الرسم':'  ▾ وريني الرسم'); if(profOpen) drawProfile(cv, f.prof, f.along); } }
+$('fElev').addEventListener('click',()=>{ if(!(T.fol && T.fol.prof)) return; profOpen=!profOpen; try{ localStorage.setItem('kmap-prof',profOpen?'1':'0'); }catch{} profShow(); });
 async function showFolProfile(f){
-  const cv=$('fProf'); if(f.mode!=='trk'){ cv.classList.add('hide'); $('fElev').textContent=''; return; }
-  cv.classList.remove('hide'); $('fElev').textContent='أحسب الارتفاعات…';
+  const cv=$('fProf'); cv.classList.add('hide'); if(f.mode!=='trk'){ $('fElev').textContent=''; $('fElev').classList.remove('pTap'); return; }
+  $('fElev').textContent='أحسب الارتفاعات…';
   const pr=await profileOf(f.rt.geometry.coordinates); if(T.fol!==f) return; f.prof=pr;
-  $('fElev').textContent=elevText(pr); if(pr) drawProfile(cv, pr, f.along); else cv.classList.add('hide');
+  if(!pr){ $('fElev').textContent=''; return; } profShow();
 }
 
 /* ================================================================

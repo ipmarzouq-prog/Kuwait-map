@@ -52,7 +52,7 @@ h2{font-size:16px;margin:6px 0;color:#ffc861;text-align:center}
 .box.now .t svg{width:118px;height:118px}
 .box.now::after{content:'التالي';position:absolute;top:-1px;left:-1px;background:var(--a);color:#120b00;font-size:11px;font-weight:900;padding:1px 8px}
 .box.done{opacity:.35}
-.togo{position:absolute;left:96px;bottom:6px;font:800 11px Orbitron,Cairo,sans-serif;color:var(--a);direction:ltr}
+.togo{position:absolute;left:96px;bottom:6px;font:800 12px Cairo,sans-serif;color:var(--a);direction:rtl;unicode-bidi:isolate}
 .fade{position:absolute;left:0;right:0;bottom:0;height:60px;background:linear-gradient(transparent,#07090c)}
 /* خريطة صغيرة */
 .mini{flex:none;height:150px;margin:6px 10px 10px;position:relative;border:1px solid rgba(255,176,0,.3);overflow:hidden}
@@ -92,6 +92,10 @@ h2{font-size:16px;margin:6px 0;color:#ffc861;text-align:center}
 .note{max-width:980px;margin:16px auto 0;background:#121418;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.75;color:#c9cdd2;box-shadow:inset 0 0 0 1px #2a2d33}
 .note b{color:#ffc861}
 .hint{text-align:center;color:#6c7680;font-size:12px;margin-top:8px}
+.cpbook .bx{grid-template-columns:26% 1fr 36%}
+.cpbook .bx b{font-size:min(2.5vw,25px)}.cpbook .bx span{font-size:min(1.4vw,14px)}
+.cpbook .bx .cap{font-size:min(2vw,20px)!important;color:var(--ink)}.cpbook .bx.now .cap{color:var(--a)}
+.cpbook .bx .w{font-size:min(1.6vw,16px);line-height:1.25;white-space:normal;overflow:visible}
 </style>
 </head>
 <body>
@@ -145,14 +149,14 @@ const capIco=d=>`<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="
 const city=[
   {tot:'0.00',par:'',cap:'005°',w:'انطلق من البيت',t:{out:0,others:[]},st:'done'},
   {tot:'0.85',par:'0.85',cap:'092°',w:'دوّار، المخرج الثاني',t:{out:0,others:[90,270],round:true},st:'done'},
-  {tot:'2.40',par:'1.55',cap:'350°',w:'يسار على شارع الجهراء',t:{out:300,others:[60,0]},st:'now',togo:'350 M'},
+  {tot:'2.40',par:'1.55',cap:'350°',w:'يسار على شارع الجهراء',t:{out:300,others:[60,0]},st:'now',togo:'350 م'},
   {tot:'3.65',par:'1.25',cap:'030°',w:'خلك يمين بالمفرق',t:{out:30,others:[330],fork:true},ic:'⛽'},
   {tot:'5.10',par:'1.45',cap:'—',w:'وصلت',t:{out:0,others:[90],finish:true}},
 ];
 const desert=[
   {tot:'0.00',par:'',cap:'318°',w:'بداية الدرب',t:{out:0,others:[]},st:'done'},
   {tot:'3.20',par:'3.20',cap:'290°',w:'خلك يسار بالمفرق',t:{out:330,others:[30],fork:true},st:'done'},
-  {tot:'7.85',par:'4.65',cap:'255°',w:'طعس، خفف',t:{out:300,others:[]},st:'now',togo:'1.4 KM',ic:'⚠️',dg:'!!'},
+  {tot:'7.85',par:'4.65',cap:'255°',w:'طعس، خفف',t:{out:300,others:[]},st:'now',togo:'1.4 كم',ic:'⚠️',dg:'!!'},
   {tot:'11.40',par:'3.55',cap:'210°',w:'لفة يمين قوية',t:{out:60,others:[]},dg:'!'},
   {tot:'15.90',par:'4.50',cap:'—',w:'المخيم',t:{out:0,others:[],finish:true},ic:'⛺'},
 ];
@@ -172,7 +176,7 @@ function phone(title, list, desert, odo, hd, capT){
 }
 document.getElementById('strip').innerHTML = phone('بالمدينة', city, false, '2.05', 12, 350) + phone('بالبر', desert, true, '6.45', 262, 255);
 // الكاربلاي
-const cpb=desert.filter(b=>b.st!=='done').slice(0,3).map(b=>`<div class="bx ${b.st||''}"><div class="d"><b>${b.tot}</b><span>${b.par||''}</span></div><div class="t">${tulip(b.t)}</div><div><b style="font-size:min(1.5vw,15px)">${b.cap}</b><div class="w">${b.ic||''} ${b.w}</div></div></div>`).join('');
+const cpb=desert.filter(b=>b.st!=='done').slice(0,2).map(b=>`<div class="bx ${b.st||''}"><div class="d"><b>${b.tot}</b><span>${b.par||''}</span></div><div class="t">${tulip(b.t)}</div><div class="x"><b class="cap">${b.cap}</b><div class="w">${b.ic||''} ${b.w}</div></div></div>`).join('');
 const dn=[...Array(10)].map((_,i)=>`<path d="M-40 ${50*i+20} C200 ${50*i-10} 420 ${50*i+35} 900 ${50*i+10}" stroke="${A}" stroke-opacity="${.05+.03*(i%3)}" stroke-width="2" fill="none"/>`).join('');
 const rt='M120 480 C170 400 250 380 300 320 S360 230 450 190 S560 120 640 90';
 document.getElementById('cp').innerHTML = `<div class="dock"><div class="t">9:41</div><div class="ic" style="background:linear-gradient(145deg,#2a1d0a,#0b0907);box-shadow:inset 0 0 0 1.5px #ffb000">🗺</div><div class="ic" style="background:#35c759">📞</div><div class="ic" style="background:linear-gradient(#fc5c7d,#f2324b)">🎵</div><div></div></div>

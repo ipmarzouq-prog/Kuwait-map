@@ -59,6 +59,8 @@ h2{font-size:16px;margin:22px 4px 8px;color:#ffc861;text-align:center}
 .grp .row span{margin-inline-start:auto;color:#9aa1a8;font-weight:700}
 .rot{display:none;text-align:center;color:#ffc861;font-size:13px;margin-bottom:10px}
 @media (orientation:portrait){.rot{display:block}}
+.prof.hide{display:none}
+.profPill{position:absolute;bottom:5%;left:40%;z-index:2;padding:.5% 1.4%;border:1px solid #ffb000;border-radius:999px;background:rgba(8,10,12,.85);color:#ffb000;font-weight:800;font-size:min(1.4vw,14px)}
 </style>
 </head>
 <body>
@@ -111,7 +113,7 @@ const turnL=`<svg viewBox="0 0 52 68"><path d="M38 66V30C38 24 34 20 28 20H14" s
 const turnR=`<svg viewBox="0 0 52 68"><path d="M14 66V30C14 24 18 20 24 20H38" stroke="${A}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M34 6L50 20L34 34Z" fill="${A}"/></svg>`;
 document.getElementById('s1').innerHTML = mapSvg(false) + dock +
   `<div class="tape">${tape}</div>
-   <div class="man"><div class="a">${turnL}<div><b>350 M</b><span>لف يسار على شارع الجهراء</span></div></div><div class="n">بعدها: يمين بعد 1.2 كم</div></div>
+   <div class="man"><div class="a">${turnL}<div><b>350 م</b><span>لف يسار على شارع الجهراء</span></div></div><div class="n">بعدها: يمين بعد 1.2 كم</div></div>
    <div class="eta"><div><b>12:40</b><span>الوصول</span></div><div><b>14</b><span>دقيقة</span></div><div><b>18</b><span>كم</span></div></div>
    <div class="btns"><i>＋</i><i>－</i><i>3D</i><i>🔊</i></div>
    <div class="lim">80</div><div class="spd">${gauge(64/180)}<b>64</b><small>كم/س</small></div>
@@ -119,10 +121,10 @@ document.getElementById('s1').innerHTML = mapSvg(false) + dock +
 const pr=[0,18,12,30,64,52,40,72,88,70,46,58,80,96,84,60,40,48,30], pw=400, ph=80, pd=pr.map((h,i)=>`${i?'L':'M'}${(i/(pr.length-1)*pw).toFixed(1)} ${(ph-6-h/100*(ph-14)).toFixed(1)}`).join(' ');
 document.getElementById('s2').innerHTML = mapSvg(true) + dock +
   `<div class="tape">${tape.replace('012°','318°')}</div>
-   <div class="man"><div class="a">${turnR}<div><b>1.4 KM</b><span>على الدرب، باقي للمخيم</span></div></div><div class="n">⛺ المخيم · باقي 24 كم</div></div>
+   <div class="man"><div class="a">${turnR}<div><b>1.4 كم</b><span>على الدرب، باقي للمخيم</span></div></div><div class="n">⛺ المخيم · باقي 24 كم</div></div>
    <div class="eta"><div><b>+182</b><span>صعود م</span></div><div><b>−162</b><span>نزول م</span></div><div><b>112</b><span>أعلى م</span></div></div>
    <div class="btns"><i>↩︎</i><i>📍</i><i>📻</i><i>🔊</i></div>
-   <div class="prof"><svg viewBox="0 0 ${pw} ${ph}" width="100%" height="100%" preserveAspectRatio="none"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${A}" stop-opacity=".65"/><stop offset="1" stop-color="${A}" stop-opacity=".04"/></linearGradient></defs><rect width="${pw}" height="${ph}" rx="8" fill="#000" fill-opacity=".55"/><path d="${pd} L${pw} ${ph} L0 ${ph}Z" fill="url(#pg)"/><path d="${pd}" stroke="${A}" stroke-width="2.5" fill="none"/><line x1="${pw*.42}" y1="4" x2="${pw*.42}" y2="${ph-4}" stroke="#ffeccc" stroke-width="2"/></svg></div>
+   <div class="profPill">⛰ الارتفاعات ▾</div><div class="prof hide"><svg viewBox="0 0 ${pw} ${ph}" width="100%" height="100%" preserveAspectRatio="none"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${A}" stop-opacity=".65"/><stop offset="1" stop-color="${A}" stop-opacity=".04"/></linearGradient></defs><rect width="${pw}" height="${ph}" rx="8" fill="#000" fill-opacity=".55"/><path d="${pd} L${pw} ${ph} L0 ${ph}Z" fill="url(#pg)"/><path d="${pd}" stroke="${A}" stroke-width="2.5" fill="none"/><line x1="${pw*.42}" y1="4" x2="${pw*.42}" y2="${ph-4}" stroke="#ffeccc" stroke-width="2"/></svg></div>
    <div class="spd">${gauge(38/180)}<b>38</b><small>كم/س</small></div>
    <div class="tag" style="right:25%;top:22%">⛺ المخيم</div><div class="tag" style="right:56%;top:72%;border-color:#ff4a3d;color:#ff4a3d">⚠️ طعس صعب</div>`;
 
@@ -130,7 +132,11 @@ document.getElementById('s2').innerHTML = mapSvg(true) + dock +
 { const W=1280,H=480, mem=[['انت',A,'M520 470 C540 420 580 380 620 340',620,340],['سالم','#3B82F6','M1020 470 C980 400 900 360 860 300 S840 220 880 170',880,170],['بو فهد','#22C55E','M120 200 C220 230 300 270 360 330',360,330],['ناصر','#EC4899','M1100 80 C1020 120 960 140 920 180',920,180]];
   const trails=mem.map(([n,c,d,x,y])=>`<path d="${d}" stroke="${c}" stroke-opacity=".25" stroke-width="20" fill="none" stroke-linecap="round"/><path d="${d}" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/><g transform="translate(${x} ${y})"><circle r="24" fill="${c}" fill-opacity=".2"/><path d="M0 -16 L11 12 L0 6 L-11 12Z" fill="${c}" stroke="#fff" stroke-width="2.5"/></g>`).join('');
   const base=mapSvg(true).replace(/<path d="M500 470[^>]*\/>\s*<path d="M500 470[^>]*\/>/,'').replace(/<g transform="translate\(660 320\)">[\s\S]*?<\/g>/,'').replace('</svg>', trails+'</svg>');
-  const tags=mem.slice(1).map(([n,c,d,x,y])=>`<div class="tag" style="right:${(100-x/W*100).toFixed(1)}%;top:${(y/H*100-5).toFixed(1)}%;border-color:${c};color:${c}">${n}</div>`).join('');
+  // الأسماء تبتعد عن بعض: كل اسم يجرب فوق، تحت، يمين، يسار لين ما يغطي اسم ثاني
+  const placed=[], tags=mem.slice(1).map(([n,c,d,x,y])=>{ const w=n.length*11+22, h=28;
+    const opts=[[x-w/2,y-34-h],[x-w/2,y+30],[x+30,y-h/2],[x-30-w,y-h/2]];
+    let [bx,by]=opts.find(([ox,oy])=>placed.every(p=>ox+w<p[0]-4||ox>p[0]+p[2]+4||oy+h<p[1]-4||oy>p[1]+p[3]+4))||opts[0]; placed.push([bx,by,w,h]);
+    return `<div class="tag" style="left:${(bx/W*100).toFixed(1)}%;top:${(by/H*100).toFixed(1)}%;border-color:${c};color:${c};transform:none">${n}</div>`; }).join('');
   document.getElementById('s3').innerHTML = base + dock +
    `<div class="man grp"><div class="a" style="border-bottom-color:#ffb000"><div style="font-size:min(3vw,28px)">📻</div><div><b>C23B</b><span>جروب الطلعة · 4 ربع</span></div></div>
       ${mem.map(([n,c],i)=>`<div class="row"><i style="background:${c}"></i>${n}<span>${['تشارك مكانك','1.2 كم','3.4 كم','2.1 كم'][i]}</span></div>`).join('')}</div>
