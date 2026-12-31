@@ -2,7 +2,7 @@
    - الصفحة نفسها: من النت أول، وإذا ما فيه نت من المحفوظ
    - قطع الخريطة والصور: من المحفوظ أول، وإذا مو موجودة من النت وتنحفظ
    - صور Esri: من النت بس (شروطهم ما تسمح نخزنها) */
-const SHELL='kmap-test-shell-v32', TILES='kmap-tiles', OFF='kmap-offline';
+const SHELL='kmap-test-shell-v33', TILES='kmap-tiles', OFF='kmap-offline';
 const SHELL_URLS=['./Kuwait-3D.html','./manifest.webmanifest','./icon-180.png','./ui/top.webp','./ui/leds.webp','./ui/dash.webp','./ui/lit.webp','./ui/car.webp','./ui/car2.webp',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js','https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
   'https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js'];

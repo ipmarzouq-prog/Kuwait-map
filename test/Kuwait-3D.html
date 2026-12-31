@@ -626,6 +626,103 @@ body.meas #uGo,body.meas #uEnd{visibility:hidden}
   </div>
 </div>
 <div id="toast" class="hide"></div>
+<!-- ===== الملاحظات ورسالة التثبيت: سكربت مستقل، يشتغل حتى لو الخريطة ما اشتغلت ===== -->
+<style>
+#fbTray{position:fixed;z-index:40;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:flex-end}#fbTray.hide{display:none}
+#fbBox{width:100%;max-width:520px;margin:0 auto;max-height:88vh;overflow-y:auto;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);
+  background:linear-gradient(180deg,#24272c,#0c0d10);border-radius:26px 26px 0 0;color:#fff;box-shadow:inset 0 1.5px 0 rgba(255,236,190,.6)}
+#fbBox h3{margin:0 0 4px;font:900 20px Cairo,sans-serif}#fbBox .fbSub{color:var(--mute);font-size:14px;margin-bottom:12px}
+#fbKind{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+#fbKind button{min-height:54px;border-radius:14px;font:800 15px Cairo,sans-serif;color:#fff;background:#26333f;border:0}
+#fbKind button.on{background:#7a4a00;color:#ffd38a;box-shadow:inset 0 0 0 2px var(--amber,#ffb000)}
+#fbBox textarea,#fbBox input[type=text]{width:100%;border:0;border-radius:14px;background:#0008;color:#fff;font:500 17px Tajawal,sans-serif;padding:12px;box-shadow:inset 0 0 0 1px #ffffff22}
+#fbBox textarea{min-height:130px;resize:vertical}#fbBox input[type=text]{margin-top:10px;min-height:50px}
+#fbBox label{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:14px;color:var(--mute)}#fbBox label input{width:22px;height:22px;accent-color:#ffb000}
+#fbMsg{min-height:20px;margin-top:10px;font-size:14px;color:#ffd38a}
+.fbBtns{display:flex;gap:10px;margin-top:12px}.fbBtns button{flex:1;min-height:54px;border:0;border-radius:14px;font:900 17px Cairo,sans-serif}
+#fbSend{background:linear-gradient(90deg,#ffb000,#ff8a00);color:#120b00}#fbSend:disabled{opacity:.45}#fbCancel{background:#26333f;color:#fff}
+#a2hs{position:fixed;z-index:39;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);max-width:460px;margin:0 auto;
+  background:rgba(12,14,18,.97);color:#fff;border-radius:18px;padding:14px 14px 12px;box-shadow:0 10px 40px #000a,inset 0 0 0 1px rgba(255,176,0,.45);
+  display:grid;grid-template-columns:52px 1fr;gap:4px 12px;align-items:center;font-size:15px;animation:a2in .35s ease-out}
+#a2hs.ipad{bottom:auto;top:calc(env(safe-area-inset-top) + 14px)}#a2hs.hide{display:none}
+@keyframes a2in{from{transform:translateY(30px);opacity:0}}
+#a2hs img{width:52px;height:52px;border-radius:12px;grid-row:span 2}
+#a2hs b{font:900 16px Cairo,sans-serif}#a2hs p{margin:0;line-height:1.55;color:#dfe6ec}
+#a2hs .sh{display:inline-block;width:20px;height:20px;vertical-align:-4px;margin:0 2px}
+#a2hs .a2B{grid-column:1/-1;display:flex;gap:8px;margin-top:8px}#a2hs .a2B button{flex:1;min-height:44px;border:0;border-radius:12px;font:800 15px Cairo,sans-serif;background:#26333f;color:#fff}
+#a2hs .a2B button.ok{background:#7a4a00;color:#ffd38a}
+#a2hs::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:rgba(12,14,18,.97)}
+#a2hs.ipad::after{display:none}
+</style>
+<div id="fbTray" class="hide"><div id="fbBox">
+  <h3>💬 ملاحظاتك</h3><div class="fbSub">قول لنا وش عجبك، وش خربان، أو وش تبي نضيف.</div>
+  <div id="fbKind"><button data-k="عجبني">👍 عجبني</button><button data-k="مشكلة">🐞 مشكلة</button><button data-k="فكرة">💡 فكرة</button></div>
+  <textarea id="fbText" maxlength="2000" placeholder="اكتب ملاحظتك هني…"></textarea>
+  <input type="text" id="fbWho" maxlength="80" placeholder="اسمك أو طريقة نتواصل فيها معك (اختياري)">
+  <label><input type="checkbox" id="fbDev" checked> أرسل نوع الجهاز والمتصفح عشان نعرف نصلح المشكلة (بدون موقعك)</label>
+  <div id="fbMsg"></div>
+  <div class="fbBtns"><button id="fbSend" disabled>إرسال</button><button id="fbCancel">إلغاء</button></div>
+</div></div>
+<div id="a2hs" class="hide"></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+/* وين توصل الملاحظات: فاضي لين صاحب الخريطة يختار الطريقة.
+   مثال Web3Forms: FB={url:'https://api.web3forms.com/submit', key:'مفتاحه'} */
+const FB={url:'', key:''};
+const OUT='kmap-fb-out';
+const outbox=()=>{ try{ return JSON.parse(localStorage.getItem(OUT)||'[]'); }catch{ return []; } };
+const saveOut=a=>{ try{ localStorage.setItem(OUT, JSON.stringify(a.slice(-30))); }catch{} };
+async function post(m){ if(!FB.url) throw 0;
+  const body={subject:'ملاحظة على خريطة الكويت 3D: '+m.kind, message:m.text, kind:m.kind, from:m.who||'-', device:m.dev||'-', page:m.page, at:m.at};
+  if(FB.key) body.access_key=FB.key;
+  const r=await fetch(FB.url,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)});
+  if(!r.ok) throw r.status; }
+async function flush(){ if(!FB.url || !navigator.onLine) return; let a=outbox(); while(a.length){ try{ await post(a[0]); a.shift(); saveOut(a); }catch{ break; } } }
+let kind='';
+function open(){ $('fbTray').classList.remove('hide'); $('fbMsg').textContent=''; upd(); try{ $('uTray').classList.add('hide'); }catch{} }
+function close(){ $('fbTray').classList.add('hide'); }
+function upd(){ $('fbSend').disabled = !kind || $('fbText').value.trim().length<2; }
+document.querySelectorAll('#fbKind button').forEach(b=>b.onclick=()=>{ kind=b.dataset.k; document.querySelectorAll('#fbKind button').forEach(x=>x.classList.toggle('on',x===b)); upd(); });
+$('fbText').oninput=upd; $('fbCancel').onclick=close; $('fbTray').onclick=e=>{ if(e.target===$('fbTray')) close(); };
+$('fbSend').onclick=async()=>{
+  const m={kind, text:$('fbText').value.trim(), who:$('fbWho').value.trim(), page:location.pathname.split('/').slice(-2).join('/'), at:new Date().toISOString(),
+    dev:$('fbDev').checked ? navigator.userAgent.replace(/\s*\(KHTML, like Gecko\)/,'').slice(0,200)+' · '+screen.width+'×'+screen.height+(navigator.standalone||matchMedia('(display-mode: standalone)').matches?' · مثبتة':'') : ''};
+  $('fbSend').disabled=true;
+  let sent=false; try{ await post(m); sent=true; }catch{}
+  if(!sent){ const a=outbox(); a.push(m); saveOut(a); }
+  $('fbText').value=''; kind=''; document.querySelectorAll('#fbKind button').forEach(x=>x.classList.remove('on'));
+  $('fbMsg').textContent = sent ? 'وصلت، شكراً على ملاحظتك 🙏'
+    : FB.url ? 'شكراً! ما فيه نت الحين، بنرسلها أول ما يرجع النت.' : 'شكراً! انحفظت بجهازك، وبتنرسل أول ما يتفعّل الإرسال (نسخة تجربة).';
+  setTimeout(()=>{ if($('fbMsg').textContent) close(); }, 2600); };
+addEventListener('online', flush); setTimeout(flush, 5000);
+window.fbOpen=open;
+// الزر بقائمة الأدوات، وإذا الأدوات ما انبنت ينحط فوق زر "تم"
+function addBtn(){ if($('tlFb')) return; const b=document.createElement('button'); b.id='tlFb'; b.textContent='💬 ملاحظات'; b.onclick=open;
+  const t=$('uTools'); if(t) t.append(b); else { b.className='btn'; b.style.cssText='width:100%;margin:14px 0 8px'; const x=$('uX'); x && x.parentNode.insertBefore(b,x); } }
+document.readyState==='loading' ? document.addEventListener('DOMContentLoaded', addBtn) : addBtn();
+const q=new URLSearchParams(location.search);
+if(q.has('fb')) setTimeout(open, 300);   // رابط مباشر للملاحظات: Kuwait-3D.html?fb
+
+/* رسالة التثبيت: آيفون وآيباد بسفاري بس، مرة وحدة، وما تطلع إذا الخريطة مثبتة */
+const A2='kmap-a2hs';
+const ua=navigator.userAgent, iPad=/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints>1), iOS=iPad || /iPhone|iPod/.test(ua);
+const safari=/Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|Line\/|Snapchat|Twitter|WhatsApp/.test(ua);
+const installed=navigator.standalone===true || matchMedia('(display-mode: standalone)').matches;
+let seen=false; try{ seen=!!localStorage.getItem(A2); }catch{}
+const force=q.has('a2hs');
+if(force || (iOS && safari && !installed && !seen)) setTimeout(()=>{
+  const e=$('a2hs'), sh='<svg class="sh" viewBox="0 0 24 24" fill="none" stroke="#3ea0ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2"/></svg>';
+  if(iPad || (force && q.get('a2hs')==='ipad')) e.classList.add('ipad');
+  e.innerHTML=`<img src="icon-180.png" alt=""><b>حط الخريطة على شاشتك الرئيسية</b>
+    <p>اضغط زر المشاركة ${sh} ${iPad?'فوق':'تحت'} (أو ••• وبعدين مشاركة)، وبعدها «إضافة إلى الشاشة الرئيسية» ➕. تفتح كاملة بدون شريط سفاري وتشتغل أحسن بدون نت.</p>
+    <div class="a2B"><button class="ok" id="a2Ok">تمام، فهمت</button></div>`;
+  e.classList.remove('hide');
+  const done=()=>{ e.classList.add('hide'); if(!force) try{ localStorage.setItem(A2, String(Date.now())); }catch{} };
+  $('a2Ok').onclick=done;
+}, force?400:6000);
+})();
+</script>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
