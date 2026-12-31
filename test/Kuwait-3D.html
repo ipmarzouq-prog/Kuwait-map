@@ -1827,7 +1827,7 @@ function chHd(){ const now=performance.now(); let kmh=null, hd=null; try{ kmh=UI
 function chStart(){ const E=window.DeviceOrientationEvent; if(CH.on || CH.ask || !E) return;
   const go=()=>{ if(CH.on) return; CH.on=true;
     const h=e=>{ let c=null;
-      if(e.webkitCompassHeading!=null && !isNaN(e.webkitCompassHeading)){ if(e.webkitCompassAccuracy<0) return; c=e.webkitCompassHeading; }
+      if(e.webkitCompassHeading!=null && !isNaN(e.webkitCompassHeading)){ const ac=e.webkitCompassAccuracy; if(ac<0) return; if(ac>40){ if(!CH.cal){ CH.cal=1; toast('البوصلة مو دقيقة الحين: حرّك التلفون بالهوا على شكل رقم 8 كم مرة'); } if(CH.dev!=null && performance.now()-CH.t<2000) return; } c=e.webkitCompassHeading; }
       else if(e.absolute && e.alpha!=null) c=360-e.alpha; else return;
       const a=(screen.orientation && screen.orientation.angle!=null) ? screen.orientation.angle : (window.orientation||0);
       c=(c+a+720)%360; const t=performance.now();
@@ -1859,7 +1859,8 @@ chStart();                                                  // إذا سمحت �
 const ROT={mode:'head', hold:0};
 try{ ROT.mode=localStorage.getItem('kmap-rot')||'head'; }catch{}
 { const c=map.getCanvasContainer ? map.getCanvasContainer() : null, hold=()=>{ ROT.hold=Date.now()+6000; };
-  c && ['pointerdown','touchstart','wheel'].forEach(v=>c.addEventListener(v,hold,{capture:true,passive:true}));
+  c && ['pointerdown','touchstart','wheel'].forEach(v=>c.addEventListener(v,()=>{ hold(); ROT.touch=true; },{capture:true,passive:true}));
+  c && ['pointerup','pointercancel','touchend','touchcancel'].forEach(v=>c.addEventListener(v,()=>{ ROT.touch=false; hold(); },{capture:true,passive:true}));
   map.on('rotatestart',e=>{ if(e.originalEvent) ROT.hold=Date.now()+8000; });
   $('tape').style.cursor='pointer';
   $('tape').addEventListener('click',()=>{ ROT.mode=ROT.mode==='head'?'north':'head'; try{ localStorage.setItem('kmap-rot',ROT.mode); }catch{} ROT.hold=0;
@@ -1868,9 +1869,9 @@ try{ ROT.mode=localStorage.getItem('kmap-rot')||'head'; }catch{}
   let rlt=0; const rot=dt=>{ if(ROT.mode!=='head' || Date.now()<ROT.hold || CH.dev==null || performance.now()-CH.t>2000) return;
     let drv=false; try{ drv=D.on||D.demo||S.sim; }catch{} if(drv) return;
     if(T.fol && T.fol.moving!=null) return; if(map.isMoving && map.isMoving()) return;
-    const cur=map.getBearing(), want=chHd(), d=((want-cur+540)%360)-180; if(Math.abs(d)<0.6) return;
+    if(ROT.touch) return; const cur=map.getBearing(), want=chHd(), d=((want-cur+540)%360)-180; if(Math.abs(d)<(ROT.on?0.8:2.5)){ ROT.on=false; return; } ROT.on=true;
     map.setBearing(cur+d*Math.min(1,1-Math.exp(-dt*(Math.abs(d)>40?9:6)))); };
-  if(window.requestAnimationFrame){ const lp=t=>{ requestAnimationFrame(lp); if(document.hidden || t-rlt<33) return; const dt=Math.min(.2,(t-rlt)/1000); rlt=t; rot(dt); }; requestAnimationFrame(lp); }
+  if(window.requestAnimationFrame){ const lp=t=>{ requestAnimationFrame(lp); if(document.hidden || t-rlt<50) return; const dt=Math.min(.2,(t-rlt)/1000); rlt=t; rot(dt); }; requestAnimationFrame(lp); }
   else setInterval(()=>{ if(!document.hidden) rot(.08); }, 80); }
 
 /* ----- أرسل دربك لخريطة الكويت (دروب الناس) -----
