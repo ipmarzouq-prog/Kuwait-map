@@ -3519,8 +3519,8 @@ setTimeout(connect, 4000); addEventListener('online', connect);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ connect(); resub(); if(LIVE.on) pub(); render(); } });
 
 /* صفحات العرض للصور */
-if(q.has('sosdemo')) setTimeout(()=>{ const me=ME()||[47.9,29.3]; const ll=[me[0]+.08, me[1]+.06];
-  SEEN.set('demo000001',{id:'demo000001', n:'بو محمد', ll, al:null, acc:12, note:'السيارة غرزت بالطعس، معاي ماي، شخصين', at:Date.now()-3*60e3, exp:Date.now()+LIFE-5*60e3}); render(); if(q.get('sosdemo')==='open') see('demo000001'); }, 600);
+if(q.has('sosdemo')) setTimeout(()=>{ const me=ME()||[47.9,29.3]; if(!ME()) LIVE.ll=me; const ll=[me[0]+.08, me[1]+.06];
+  SEEN.set('demo000001',{id:'demo000001', n:'بو محمد', ll, al:62, acc:12, note:'السيارة غرزت بالطعس، معاي ماي، شخصين', at:Date.now()-3*60e3, exp:Date.now()+LIFE-5*60e3}); render(); if(q.get('sosdemo')==='open') see('demo000001'); }, 600);
 if(q.has('sosme')) setTimeout(()=>{ const me=ME()||[47.9,29.3]; LIVE.ll=me; LIVE.acc=8;
   if(q.get('sosme')==='ask'){ ask(); return; }
   LIVE.on=true; LIVE.note='السيارة غرزت، معاي ماي'; LIVE.exp=Date.now()+LIFE-12*60e3; LIVE.at=Date.now();
