@@ -323,7 +323,7 @@ body.cam #camTag{display:block}body.cam #uFind{display:none}
 body.cam.mini #camBar,body.cam.slim[data-ui=cab] #camBar,body.cam[data-ui=lamp] #camBar,body.cam[data-ui=book] #camBar{display:flex}
 body.cam[data-ui=lamp]:not(.mini) #camBar,body.cam[data-ui=book]:not(.mini) #camBar{top:calc(var(--s)*var(--tt,200px) + 8px + var(--sat))}
 body.cam.mini:has(#mS.on) #camBar{top:calc(var(--sat) + 88px)}
-body.rb #camBar,body:not(.dash) #camBar{display:none!important}
+body:not(.dash) #camBar{display:none!important}
 /* أسرع من المسموح: كلها حمرا وتومض */
 body.camfast #leds{background:none;clip-path:none}
 body.camfast #leds::before,body.camfast #camBar i::after{content:"";position:absolute;inset:0;clip-path:none;background:radial-gradient(circle,#fff 0 8%,#ff4a3a 22%,#e0180c 48%,#ff1e1000 72%) 0 50%/9.05% 78% repeat-x;-webkit-mask:none;mask:none;animation:camF .5s steps(1) infinite}
@@ -378,8 +378,12 @@ body.mini #sTop.on{opacity:1;visibility:visible}
 body.mini:has(#mS.on) #sTop{top:calc(var(--sat) + 88px)}
 /* مربع الحارات */
 #lnB{position:fixed;z-index:4;right:14px;top:calc(var(--sat) + 90px);padding:8px 8px 6px;border-radius:16px;text-align:center;pointer-events:none;color:#fff3dc;background:linear-gradient(180deg,rgba(43,39,34,.94),rgba(12,9,6,.94));box-shadow:inset 0 1px 0 rgba(255,236,190,.4),0 8px 20px rgba(0,0,0,.5);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
-body.mini #lnB.on{opacity:1;visibility:visible}body.rb #lnB{display:none}
+body.mini #lnB.on{opacity:1;visibility:visible}
 body.mini:has(#mS.on) #lnB{top:calc(var(--sat) + 166px)}body.mini:not(:has(#sTop.on)) #lnB{top:calc(var(--sat) + 12px)}body.mini:has(#mS.on):not(:has(#sTop.on)) #lnB{top:calc(var(--sat) + 88px)}
+/* مع دفتر الرالي: تحته، المربع يمين وليتات الكاميرا يسار */
+body.rb #lnB.on{opacity:1;visibility:visible;top:var(--rbT,60px)!important}
+body.rb #sTop{top:var(--rbT,60px)!important}body.rb:has(#lnB.on) #sTop{top:calc(var(--rbT,60px) + 92px)!important}
+body.rb.cam #camBar{display:flex;top:var(--rbT,60px)!important;left:12px;right:auto;width:min(214px,54vw);margin:0}
 #lnB div{display:flex;direction:ltr;justify-content:center;border-radius:8px;overflow:hidden;background:#33363c;box-shadow:inset 2px 0 #f4f4f0,inset -2px 0 #f4f4f0}
 #lnB i{display:block;width:32px;height:48px;color:#fff}#lnB i+i{border-left:2px dashed rgba(255,255,255,.75)}
 #lnB div.many i{width:24px}#lnB i.go{color:#ffb000;background:rgba(255,176,0,.16)}#lnB i.no{color:rgba(255,255,255,.34)}
@@ -2761,7 +2765,8 @@ function laneNow(){ const m=K.m; if(!m || !driving() || m.w.cls==='service') ret
   for(let g=0;g<14 && p && d<450;g++){ if(p.w.rb && g) break; d+=p.dir>0?p.w.len-p.s:p.s; const L=lnTag(p.w,p.dir); if(L && d<=450 && L.some(x=>x.some(y=>y!=='through'))) return {L,d}; p=wayNext(p.w,p.dir); }
   // ما فيه أسهم مسجلة: العدد بس، ومع اللفة بس
   const w=m.w, n=w.known?(w.one?w.n:w.n%2?0:w.n/2):0; return n&&!w.rb&&S.nav&&S.ui&&S.ui.turn<450?{L:Array(n).fill(null),d:0}:null; }
-function laneTick(){ const e=$('lnB'), a=laneNow(); if(!a){ e.classList.remove('on'); LN.k=''; return; }
+function rbTop(){ const r=document.body.classList.contains('rb')&&$('rbk').getBoundingClientRect(); if(r) document.documentElement.style.setProperty('--rbT',Math.round(r.width<innerWidth*.7?$('tape').getBoundingClientRect().bottom+10:r.bottom+8)+'px'); }
+function laneTick(){ rbTop(); const e=$('lnB'), a=laneNow(); if(!a){ e.classList.remove('on'); LN.k=''; return; }
   let want=null; if(a.d && S.nav && S.ui && Math.abs(S.ui.turn-a.d)<70){ const mo=S.routes[0]?.steps?.[S.ui.k]?.maneuver?.modifier||''; want=/left/.test(mo)?/left/:/right/.test(mo)?/right/:/uturn/.test(mo)?/reverse/:/straight/.test(mo)?/through/:null; }
   if(want && !a.L.some(x=>x.some(y=>want.test(y)))) want=null;
   const t=lnNum(a.L.length)+(a.d?' · '+fmtDist(a.d):''), k=JSON.stringify(a.L)+want+t; e.classList.add('on'); if(k===LN.k) return; LN.k=k;
