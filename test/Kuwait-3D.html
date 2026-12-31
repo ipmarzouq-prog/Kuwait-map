@@ -1997,7 +1997,9 @@ const netUI = () => $('net').classList.toggle('hide', navigator.onLine);
 addEventListener('online', netUI);
 addEventListener('offline', () => { netUI(); toast('انقطع النت. الخريطة تشتغل من المحفوظ، والـGPS شغال'); });
 netUI();
-if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+// ?nosw: فحص بدون مساعد الحفظ (يوقفه لهالمرة، والحفظ بدون نت يرجع لما تفتح الرابط العادي)
+if(new URLSearchParams(location.search).has('nosw')){ try{ navigator.serviceWorker?.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())); }catch{} }
+else if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ================================================================
    الأماكن بالـ3D: المحطات والمطاعم والمساجد… أيقونات واقفة تكبر وانت تقرب،

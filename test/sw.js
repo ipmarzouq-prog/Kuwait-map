@@ -2,7 +2,7 @@
    - الصفحة نفسها: من النت أول، وإذا ما فيه نت من المحفوظ
    - قطع الخريطة والصور: من المحفوظ أول، وإذا مو موجودة من النت وتنحفظ
    - صور Esri: من النت بس (شروطهم ما تسمح نخزنها) */
-const SHELL='kmap-test-shell-v41', TILES='kmap-tiles', OFF='kmap-offline';
+const SHELL='kmap-test-shell-v42', TILES='kmap-tiles', OFF='kmap-offline';
 const SHELL_URLS=['./Kuwait-3D.html','./manifest.webmanifest','./icon-180.png','./ui/top.webp','./ui/leds.webp','./ui/dash.webp','./ui/lit.webp','./ui/car.webp','./ui/car2.webp',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js','https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
   'https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.min.js'];
@@ -25,7 +25,7 @@ const keep=r=>r && (r.ok || r.type==='opaque');
 async function netFirst(req,store,key,ms,nav){
   try{
     const r=await late(fetch(req),ms);
-    if(r.ok){ const cp=r.clone(); caches.open(store).then(c=>c.put(key,cp)).catch(()=>{}); }
+    if(r.ok){ const cp=r.clone(); cOpen(store).then(c=>c.put(key,cp)).catch(()=>{}); }
     return r;
   }catch(err){
     const hit=await caches.match(key,{ignoreSearch:!!nav});
@@ -34,17 +34,20 @@ async function netFirst(req,store,key,ms,nav){
     throw err;
   }
 }
-let puts=0;
+let puts=0, trimming=false;
+// نقص القطع القديمة بهدوء: مرة كل 400 قطعة، ونخلي آخر 3000 بس
 async function trim(){
-  if(++puts%100) return;
-  const c=await caches.open(TILES), ks=await c.keys();
-  for(let i=0;i<ks.length-6000;i++) await c.delete(ks[i]);
+  if(++puts%400 || trimming) return; trimming=true;
+  try{ const c=await caches.open(TILES), ks=await c.keys(); for(let i=0;i<ks.length-3000;i++) await c.delete(ks[i]); }catch{} trimming=false;
 }
+// نشوف بالمخزن الصح بس (مو كل المخازن)، وإذا تأخر نروح للنت على طول عشان الخريطة ما تعلق
+const cOpen=n=>caches.open(n);
+async function matchIn(key,store){ for(const n of store===TILES?[TILES,OFF]:[store]){ const h=await (await cOpen(n)).match(key); if(h) return h; } return null; }
 async function cacheFirst(req,key,store){
-  const hit=await caches.match(key);
+  const hit=await late(matchIn(key,store),300).catch(()=>null);
   if(hit) return hit;
   const r=await fetch(req);
-  if(keep(r)){ const cp=r.clone(); caches.open(store).then(c=>c.put(key,cp)).then(()=>store===TILES&&trim()).catch(()=>{}); }
+  if(keep(r)){ const cp=r.clone(); cOpen(store).then(c=>c.put(key,cp)).then(()=>store===TILES&&trim()).catch(()=>{}); }
   return r;
 }
 

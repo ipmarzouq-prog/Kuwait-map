@@ -8,6 +8,8 @@
 </head><body><div id="map"></div><div id="i">…</div><div id="b"><button id="p">2D</button><button id="x">بدون مباني</button></div>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
+// بدون مساعد الحفظ: نوقفه ونفتح الصفحة مرة ثانية (يرجع لما تفتح الخريطة العادية)
+if(navigator.serviceWorker && navigator.serviceWorker.controller){ navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>{ if(!sessionStorage.getItem('minre')){ sessionStorage.setItem('minre','1'); location.reload(); } }); }
 // صفحة فحص: نفس الخريطة ونفس الستايل والميلان، وبدون أي إضافة من إضافاتنا
 const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[47.9774,29.3759],zoom:13,pitch:60,bearing:-20,maxPitch:85,maxBounds:[[46.3,28.4],[48.75,30.25]],minZoom:7.5});
 let lt=performance.now(), worst=0, n=0; const fr=t=>{ const g=t-lt; lt=t; if(g>worst) worst=g; if(g>250) n++; requestAnimationFrame(fr); }; requestAnimationFrame(fr);
