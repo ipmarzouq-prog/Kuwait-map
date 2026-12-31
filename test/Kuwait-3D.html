@@ -739,7 +739,7 @@ const S = {me:null, dest:null, destName:'', routes:[], ri:0, nav:false, sim:null
 
 /* ===== الخريطة ===== */
 // تشكيل الحروف العربية (عشان الكتابة على الخريطة تطلع متصلة مو مقطّعة)
-try{ maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js', false)?.catch?.(()=>{}); }catch{}
+try{ maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.min.js', false)?.catch?.(()=>{}); }catch{}
 const map = new maplibregl.Map({
   container:'map',
   style:'https://tiles.openfreemap.org/styles/liberty',
@@ -754,15 +754,18 @@ setTimeout(()=>{ if(!mapOk) toast('الخريطة ما حمّلت: افتح ال
 map.on('error', e => console.warn('map:', e && e.error && e.error.message));
 map.on('load', () => {
   // تضاريس حقيقية
-  map.addSource('dem',{type:'raster-dem',encoding:'terrarium',tileSize:256,maxzoom:12,
-    attribution:'<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank">Terrain Tiles</a>: SRTM data courtesy of the U.S. Geological Survey, GMTED2010, ETOPO1 NOAA',
-    tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png']});
-  map.addLayer({id:'hill',type:'hillshade',source:'dem',layout:{visibility:'none'},paint:{'hillshade-exaggeration':.25}}, firstSymbol());
+  // ارتفاعات Copernicus GLO-30 (أوروبا/ESA، نقطة كل 30 م) عن طريق Mapterhorn، مجانية وبدون مفتاح
+  map.addSource('dem',{type:'raster-dem',encoding:'terrarium',tileSize:512,maxzoom:12,
+    attribution:'<a href="https://mapterhorn.com/attribution" target="_blank">© Mapterhorn</a> · Copernicus DEM © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA',
+    tiles:[DEM]});
+  // ظل التضاريس: يبين الطعوس والتلال بالبر بس
+  map.addLayer({id:'hill',type:'hillshade',source:'dem',minzoom:10,layout:{visibility:'none'},paint:{'hillshade-exaggeration':['interpolate',['linear'],['zoom'],10,.35,14,.6],
+    'hillshade-shadow-color':'#3a2510','hillshade-highlight-color':'rgba(255,238,205,.55)','hillshade-accent-color':'#5c3c18','hillshade-illumination-anchor':'viewport'}}, firstSymbol());
 
   // صور الأقمار الصناعية (مخفية افتراضياً)
   map.addSource('sat',{type:'raster',tileSize:256,maxzoom:19,attribution:'Esri World Imagery',
     tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']});
-  map.addLayer({id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}}, firstSymbol());
+  map.addLayer({id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}}, 'hill');
 
   // مباني ثلاثية الأبعاد
   const ext = map.getStyle().layers.find(l => l.type==='fill-extrusion');
@@ -1135,7 +1138,7 @@ const okLL = p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]) && Math.a
 const r6 = v => Math.round(v*1e6)/1e6;
 const SAT_YEAR = 2025;
 const EOX = `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-${SAT_YEAR}_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg`;
-const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+const DEM = 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp';
 const KW = [46.5,28.5,48.5,30.1];
 const tileKey = u => u.replace(/^(https:\/\/tiles\.openfreemap\.org\/planet\/)[^/]+\/(\d+\/\d+\/\d+\.pbf)/,'$1_/$2');
 
@@ -2434,7 +2437,7 @@ const URBAN = ['residential','commercial','industrial','retail','neighbourhood',
 function nearCount(feats, c, R, max){
   const k=Math.cos(rad(c.lat))*111320, K=111320; let n=0;
   for(const f of feats){ let g=f.geometry, p=null;
-    if(g.type==='Point') p=g.coordinates; else if(g.type==='Polygon') p=g.coordinates[0][0]; else if(g.type==='MultiPolygon') p=g.coordinates[0][0][0];
+    if(g.type==='Point' || g.type==='LineString') p=g.type==='Point'?g.coordinates:g.coordinates[Math.floor(g.coordinates.length/2)]; else if(g.type==='Polygon' || g.type==='MultiLineString') p=g.coordinates[0][0]; else if(g.type==='MultiPolygon') p=g.coordinates[0][0][0];
     if(!p) continue; if(Math.hypot((p[0]-c.lng)*k,(p[1]-c.lat)*K)<R && ++n>=max) break; }
   return n;
 }
@@ -2446,23 +2449,27 @@ function inUrban(feats, c, pad){
       if(c.lng>x0-dx && c.lng<x1+dx && c.lat>y0-dy && c.lat<y1+dy) return true; } }
   return false;
 }
+const STREETS=['motorway','trunk','primary','secondary','tertiary','minor','service'];
+// نعرف إذا انت بالبر أو بالمدينة: المباني، والمناطق السكنية، وكثرة الشوارع. بالمدينة كل شي مستوي
 function wantTerrain(){
-  if(!S.is3d || map.getZoom()<13 || !POI.vec) return 'flat';
+  if(map.getZoom()<11 || !POI.vec) return 'flat';
   try{ if(!map.isSourceLoaded(POI.vec)) return TER.mode; }catch{ return TER.mode; }
-  const c=map.getCenter(); let bld=[], lu=[];
+  const c=map.getCenter(), lo=map.getZoom()<13; let bld=[], lu=[], rd=[];
   try{ bld=map.querySourceFeatures(POI.vec,{sourceLayer:'building'}); }catch{}
   try{ lu=map.querySourceFeatures(POI.vec,{sourceLayer:'landuse'}); }catch{}
-  if(inUrban(lu, c, 400)) return 'flat';
-  const n=nearCount(bld, c, 1500, 10);
-  if(TER.mode==='desert') return n>=8 ? 'flat' : 'desert';   // فرق بسيط عشان ما يتقلب كل شوي
-  return n<=2 ? 'desert' : 'flat';
+  try{ rd=map.querySourceFeatures(POI.vec,{sourceLayer:'transportation'}).filter(f=>STREETS.includes(f.properties && f.properties.class)); }catch{}
+  const des=TER.mode==='desert';                                   // فرق بسيط عشان ما يتقلب كل شوي
+  if(inUrban(lu, c, des?400:(lo?2500:1200))) return 'flat';
+  const n=nearCount(bld, c, 1500, 10), r=nearCount(rd, c, lo?2500:800, 30);
+  if(des) return (n>=8 || r>=14) ? 'flat' : 'desert';
+  return (n<=2 && r<=6) ? 'desert' : 'flat';
 }
 function setTer(m){
-  TER.mode=m;
-  try{ map.setTerrain(m==='desert' ? {source:'dem', exaggeration:TER.ex} : null); }catch{}
+  TER.mode=m; const t3=m==='desert' && S.is3d && map.getZoom()>=13; TER.key=m+t3;
+  try{ map.setTerrain(t3 ? {source:'dem', exaggeration:TER.ex} : null); }catch{}
   try{ map.setLayoutProperty('hill','visibility', m==='desert' ? 'visible' : 'none'); }catch{}
 }
-function applyTerrain(force){ TER.t=Date.now(); const m=wantTerrain(); if(m!==TER.mode || force) setTer(m); }
+function applyTerrain(force){ TER.t=Date.now(); const m=wantTerrain(); if(m+(m==='desert' && S.is3d && map.getZoom()>=13)!==TER.key || force) setTer(m); }
 function terrainSoon(){ clearTimeout(TER.tm); TER.tm=setTimeout(applyTerrain, Math.max(400, 2500-(Date.now()-TER.t))); }
 map.on('load', () => { setTer('flat'); map.on('idle', terrainSoon); K.soon.push(()=>applyTerrain()); map.on('moveend', ()=>K.run||terrainSoon()); });
 $('b3d').onclick = () => { S.is3d=!S.is3d; $('b3d').classList.toggle('on',S.is3d); $('b3d').textContent=S.is3d?'3D':'2D';

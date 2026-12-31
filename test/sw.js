@@ -2,10 +2,10 @@
    - الصفحة نفسها: من النت أول، وإذا ما فيه نت من المحفوظ
    - قطع الخريطة والصور: من المحفوظ أول، وإذا مو موجودة من النت وتنحفظ
    - صور Esri: من النت بس (شروطهم ما تسمح نخزنها) */
-const SHELL='kmap-test-shell-v37', TILES='kmap-tiles', OFF='kmap-offline';
+const SHELL='kmap-test-shell-v38', TILES='kmap-tiles', OFF='kmap-offline';
 const SHELL_URLS=['./Kuwait-3D.html','./manifest.webmanifest','./icon-180.png','./ui/top.webp','./ui/leds.webp','./ui/dash.webp','./ui/lit.webp','./ui/car.webp','./ui/car2.webp',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js','https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
-  'https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js'];
+  'https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.min.js'];
 const tileKey=u=>u.replace(/^(https:\/\/tiles\.openfreemap\.org\/planet\/)[^/]+\/(\d+\/\d+\/\d+\.pbf)/,'$1_/$2');
 
 self.addEventListener('install',e=>{
@@ -58,7 +58,7 @@ self.addEventListener('fetch',e=>{
   if(u.hostname==='unpkg.com' || u.hostname==='fonts.googleapis.com' || u.hostname==='fonts.gstatic.com'){
     e.respondWith(cacheFirst(req,req.url,SHELL)); return; }
   const map = u.hostname==='tiles.openfreemap.org' || u.hostname==='tiles.maps.eox.at' || u.hostname==='upload.wikimedia.org'
-    || (u.hostname==='s3.amazonaws.com' && u.pathname.startsWith('/elevation-tiles-prod/'));
+    || u.hostname==='tiles.mapterhorn.com' || (u.hostname==='s3.amazonaws.com' && u.pathname.startsWith('/elevation-tiles-prod/'));
   if(!map) return;                                       // البحث والمسارات والسرعات: من النت بس
   const key=tileKey(req.url);
   const tile=/\.(pbf|png|jpe?g|webp|json)$/.test(u.pathname) && !u.pathname.startsWith('/styles/');
