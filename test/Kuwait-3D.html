@@ -310,6 +310,27 @@ body.folw[data-ui=cab] #bArrow{background:none;box-shadow:none;color:#ffb42a;fon
 body.navi[data-ui=book] #banner{display:none}body.folw[data-ui=book]{--tt:142px}
 #net,#prog{top:calc(var(--s)*var(--tt,200px) + 8px + var(--sat))}#net{right:76px}#prog{left:76px;right:76px}
 @media (prefers-reduced-motion:reduce){#leds{transition:none}}
+/* ليتات كاميرا السرعة: على الجهاز اللي فوق، وإذا مخفي على شريط صغير */
+#camTag{position:absolute;top:188px;left:50%;transform:translateX(-50%);display:none}
+#camTag,#camBar b{direction:rtl;white-space:nowrap;padding:3px 12px;border-radius:14px;font:800 15px Cairo,sans-serif;color:#ffe2a8;background:#0c0906}
+#camTag{box-shadow:0 0 0 1px rgba(255,176,0,.5),0 6px 14px rgba(0,0,0,.6)}
+body.cam #camTag{display:block}body.cam #uFind{display:none}
+#camBar{position:fixed;z-index:5;left:74px;right:88px;top:calc(var(--sat) + 12px);max-width:240px;margin:0 auto;height:60px;display:none;flex-direction:column;align-items:center;justify-content:center;border-radius:18px;pointer-events:none;background:linear-gradient(180deg,#2b2722,#0c0906);box-shadow:inset 0 1px 0 rgba(255,236,190,.45),0 8px 20px rgba(0,0,0,.6)}
+#camBar b{background:none;padding:0;font-size:16px;line-height:1.3}
+#camBar i{position:relative;display:block;width:100%;max-width:210px;aspect-ratio:210/26;margin-top:-2px}
+#camBar i::before,#camBar i::after{content:"";position:absolute;inset:0;background:url(ui/leds.webp) 0 0/100% 100%;-webkit-mask:linear-gradient(transparent,#000 35%,#000 75%,transparent);mask:linear-gradient(transparent,#000 35%,#000 75%,transparent)}
+#camBar i::before{filter:grayscale(.55) brightness(.28)}
+#camBar i::after{clip-path:inset(0 calc(100% - var(--led,0%)) 0 0);transition:clip-path .4s}
+body.cam.mini #camBar,body.cam.slim[data-ui=cab] #camBar,body.cam[data-ui=lamp] #camBar,body.cam[data-ui=book] #camBar{display:flex}
+body.cam[data-ui=lamp]:not(.mini) #camBar,body.cam[data-ui=book]:not(.mini) #camBar{top:calc(var(--s)*var(--tt,200px) + 8px + var(--sat))}
+body.cam.mini:has(#mS.on) #camBar{top:calc(var(--sat) + 88px)}
+body.rb #camBar,body:not(.dash) #camBar{display:none!important}
+/* أسرع من المسموح: كلها حمرا وتومض */
+body.camfast #leds{background:none;clip-path:none}
+body.camfast #leds::before,body.camfast #camBar i::after{content:"";position:absolute;inset:0;clip-path:none;background:radial-gradient(circle,#fff 0 8%,#ff4a3a 22%,#e0180c 48%,#ff1e1000 72%) 0 50%/9.05% 78% repeat-x;-webkit-mask:none;mask:none;animation:camF .5s steps(1) infinite}
+body.camfast #camTag,body.camfast #camBar b{color:#ff8a7c}
+@keyframes camF{50%{opacity:.12}}
+@media (prefers-reduced-motion:reduce){body.camfast #leds::before,body.camfast #camBar i::after{animation:none}}
 /* ===== الخريطة الصافية: كل شي يختفي بروحه، ويرجع بلمسة ===== */
 #unit,#top,#dash,.uT,#uEnd,#hudfx{transition:opacity .35s,visibility .35s}
 body.mini #unit,body.mini #top,body.mini #dash,body.mini .uT,body.mini #uEnd{opacity:0;visibility:hidden;pointer-events:none}
@@ -479,7 +500,8 @@ body.meas #uGo,body.meas #uEnd{visibility:hidden}
   <button id="bGrp" title="جروب">📻</button>
 </div>
 <!-- شاشات الرالي -->
-<div id="unit"><div class="im"></div><div id="leds"></div></div>
+<div id="unit"><div class="im"></div><div id="leds"></div><div id="camTag"></div></div>
+<div id="camBar" aria-hidden="true"><b></b><i></i></div>
 <button class="uT" id="uLay" aria-label="طبقات الخريطة وشكل الشاشة"><svg viewBox="0 0 24 24"><path d="M12 3 21 8 12 13 3 8ZM3 12.5 12 17.5 21 12.500M3 17 12 22 21 17"/></svg></button>
 <button class="uT" id="uLoc" aria-label="موقعي"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2V6M12 18V22M2 12H6M18 12H22"/></svg></button>
 <button class="uT hide" id="uFind" aria-label="بحث"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg></button>
@@ -2510,6 +2532,16 @@ function uiRows(){
   else if(T.rec) rows.push([fmtDist(T.rec.dist),'●','أسجل الدرب'],[String(T.rec.marks.length),'⚑','علامات حطيتها'],[T.acc?Math.round(T.acc)+' م':'…','◎','دقة الموقع']);
   else rows.push(['دروبي','⚑','افتح دروبك المحفوظة','trk'],['سجّل','●','ابدأ تسجيل درب جديد','rec'],['بدون نت','⬇','احفظ خريطة المنطقة اللي قدامك','area']);
   return rows; }
+// أقرب كاميرا سرعة قدامك على نفس الشارع تقريباً، بحدود 500 متر
+function camNear(){
+  const ll=S.me, hd=UI.hd; if(!ll || hd==null || !(UI.kmh>8)) return null;
+  const kx=Math.cos(rad(ll[1]))*111320, s=Math.sin(rad(hd)), o=Math.cos(rad(hd)); let best=null;
+  for(const [id,f] of Z.cams){ const c=f.geometry.coordinates, x=(c[0]-ll[0])*kx, y=(c[1]-ll[1])*111320, d=Math.hypot(x,y);
+    if(d>700){ Z.camSaid.delete(id); continue; }
+    if(d>500 || x*s+y*o<5 || Math.abs(x*o-y*s)>Math.max(35,d*.3)) continue;
+    if(!best || d<best.d) best={id,f,d}; }
+  if(best && !Z.camSaid.has(best.id)){ Z.camSaid.add(best.id); const sp=best.f.properties.sp; say('كاميرا بعد '+fmtDist(best.d,true)+(sp?'، السرعة '+sp:'')); }
+  return best; }
 function uiTick(){
   const b=document.body, p=b.dataset.panel||'idle', drv=!!(S.nav||T.fol||D.demo||D.on);
   b.classList.toggle('dash',['idle','nav','rec','fol'].includes(p)); b.classList.toggle('drv',drv); b.classList.toggle('navi',!!S.nav); b.classList.toggle('folw',!!T.fol); if(p!=='idle') b.classList.remove('find');
@@ -2524,7 +2556,13 @@ function uiTick(){
     uiRead('r1',m==null?'…':fmtDist(m),'باقي'); uiRead('r2',hT,'الاتجاه'); led=f.off?11:0; }
   else if(T.rec){ const P=T.rec.pts, s=P.length>1?P[P.length-1][2]-P[0][2]:0; uiRead('r1',fmtDist(T.rec.dist),'مسجّل'); uiRead('r2',s>0?fmtTime(s):'…','الوقت'); }
   else { uiRead('r1',hT,'الاتجاه'); uiRead('r2',uiClock(Date.now()),'الساعة'); }
-  $('leds').style.setProperty('--led', (led?((.5+led*19)/210*100):0)+'%');
+  // كاميرا السرعة: الأقرب بينها وبين اللفة ياخذ الليتات. الطلعة عن الدرب تغلب
+  const C=camNear(), turn=S.nav && S.ui && S.ui.turn<=550 ? S.ui.turn : Infinity, cam=C && C.d<=turn && !(T.fol && T.fol.off) ? C : null;
+  let fast=false;
+  if(cam){ const sp=cam.f.properties.sp||lim; fast=!!(sp && k>sp); led=Math.max(1,Math.min(11,1+Math.floor((500-cam.d)/45)));
+    const t='📸 '+fmtDist(cam.d)+(sp?' · السرعة '+sp:''); setT($('camTag'),t); setT($('camBar').firstChild,t); }
+  b.classList.toggle('cam',!!cam); b.classList.toggle('camfast',fast);
+  const lp=(led?((.5+led*19)/210*100):0)+'%'; $('leds').style.setProperty('--led',lp); $('camBar').style.setProperty('--led',lp);
   $('wRec').setAttribute('aria-pressed',!!T.rec); $('wBack').setAttribute('aria-pressed',!!T.fol); $('wCrew').setAttribute('aria-pressed',!!G.on); $('wFind').setAttribute('aria-pressed',b.classList.contains('find'));
   $('uEnd').classList.toggle('hide',!drv);
   if(b.dataset.ui==='book'){ const rows=uiRows(), key=JSON.stringify(rows); if(key!==UI.book){ UI.book=key; const box=$('paper'); box.textContent='';
@@ -2926,11 +2964,12 @@ function aheadList(ll, hd, skipRoad){
 async function demoStart(){
   $('uTray').classList.add('hide'); toast('أجهز لك تجربة…'); const A=[47.9335,29.3375], B=[47.9905,29.3790];
   try{ const r=await (await fetch(`https://router.project-osrm.org/route/v1/driving/${A};${B}?overview=full&geometries=geojson`)).json(); const rt=r.routes[0]; prep2(rt); let d=0; D.demo=true; D.on=true; D.n=2; D.hold=0; D.trail=[]; CAR.ll=null;
-    toast('تجربة: هذا مو مكانك الحقيقي'); clearInterval(D.dT);
+    toast('تجربة: هذا مو مكانك الحقيقي، والكاميرتين للتجربة'); clearInterval(D.dT);
+    [[900,80],[2100,50]].forEach(([m,sp],i)=>Z.cams.set('demo'+i,{type:'Feature',properties:{sp},geometry:{type:'Point',coordinates:pointAt(rt,m)}})); map.getSource('cams')?.setData(fc([...Z.cams.values()]));
     D.dT=setInterval(()=>{ d+=17; if(d>=rt.distance-60) return demoStop(); const ll=pointAt(rt,d), h=bearing(ll,pointAt(rt,d+14)); UI.kmh=61; UI.hd=h; S.me=ll; car.setLngLat(ll).addTo(map); car.setRotation(h); trailAdd(ll); if(Date.now()>D.hold) driveCam(ll,h,D.back||d<20); D.back=false; roadsLoad(ll); },1000); }
   catch{ toast('ما قدرت أجهز التجربة، تأكد من النت'); demoStop(); } }
 function prep2(rt){ const c=rt.geometry.coordinates; rt.cum=[0]; for(let i=1;i<c.length;i++) rt.cum.push(rt.cum[i-1]+dist(c[i-1],c[i])); rt.distance=rt.cum[rt.cum.length-1]; }
-function demoStop(){ clearInterval(D.dT); D.demo=false; D.on=false; D.n=0; D.trail=[]; UI.kmh=null; UI.hd=null; map.getSource('trail')?.setData(fc([])); $('strt').classList.add('hide'); CAR.ll=null; locate(true); uiTick(); }
+function demoStop(){ clearInterval(D.dT); ['demo0','demo1'].forEach(i=>{ Z.cams.delete(i); Z.camSaid.delete(i); }); map.getSource('cams')?.setData(fc([...Z.cams.values()])); D.demo=false; D.on=false; D.n=0; D.trail=[]; UI.kmh=null; UI.hd=null; map.getSource('trail')?.setData(fc([])); $('strt').classList.add('hide'); CAR.ll=null; locate(true); uiTick(); }
 { const b=document.createElement('button'); b.className='btn go'; b.id='uDemo'; b.style.cssText='width:100%;margin-bottom:10px'; b.textContent='▶ جرب شاشة القيادة وانت قاعد'; b.onclick=demoStart; $('uX').before(b); }
 if(/demo/.test(location.search)) map.on('load',()=>setTimeout(demoStart,2500));
 
