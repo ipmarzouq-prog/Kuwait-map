@@ -1716,6 +1716,8 @@ async function gMsg(buf, topic){
   else if(m.t==='p' && okP(m.ll)){ if(G.follow===m.id) grpFeed(m); x.ll=m.ll; const l=x.trail[x.trail.length-1]; if(!l || dist(l,m.ll)>=12){ x.trail.push(m.ll); if(x.trail.length>3000) x.trail.shift(); } x.s=m.s; if(isFinite(m.al)){ x.al=+m.al; x.aq=m.aq==='d'?'d':'g'; } }
   else if(m.t==='tr' && Array.isArray(m.pts)){ const pts=m.pts.filter(okP).slice(-1000); if(pts.length>x.trail.length) x.trail=pts; if(okP(m.ll)) x.ll=m.ll; }
   else if(m.t==='off'){ x.ll=null; }
+  else if(m.t==='sos' && okP(m.ll)){ x.ll=m.ll; try{ sosGroup(m.id,x,m); }catch{} }
+  else if(m.t==='sosx'){ try{ sosGroup(m.id,x,null); }catch{} }
   else if(m.t==='v' && typeof m.a==='string' && m.a.length<400000){ gQueue(x, m); }
   gRender();
 }
@@ -3283,6 +3285,248 @@ function gArrow(a,b){ let hd=0; try{ hd=chHd(); }catch{} const r=((bearing(a,b)-
 // حتى لو ما تشارك مكانك، نحسب ارتفاعك من موقعك على الخريطة عشان تقارن بربعك
 setInterval(()=>{ if(!G.on) return; const ll=gMeLL(); if(ll && !G.share) gAlt(ll,null); }, 10000);
 }
+</script>
+<!-- ===== نداء الطوارئ SOS: سكربت مستقل، 112 والرسالة يشتغلون حتى لو الخريطة ما اشتغلت ===== -->
+<style>
+#uSos{right:14px;top:calc(var(--s,1)*var(--tt,200px) + var(--sat,34px) + 64px);color:#fff;background:radial-gradient(circle at 35% 25%,#ff6b6b,#b3121b 62%,#5a0006);font:900 13px Orbitron,Cairo,sans-serif;letter-spacing:.5px;touch-action:none;-webkit-user-select:none;user-select:none}
+body.slim[data-ui=cab] #uSos{top:calc(var(--sat,34px) + 76px)}
+#uSos i{position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(#fff var(--p,0%),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 0);mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 0);pointer-events:none}
+#uSos.live{animation:sosB 1s steps(2) infinite}
+@keyframes sosB{50%{filter:brightness(1.6);box-shadow:0 0 22px 6px #ff2a2a}}
+#sosHint{position:fixed;z-index:41;right:74px;top:calc(var(--s,1)*var(--tt,200px) + var(--sat,34px) + 72px);background:#000d;color:#fff;padding:8px 12px;border-radius:12px;font-size:14px}#sosHint.hide{display:none}
+.sosTray{position:fixed;z-index:45;inset:0;background:rgba(0,0,0,.66);display:flex;align-items:flex-end}.sosTray.hide{display:none}
+.sosBox{width:100%;max-width:520px;margin:0 auto;max-height:90vh;overflow-y:auto;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(180deg,#2a1214,#0c0d10 60%);border-radius:26px 26px 0 0;color:#fff;box-shadow:inset 0 2px 0 #ff4d4d}
+.sosBox h3{margin:0 0 6px;font:900 21px Cairo,sans-serif}.sosBox p{margin:6px 0;color:#e8d9da;line-height:1.6;font-size:15px}
+.sosBox .warn{background:#ff4d4d22;border-radius:12px;padding:10px 12px;color:#ffd6d6;font-size:14px}
+.sosBox input,.sosBox textarea{width:100%;border:0;border-radius:14px;background:#0009;color:#fff;font:500 16px Tajawal,sans-serif;padding:12px;margin-top:8px;box-shadow:inset 0 0 0 1px #ffffff26}
+.sosBox textarea{min-height:64px;resize:vertical}
+.sosR{display:flex;gap:8px;margin-top:10px}.sosR>*{flex:1}
+.sosBox button,.sosBox a.b{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;border:0;border-radius:14px;font:800 16px Cairo,sans-serif;background:#26333f;color:#fff;text-decoration:none}
+.sosBox .red{background:linear-gradient(90deg,#ff3b3b,#c8101a);font-size:18px;font-weight:900;min-height:58px}
+.sosBox .amb{background:#7a4a00;color:#ffd38a}
+.sosBox .sm{font-size:13px;color:#b9a9aa}
+.sosQ{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.sosQ button{flex:1 1 30%;min-height:44px;font-size:14px}
+.sosMsgs{margin-top:10px;display:flex;flex-direction:column;gap:6px}.sosMsgs div{background:#0008;border-radius:12px;padding:8px 10px;font-size:15px}.sosMsgs small{color:#b9a9aa;display:block}
+.sosFacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.sosFacts div{background:#0008;border-radius:12px;padding:8px 10px;text-align:center}.sosFacts b{display:block;font:900 20px Cairo,sans-serif}.sosFacts small{color:#b9a9aa}
+#sosBar{position:fixed;z-index:44;left:10px;right:10px;top:calc(var(--sat,34px) + 6px);max-width:500px;margin:0 auto;background:#c8101a;color:#fff;border-radius:14px;padding:10px 14px;font:800 15px Cairo,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px #000a;animation:sosB2 1.2s ease-in-out infinite}
+#sosBar.hide{display:none}#sosBar span{flex:1}#sosBar b{font-size:18px}
+#sosBar.near{background:#7a0d12}
+@keyframes sosB2{50%{box-shadow:0 0 0 3px #ff8080,0 6px 24px #000a}}
+.sosMk{width:46px;height:46px;border-radius:50%;background:#e01020;color:#fff;font:900 12px Orbitron,sans-serif;display:grid;place-items:center;border:3px solid #fff;cursor:pointer;position:relative;animation:sosMk 1s steps(2) infinite}
+.sosMk::before,.sosMk::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:3px solid #ff2a2a;animation:sosRing 1.6s ease-out infinite}
+.sosMk::after{animation-delay:.8s}
+@keyframes sosMk{50%{background:#ff6060}}@keyframes sosRing{to{transform:scale(2.6);opacity:0}}
+</style>
+<button class="uT" id="uSos" aria-label="نداء طوارئ، اضغط مطوّلاً 3 ثواني"><i></i>SOS</button>
+<div id="sosHint" class="hide">اضغط مطوّل 3 ثواني للطوارئ</div>
+<div id="sosBar" class="hide"><b>🆘</b><span id="sosBarT"></span><small>اضغط</small></div>
+<div class="sosTray hide" id="sosAsk"><div class="sosBox" id="sosAskB"></div></div>
+<div class="sosTray hide" id="sosLive"><div class="sosBox" id="sosLiveB"></div></div>
+<div class="sosTray hide" id="sosSee"><div class="sosBox" id="sosSeeB"></div></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const BROKER='wss://broker.hivemq.com:8884/mqtt', LIB='https://unpkg.com/mqtt@5.18.1/dist/mqtt.min.js';
+const RADIUS=50000, LIFE=2*3600e3, EVERY=60e3, ROOT='kmapsos/v1/';
+const q=new URLSearchParams(location.search), DEMO=q.has('sosdemo')||q.has('sosme');   // صفحات العرض: ما ترسل شي
+const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const R=6371000, rad=d=>d*Math.PI/180;
+const dist=(a,b)=>{ const dLa=rad(b[1]-a[1]), dLo=rad(b[0]-a[0]); const h=Math.sin(dLa/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
+const brg=(a,b)=>{ const y=Math.sin(rad(b[0]-a[0]))*Math.cos(rad(b[1])), x=Math.cos(rad(a[1]))*Math.sin(rad(b[1]))-Math.sin(rad(a[1]))*Math.cos(rad(b[1]))*Math.cos(rad(b[0]-a[0])); return (Math.atan2(y,x)*180/Math.PI+360)%360; };
+const fmtD=m=>m>=1000 ? (m/1000).toFixed(m<10000?1:0)+' كم' : Math.round(m/10)*10+' م';
+const ago=t=>{ const m=Math.round((Date.now()-t)/60000); return m<1?'الحين':m<60?'قبل '+m+' دقيقة':'قبل '+Math.floor(m/60)+' ساعة'; };
+const left=t=>{ const m=Math.max(0,Math.round((t-Date.now())/60000)); return Math.floor(m/60)+':'+String(m%60).padStart(2,'0'); };
+const okLL=a=>Array.isArray(a) && a.length>=2 && isFinite(a[0]) && isFinite(a[1]) && Math.abs(a[1])<=90 && Math.abs(a[0])<=180;
+const g=f=>{ try{ return f(); }catch{ return undefined; } };   // متغيرات الخريطة: ممكن ما تكون موجودة
+const MAP=()=>g(()=>map), ME=()=>{ const s=g(()=>S.me); if(okLL(s)) return s; if(okLL(LIVE.ll)) return LIVE.ll; try{ const l=JSON.parse(localStorage.getItem('kmap-sos-last')||'null'); if(okLL(l)) return l; }catch{} const m=MAP(); if(m){ const c=m.getCenter(); return [c.lng,c.lat]; } return null; };
+const hd=()=>g(()=>chHd())||0, arrow=(a,b)=>['↑','↗','→','↘','↓','↙','←','↖'][Math.round((((brg(a,b)-hd())%360)+360)%360/45)%8];
+const name=()=>{ try{ return (localStorage.getItem('kmapName')||'').slice(0,20); }catch{ return ''; } };
+let sid=null; try{ sid=localStorage.getItem('kmap-sos-id'); }catch{} if(!/^[a-z0-9]{10}$/.test(sid||'')){ sid=Math.random().toString(36).slice(2,12).padEnd(10,'0'); try{ localStorage.setItem('kmap-sos-id',sid); }catch{} }
+
+/* خانات الخريطة (geohash بثلاث حروف، كل خانة تقريباً 150 كم) */
+const B32='0123456789bcdefghjkmnpqrstuvwxyz';
+function gh(lat,lon,n=3){ let la=[-90,90], lo=[-180,180], h='', bit=0, ch=0, ev=true;
+  while(h.length<n){ const r=ev?lo:la, v=ev?lon:lat, mid=(r[0]+r[1])/2; if(v>=mid){ ch=ch*2+1; r[0]=mid; } else { ch=ch*2; r[1]=mid; } ev=!ev; if(++bit===5){ h+=B32[ch]; bit=0; ch=0; } } return h; }
+const cellsAround=ll=>{ const s=new Set(); for(const dy of [-.5,0,.5]) for(const dx of [-.6,0,.6]) s.add(gh(ll[1]+dy, ll[0]+dx)); return [...s]; };
+
+/* تشفير بسيط: يمنع اللي يتفرج على السيرفر العام يقرا الأماكن، بس أي أحد عنده الخريطة يقدر يقراها */
+const enc=new TextEncoder(), dec=new TextDecoder(); let KEY=null;
+async function key(){ if(KEY) return KEY; const b=await crypto.subtle.importKey('raw', enc.encode('kmap-sos-public-v1'), 'PBKDF2', false, ['deriveKey']);
+  KEY=await crypto.subtle.deriveKey({name:'PBKDF2', salt:enc.encode('kmap-sos-salt'), iterations:20000, hash:'SHA-256'}, b, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']); return KEY; }
+async function seal(o){ const iv=crypto.getRandomValues(new Uint8Array(12)); const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv}, await key(), enc.encode(JSON.stringify(o)))); const u=new Uint8Array(12+ct.length); u.set(iv); u.set(ct,12); return u; }
+async function open(buf){ const u=new Uint8Array(buf); if(u.length<29) return null; try{ return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)}, await key(), u.slice(12)))); }catch{ return null; } }
+
+/* الاتصال */
+let cli=null, subs=new Set(), connecting=false;
+function lib(){ if(window.mqtt) return Promise.resolve(window.mqtt); return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=LIB; s.onload=()=>window.mqtt?ok(window.mqtt):no(); s.onerror=no; document.head.append(s); }); }
+async function connect(){ if(cli || connecting || DEMO || !navigator.onLine || !window.crypto || !crypto.subtle) return; connecting=true;
+  try{ const mq=await lib(); cli=mq.connect(BROKER,{clientId:'kmaps_'+sid, clean:false, connectTimeout:10000, reconnectPeriod:5000, keepalive:45, timerVariant:'native'});
+    cli.on('connect',()=>{ subs.clear(); resub(); cli.subscribe(ROOT+'m/'+sid,{qos:1}); if(LIVE.on) pub(); render(); });
+    cli.on('message',(t,b)=>onMsg(t,b)); ['offline','close','reconnect'].forEach(e=>cli.on(e,render));
+  }catch{} connecting=false; }
+function resub(){ if(!cli || !cli.connected) return; const ll=ME(); if(!ll) return; const want=new Set(cellsAround(ll).map(c=>ROOT+c+'/s/+'));
+  for(const t of subs) if(!want.has(t)){ cli.unsubscribe(t); subs.delete(t); }
+  for(const t of want) if(!subs.has(t)){ cli.subscribe(t,{qos:1}); subs.add(t); } }
+setInterval(resub, 60000);
+
+/* النداءات اللي نشوفها */
+const SEEN=new Map(); let mk=new Map(), alerted=new Set();
+async function onMsg(t,buf){
+  if(t===ROOT+'m/'+sid){ const m=await open(buf); if(!m || typeof m.tx!=='string') return;
+    LIVE.msgs.unshift({n:String(m.n||'شخص').slice(0,20), tx:m.tx.slice(0,300), ll:okLL(m.ll)?m.ll:null, at:Date.now()}); LIVE.msgs=LIVE.msgs.slice(0,30); beep(2); liveUI(); return; }
+  const id=t.split('/').pop(); if(id===sid) return;
+  if(!buf || !buf.length){ SEEN.delete(id); render(); return; }
+  const m=await open(buf); if(!m || m.id!==id || !okLL(m.ll) || !(m.exp>Date.now())) return;
+  const o=SEEN.get(id); if(o && o.at>m.at) return;
+  SEEN.set(id,{id, n:String(m.n||'').slice(0,20), ll:m.ll, al:isFinite(m.al)?+m.al:null, acc:isFinite(m.acc)?+m.acc:null, note:String(m.note||'').slice(0,200), at:Math.min(+m.at||Date.now(),Date.now()), exp:Math.min(+m.exp, Date.now()+LIFE+60e3), grp:o&&o.grp});
+  render(); }
+function near(){ const me=ME(), now=Date.now(); return [...SEEN.values()].filter(x=>x.exp>now && (x.grp || !me || dist(me,x.ll)<=RADIUS)).sort((a,b)=>me?dist(me,a.ll)-dist(me,b.ll):0); }
+function render(){
+  const list=near(), me=ME();
+  for(const x of list) if(!alerted.has(x.id)){ alerted.add(x.id); beep(x.grp?6:3); speak(x.grp?'نداء طوارئ من '+(x.n||'واحد من القروب'):'نداء طوارئ قريب منك'); }
+  const bar=$('sosBar');
+  if(!list.length || LIVE.on){ bar.classList.add('hide'); }
+  else { const x=list[0]; bar.classList.remove('hide');
+    $('sosBarT').textContent=(x.grp&&x.n?x.n+' يطلب مساعدة':(list.length>1?list.length+' نداءات طوارئ قريبة':'نداء طوارئ قريب'))+(me?' · '+fmtD(dist(me,x.ll))+' '+arrow(me,x.ll):''); bar.onclick=()=>see(x.id); }
+  const m=MAP(); if(m && window.maplibregl){ const ids=new Set(list.map(x=>x.id));
+    for(const [id,k] of mk) if(!ids.has(id)){ k.remove(); mk.delete(id); }
+    for(const x of list){ let k=mk.get(x.id); if(!k){ const e=document.createElement('div'); e.className='sosMk'; e.textContent='SOS'; e.onclick=ev=>{ ev.stopPropagation(); see(x.id); };
+        k=new maplibregl.Marker({element:e}).setLngLat(x.ll).addTo(m); mk.set(x.id,k); } else k.setLngLat(x.ll); } }
+  if(!$('sosSee').classList.contains('hide') && seeId) see(seeId, true);
+  if(LIVE.on) liveUI(); }
+setInterval(render, 30000);
+
+/* صوت التنبيه */
+let AC=null; const unlock=()=>{ try{ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); }catch{} };
+addEventListener('pointerdown', unlock, {capture:true, passive:true});
+function beep(n){ try{ unlock(); if(!AC) return; const t0=AC.currentTime; for(let i=0;i<n;i++){ const o=AC.createOscillator(), v=AC.createGain(); o.type='square';
+      o.frequency.setValueAtTime(880,t0+i*.5); o.frequency.linearRampToValueAtTime(1500,t0+i*.5+.4); v.gain.setValueAtTime(.0001,t0+i*.5); v.gain.exponentialRampToValueAtTime(.5,t0+i*.5+.03); v.gain.exponentialRampToValueAtTime(.0001,t0+i*.5+.45);
+      o.connect(v).connect(AC.destination); o.start(t0+i*.5); o.stop(t0+i*.5+.46); } }catch{} try{ navigator.vibrate && navigator.vibrate([400,150,400,150,400]); }catch{} }
+function speak(t){ try{ const u=new SpeechSynthesisUtterance(t); u.lang='ar-SA'; speechSynthesis.speak(u); }catch{} }
+
+/* صفحة اللي يشوف النداء */
+let seeId=null;
+function see(id, refresh){ const x=SEEN.get(id); if(!x){ $('sosSee').classList.add('hide'); return; } seeId=id; const me=ME();
+  const d=me?dist(me,x.ll):null, lat=x.ll[1].toFixed(5), lon=x.ll[0].toFixed(5);
+  let rel=''; const myAl=g(()=>G.al); if(x.al!=null && isFinite(myAl)){ const dd=Math.round(x.al-myAl); rel=Math.abs(dd)<5?'نفس مستواك':(dd>0?'فوقك ':'تحتك ')+Math.abs(dd)+' م'; }
+  if(refresh && document.activeElement && document.activeElement.id==='seeTx') return;
+  $('sosSeeB').innerHTML=`<h3>🆘 ${x.n?esc(x.n)+' يطلب مساعدة':'شخص يطلب مساعدة'}</h3>${x.grp?'<p class="sm">من قروبك</p>':''}
+    ${x.note?`<p>«${esc(x.note)}»</p>`:''}
+    <div class="sosFacts"><div><b>${d!=null?fmtD(d)+' '+arrow(me,x.ll):'؟'}</b><small>يبعد عنك</small></div><div><b>${rel||(x.al!=null?Math.round(x.al)+' م':'؟')}</b><small>${rel?'الارتفاع عنك':'ارتفاعه'}</small></div>
+    <div><b>${ago(x.at)}</b><small>آخر تحديث لمكانه</small></div><div><b>${left(x.exp)}</b><small>باقي على النداء</small></div></div>
+    <p class="sm" dir="ltr" style="text-align:center">${lat}, ${lon}${x.acc?' · ±'+Math.round(x.acc)+' m':''}</p>
+    <div class="sosR"><button class="amb" id="seeGo">🧭 وديني له</button><a class="b" href="tel:112">📞 اتصل 112</a></div>
+    <div class="sosR"><button id="seeCp">📋 انسخ الإحداثيات</button><a class="b" href="https://maps.google.com/?q=${lat},${lon}" target="_blank" rel="noopener">🗺 قوقل ماب</a></div>
+    <p style="margin-top:14px"><b>أرسل له رسالة</b> <span class="sm">(يوصل معها اسمك ومكانك عشان يعرف كم تبعد)</span></p>
+    <div class="sosQ"><button data-t="شفت ندائك، أنا جاي لك">أنا جاي لك</button><button data-t="اتصلت بالطوارئ 112 وعطيتهم مكانك">اتصلت 112</button><button data-t="شفت ندائك، وش تحتاج بالضبط؟">وش تحتاج؟</button></div>
+    <textarea id="seeTx" maxlength="300" placeholder="أو اكتب رسالتك…"></textarea>
+    <div class="sosR"><button class="red" id="seeSend" style="min-height:52px;font-size:16px">إرسال</button></div><div id="seeMsg" class="sm"></div>
+    <p class="warn">أي أحد يقدر يرسل نداء من الخريطة. إذا شاكك أو المكان بعيد وخطر، اتصل 112 وعطهم الإحداثيات بدل ما تروح بروحك.</p>
+    <div class="sosR"><button id="seeX">سكّر</button></div>`;
+  $('sosSee').classList.remove('hide');
+  const send=async tx=>{ tx=tx.trim(); if(!tx) return; if(DEMO){ $('seeMsg').textContent='صفحة عرض: ما انرسلت'; return; }
+    if(!cli || !cli.connected){ $('seeMsg').textContent='ما فيه نت الحين، جرب بعد شوي أو اتصل 112'; return; }
+    try{ cli.publish(ROOT+'m/'+id, await seal({n:name()||'شخص قريب', tx:tx.slice(0,300), ll:ME(), at:Date.now()}), {qos:1}); $('seeMsg').textContent='انرسلت ✓'; $('seeTx').value=''; }catch{ $('seeMsg').textContent='ما انرسلت، جرب مرة ثانية'; } };
+  $('sosSeeB').querySelectorAll('.sosQ button').forEach(b=>b.onclick=()=>send(b.dataset.t)); $('seeSend').onclick=()=>send($('seeTx').value);
+  $('seeGo').onclick=()=>{ const go=g(()=>goStart); if(go && MAP()){ $('sosSee').classList.add('hide'); try{ compassOn(); }catch{} go(x.ll,'نداء طوارئ'); } else location.href='https://maps.google.com/?daddr='+lat+','+lon; };
+  $('seeCp').onclick=async()=>{ try{ await navigator.clipboard.writeText(lat+', '+lon); $('seeMsg').textContent='نسخت الإحداثيات'; }catch{ prompt('انسخ',lat+', '+lon); } };
+  $('seeX').onclick=()=>{ $('sosSee').classList.add('hide'); seeId=null; };
+  if(!refresh){ const m=MAP(); if(m) try{ m.easeTo({center:x.ll, duration:600}); }catch{} } }
+$('sosSee').onclick=e=>{ if(e.target===$('sosSee')){ $('sosSee').classList.add('hide'); seeId=null; } };
+
+/* نداءك انت */
+const LIVE={on:false, ll:null, acc:null, al:null, note:'', n:'', exp:0, msgs:[], watch:null, iv:null, at:0};
+try{ const s=JSON.parse(localStorage.getItem('kmap-sos-live')||'null'); if(s && s.exp>Date.now()) Object.assign(LIVE, s, {msgs:[], watch:null, iv:null}); else LIVE.on=false; }catch{}
+const keep=()=>{ try{ localStorage.setItem('kmap-sos-live', JSON.stringify({on:LIVE.on, ll:LIVE.ll, acc:LIVE.acc, al:LIVE.al, note:LIVE.note, n:LIVE.n, exp:LIVE.exp})); if(okLL(LIVE.ll)) localStorage.setItem('kmap-sos-last', JSON.stringify(LIVE.ll)); }catch{} };
+const smsText=()=>{ const ll=LIVE.ll||ME(); const p=ll?`${ll[1].toFixed(5)},${ll[0].toFixed(5)}`:'؟';
+  return `🆘 أحتاج مساعدة. مكاني: ${p}${LIVE.acc?' (±'+Math.round(LIVE.acc)+' م)':''} https://maps.google.com/?q=${p}${LIVE.note?' · '+LIVE.note:''}`; };
+const smsHref=()=>'sms:'+(iOS?'&':'?')+'body='+encodeURIComponent(smsText());
+async function altOf(ll, gpsAlt){ const e=g(()=>elevAt); if(e){ try{ const v=await e(ll[0],ll[1]); if(isFinite(v)) return v; }catch{} } return isFinite(gpsAlt)?gpsAlt:null; }
+async function pub(){ if(!LIVE.on || DEMO || !okLL(LIVE.ll)) return; if(!cli || !cli.connected){ connect(); return; }
+  LIVE.at=Date.now(); const rec={id:sid, n:LIVE.n, ll:LIVE.ll, al:LIVE.al, acc:LIVE.acc, note:LIVE.note, at:LIVE.at, exp:LIVE.exp};
+  const cell=gh(LIVE.ll[1],LIVE.ll[0]);
+  if(LIVE.cell && LIVE.cell!==cell) cli.publish(ROOT+LIVE.cell+'/s/'+sid, new Uint8Array(0), {qos:1, retain:true});
+  LIVE.cell=cell; try{ cli.publish(ROOT+cell+'/s/'+sid, await seal(rec), {qos:1, retain:true}); }catch{}
+  if(g(()=>G.on)) try{ gSend({t:'sos', sid, ll:LIVE.ll, al:LIVE.al, note:LIVE.note, exp:LIVE.exp}); }catch{}
+  liveUI(); }
+function fix(p){ const c=p.coords; LIVE.ll=[+c.longitude.toFixed(6), +c.latitude.toFixed(6)]; LIVE.acc=Math.round(c.accuracy||0); keep();
+  altOf(LIVE.ll, c.altitude).then(a=>{ LIVE.al=a!=null?Math.round(a):null; });
+  if(Date.now()-LIVE.at>EVERY || !LIVE.at) pub(); else liveUI(); }
+function start(note, nm){
+  LIVE.on=true; LIVE.note=(note||'').slice(0,200); LIVE.n=(nm||'').slice(0,20); LIVE.exp=Date.now()+LIFE; LIVE.msgs=[]; LIVE.at=0;
+  if(!okLL(LIVE.ll)) LIVE.ll=g(()=>S.me)||null; keep(); run(); connect(); pub(); }
+function run(){ $('uSos').classList.add('live');
+  if(!DEMO && navigator.geolocation && LIVE.watch==null) LIVE.watch=navigator.geolocation.watchPosition(fix, ()=>{}, {enableHighAccuracy:true, maximumAge:15000, timeout:30000});
+  clearInterval(LIVE.iv); LIVE.iv=setInterval(()=>{ if(LIVE.exp<=Date.now()) return stop(true); pub(); }, EVERY);
+  try{ g(()=>wakeOn)&&wakeOn(); }catch{} liveUI(); }
+async function stop(expired){ LIVE.on=false; $('uSos').classList.remove('live'); clearInterval(LIVE.iv); if(LIVE.watch!=null) navigator.geolocation.clearWatch(LIVE.watch); LIVE.watch=null;
+  if(cli && cli.connected && LIVE.cell && !DEMO) cli.publish(ROOT+LIVE.cell+'/s/'+sid, new Uint8Array(0), {qos:1, retain:true});
+  if(g(()=>G.on) && !DEMO) try{ gSend({t:'sosx', sid}); }catch{}
+  LIVE.cell=null; keep(); $('sosLive').classList.add('hide'); render();
+  g(()=>toast(expired?'انتهى نداء الطوارئ بعد ساعتين':'لغيت نداء الطوارئ')); }
+function liveUI(){ if(!LIVE.on){ return; } const b=$('sosLiveB'), net=DEMO?true:(cli&&cli.connected);
+  if(b.contains(document.activeElement) && document.activeElement.tagName==='TEXTAREA') return;
+  const inG=g(()=>G.on);
+  b.innerHTML=`<h3>🆘 نداء الطوارئ شغّال</h3>
+    <p>${net?'✓ متصل.':'⚠️ ما فيه نت الحين: بنرسل مكانك أول ما يرجع. اتصل 112 أو أرسل SMS.'} مكانك يتحدث كل دقيقة ويشوفه كل اللي فاتحين الخريطة لين 50 كم${inG?' وقروبك':''}.</p>
+    <div class="sosFacts"><div><b dir="ltr">${LIVE.ll?LIVE.ll[1].toFixed(4)+', '+LIVE.ll[0].toFixed(4):'أدوّر مكانك…'}</b><small>مكانك${LIVE.acc?' ±'+LIVE.acc+' م':''}</small></div><div><b>${left(LIVE.exp)}</b><small>باقي على النداء</small></div></div>
+    <div class="sosR"><a class="b red" href="tel:112">📞 اتصل 112</a><a class="b amb" id="lvSms" href="${esc(smsHref())}">✉️ أرسل مكاني SMS</a></div>
+    <p style="margin-top:12px"><b>الرسايل اللي وصلتك</b></p>
+    <div class="sosMsgs">${LIVE.msgs.length?LIVE.msgs.map(m=>`<div><b>${esc(m.n)}</b>${m.ll&&LIVE.ll?' · يبعد '+fmtD(dist(LIVE.ll,m.ll)):''}: ${esc(m.tx)}<small>${ago(m.at)}</small></div>`).join(''):'<div class="sm">لين الحين ما وصلت رسايل. خل التلفون مفتوح على الخريطة.</div>'}</div>
+    <p style="margin-top:12px"><b>ملاحظة يشوفها الكل</b></p><textarea id="lvNote" maxlength="200" placeholder="مثلاً: السيارة غرزت، معاي ماي، 3 أشخاص">${esc(LIVE.note)}</textarea>
+    <div class="sosR"><button id="lvSave">حدّث الملاحظة</button><button id="lvMore">⏱ مدّد ساعتين</button></div>
+    <div class="sosR"><button id="lvHide">صغّر</button><button id="lvStop" style="background:#3a1215;color:#ff9a9a">✖ ألغي النداء</button></div>
+    <p class="sm">إذا طفى تلفونك، آخر مكان أرسلناه يظل ظاهر للناس لين ينتهي النداء.</p>`;
+  $('lvSave').onclick=()=>{ LIVE.note=$('lvNote').value.trim().slice(0,200); keep(); LIVE.at=0; pub(); liveUI(); };
+  $('lvMore').onclick=()=>{ LIVE.exp=Date.now()+LIFE; keep(); pub(); liveUI(); };
+  $('lvHide').onclick=()=>$('sosLive').classList.add('hide');
+  $('lvStop').onclick=()=>{ if(confirm('تلغي نداء الطوارئ؟ النقطة بتختفي من خريطة الناس.')) stop(false); }; }
+$('sosLive').onclick=e=>{ if(e.target===$('sosLive')) $('sosLive').classList.add('hide'); };
+
+/* الضغطة المطوّلة وشاشة التأكيد */
+function ask(){ const inG=g(()=>G.on), code=g(()=>G.code);
+  $('sosAskB').innerHTML=`<h3>🆘 نداء طوارئ</h3>
+    <p>إذا أرسلت النداء، مكانك وارتفاعك يطلعون <b>نقطة تومض</b> على خريطة <b>كل اللي فاتحين خريطة الكويت 3D قريبين منك (لين 50 كم)</b>، حتى لو ما تعرفهم، ويقدرون يراسلونك.${inG?` وقروبك ${esc(code||'')} ينبهون بصوت عالي.`:''}</p>
+    <p class="sm">النداء يوصل بس للي فاتحين الخريطة ومعاهم نت. ينتهي بعد ساعتين إلا إذا مددته، وتقدر تلغيه بأي وقت.</p>
+    <input id="askN" maxlength="20" placeholder="اسمك (اختياري)" value="${esc(name())}">
+    <textarea id="askNote" maxlength="200" placeholder="وش صاير؟ (اختياري) مثلاً: السيارة غرزت، معاي ماي، 3 أشخاص"></textarea>
+    <div class="sosR"><button class="red" id="askGo">🆘 أرسل النداء</button></div>
+    <div class="sosR"><a class="b" href="tel:112">📞 اتصل 112</a><a class="b amb" id="askSms" href="#">✉️ أرسل مكاني SMS</a></div>
+    <div class="sosR"><button id="askX">إلغاء</button></div>`;
+  $('sosAsk').classList.remove('hide');
+  $('askSms').onclick=e=>{ e.currentTarget.href=smsHref(); };
+  $('askGo').onclick=()=>{ $('sosAsk').classList.add('hide'); start($('askNote').value.trim(), $('askN').value.trim()); $('sosLive').classList.remove('hide'); };
+  $('askX').onclick=()=>$('sosAsk').classList.add('hide');
+  if(navigator.geolocation && !DEMO) navigator.geolocation.getCurrentPosition(p=>{ LIVE.ll=[+p.coords.longitude.toFixed(6), +p.coords.latitude.toFixed(6)]; LIVE.acc=Math.round(p.coords.accuracy||0); altOf(LIVE.ll,p.coords.altitude).then(a=>{ LIVE.al=a!=null?Math.round(a):null; }); }, ()=>{}, {enableHighAccuracy:true, timeout:20000, maximumAge:30000}); }
+$('sosAsk').onclick=e=>{ if(e.target===$('sosAsk')) $('sosAsk').classList.add('hide'); };
+{ const b=$('uSos'); let t0=0, raf=0, done=false;
+  const set=p=>b.style.setProperty('--p',(p*100).toFixed(1)+'%');
+  const tick=()=>{ const p=Math.min(1,(performance.now()-t0)/3000); set(p); if(p>=1){ done=true; set(0); try{ navigator.vibrate&&navigator.vibrate(200); }catch{} ask(); return; } raf=requestAnimationFrame(tick); };
+  b.addEventListener('pointerdown',e=>{ e.preventDefault(); unlock(); if(LIVE.on){ $('sosLive').classList.remove('hide'); liveUI(); return; } done=false; t0=performance.now(); cancelAnimationFrame(raf); raf=requestAnimationFrame(tick); $('sosHint').classList.remove('hide'); });
+  const end=()=>{ cancelAnimationFrame(raf); set(0); $('sosHint').classList.add('hide'); };
+  ['pointerup','pointercancel','pointerleave'].forEach(v=>b.addEventListener(v,end));
+  b.addEventListener('contextmenu',e=>e.preventDefault()); }
+
+/* من القروب: ننبه بصوت عالي حتى لو بعيد */
+window.sosGroup=(mid, x, m)=>{ if(!m || typeof m.sid!=='string' || !/^[a-z0-9]{10}$/.test(m.sid)){ if(m===null && x && x.sosId){ SEEN.delete(x.sosId); x.sosId=null; render(); } return; }
+  if(!okLL(m.ll) || !(m.exp>Date.now())) return; x.sosId=m.sid; const o=SEEN.get(m.sid)||{};
+  SEEN.set(m.sid,{...o, id:m.sid, n:x.n||o.n||'', ll:m.ll, al:isFinite(m.al)?+m.al:o.al??null, note:String(m.note||o.note||'').slice(0,200), at:Date.now(), exp:Math.min(+m.exp, Date.now()+LIFE+60e3), grp:true}); render(); };
+
+/* نبدأ: نسمع للنداءات القريبة بعد ما تفتح الصفحة بشوي */
+if(LIVE.on && !DEMO) run();
+setTimeout(connect, 4000); addEventListener('online', connect);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ connect(); resub(); if(LIVE.on) pub(); render(); } });
+
+/* صفحات العرض للصور */
+if(q.has('sosdemo')) setTimeout(()=>{ const me=ME()||[47.9,29.3]; const ll=[me[0]+.08, me[1]+.06];
+  SEEN.set('demo000001',{id:'demo000001', n:'بو محمد', ll, al:null, acc:12, note:'السيارة غرزت بالطعس، معاي ماي، شخصين', at:Date.now()-3*60e3, exp:Date.now()+LIFE-5*60e3}); render(); if(q.get('sosdemo')==='open') see('demo000001'); }, 600);
+if(q.has('sosme')) setTimeout(()=>{ const me=ME()||[47.9,29.3]; LIVE.ll=me; LIVE.acc=8;
+  if(q.get('sosme')==='ask'){ ask(); return; }
+  LIVE.on=true; LIVE.note='السيارة غرزت، معاي ماي'; LIVE.exp=Date.now()+LIFE-12*60e3; LIVE.at=Date.now();
+  LIVE.msgs=[{n:'فهد', tx:'شفت ندائك، أنا جاي لك', ll:[me[0]+.05,me[1]+.04], at:Date.now()-60e3},{n:'شخص قريب', tx:'اتصلت بالطوارئ 112 وعطيتهم مكانك', ll:[me[0]-.1,me[1]+.02], at:Date.now()-4*60e3}];
+  $('uSos').classList.add('live'); liveUI(); $('sosLive').classList.remove('hide'); }, 600);
+})();
 </script>
 </body>
 </html>
