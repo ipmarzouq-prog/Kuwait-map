@@ -669,12 +669,12 @@ body.meas #uGo,body.meas #uEnd{visibility:hidden}
 const $=id=>document.getElementById(id);
 /* وين توصل الملاحظات: فاضي لين صاحب الخريطة يختار الطريقة.
    مثال Web3Forms: FB={url:'https://api.web3forms.com/submit', key:'مفتاحه'} */
-const FB={url:'', key:''};
+const FB={url:'https://api.web3forms.com/submit', key:'604b2be3-464b-44ac-9080-0f67005895bf'};   // فورمة Kwait map بحساب Web3Forms، توصل على إيميل صاحب الخريطة
 const OUT='kmap-fb-out';
 const outbox=()=>{ try{ return JSON.parse(localStorage.getItem(OUT)||'[]'); }catch{ return []; } };
 const saveOut=a=>{ try{ localStorage.setItem(OUT, JSON.stringify(a.slice(-30))); }catch{} };
 async function post(m){ if(!FB.url) throw 0;
-  const body={subject:'ملاحظة على خريطة الكويت 3D: '+m.kind, message:m.text, kind:m.kind, from:m.who||'-', device:m.dev||'-', page:m.page, at:m.at};
+  const body={subject:'ملاحظات خريطة الكويت · '+m.kind, from_name:'خريطة الكويت 3D', message:m.text, kind:m.kind, from:m.who||'-', device:m.dev||'-', page:m.page, at:m.at};
   if(FB.key) body.access_key=FB.key;
   const r=await fetch(FB.url,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)});
   if(!r.ok) throw r.status; }
