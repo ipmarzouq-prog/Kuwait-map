@@ -2,18 +2,24 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>فحص: الخريطة لحالها</title>
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>html,body,#map{margin:0;height:100%}#i{position:fixed;z-index:9;left:6px;bottom:calc(env(safe-area-inset-bottom) + 6px);background:#000c;color:#9f9;font:12px ui-monospace,monospace;padding:6px 8px;border-radius:8px;direction:ltr}
 #b{position:fixed;z-index:9;right:8px;top:calc(env(safe-area-inset-top) + 8px);display:flex;gap:6px}#b button{font:700 14px system-ui;padding:8px 10px;border-radius:10px;border:0;background:#222;color:#fff}</style>
 </head><body><div id="map"></div><div id="i">…</div><div id="b"><button id="p">2D</button><button id="x">بدون مباني</button></div>
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
-// بدون مساعد الحفظ: نوقفه ونفتح الصفحة مرة ثانية (يرجع لما تفتح الخريطة العادية)
+// صفحة فحص بدون أي إضافة من إضافاتنا وبدون مساعد الحفظ. خيارات بالرابط:
+// ?flat = مستوية بدون مباني، ?pr=1 = دقة شاشة أقل، ?ml=5 = نسخة الخريطة الأحدث، ?style=positron = ستايل أخف
 if(navigator.serviceWorker && navigator.serviceWorker.controller){ navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>{ if(!sessionStorage.getItem('minre')){ sessionStorage.setItem('minre','1'); location.reload(); } }); }
-// صفحة فحص: نفس الخريطة ونفس الستايل والميلان، وبدون أي إضافة من إضافاتنا
-const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[47.9774,29.3759],zoom:13,pitch:60,bearing:-20,maxPitch:85,maxBounds:[[46.3,28.4],[48.75,30.25]],minZoom:7.5});
-let lt=performance.now(), worst=0, n=0; const fr=t=>{ const g=t-lt; lt=t; if(g>worst) worst=g; if(g>250) n++; requestAnimationFrame(fr); }; requestAnimationFrame(fr);
-setInterval(()=>{ document.getElementById('i').textContent='min · z'+map.getZoom().toFixed(1)+' · pitch '+Math.round(map.getPitch())+' · stall max '+Math.round(worst)+'ms · >250ms ×'+n+' · dpr '+devicePixelRatio; },1000);
+const Q=new URLSearchParams(location.search), ML=Q.get('ml')==='5'?'5':'4.7.1';
+document.write('<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@'+ML+'/dist/maplibre-gl.css"><script src="https://unpkg.com/maplibre-gl@'+ML+'/dist/maplibre-gl.js"><\/script>');
+</script>
+<script>
+const flat=Q.has('flat'), pr=Q.get('pr')?+Q.get('pr'):undefined, st=Q.get('style')==='positron'?'positron':'liberty';
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/'+st,center:[47.9774,29.3759],zoom:13,pitch:flat?0:60,bearing:flat?0:-20,maxPitch:85,maxBounds:[[46.3,28.4],[48.75,30.25]],minZoom:7.5,pixelRatio:pr});
+const noB=()=>map.getStyle().layers.filter(l=>l.type==='fill-extrusion').forEach(l=>map.setLayoutProperty(l.id,'visibility','none'));
+if(flat) map.on('load',noB);
+let lt=performance.now(), worst=0, n=0, tl=0, te=0; const fr=t=>{ const g=t-lt; lt=t; if(g>worst) worst=g; if(g>250) n++; requestAnimationFrame(fr); }; requestAnimationFrame(fr);
+map.on('dataloading',e=>{ if(e.tile) tl++; }); map.on('data',e=>{ if(e.tile) te++; });
+setInterval(()=>{ document.getElementById('i').textContent='min ml'+ML+' '+st+(flat?' flat':'')+' · z'+map.getZoom().toFixed(1)+' · pitch '+Math.round(map.getPitch())+' · stall '+Math.round(worst)+'ms ×'+n+' · tiles '+te+'/'+tl+' · pr '+map.getPixelRatio(); },1000);
 document.getElementById('p').onclick=()=>{ const f=map.getPitch()>5; map.easeTo({pitch:f?0:60}); document.getElementById('p').textContent=f?'3D':'2D'; };
-document.getElementById('x').onclick=()=>{ map.getStyle().layers.filter(l=>l.type==='fill-extrusion').forEach(l=>map.setLayoutProperty(l.id,'visibility','none')); };
+document.getElementById('x').onclick=noB;
 </script></body></html>
