@@ -3339,7 +3339,7 @@ const ago=t=>{ const m=Math.round((Date.now()-t)/60000); return m<1?'الحين'
 const left=t=>{ const m=Math.max(0,Math.round((t-Date.now())/60000)); return Math.floor(m/60)+':'+String(m%60).padStart(2,'0'); };
 const okLL=a=>Array.isArray(a) && a.length>=2 && isFinite(a[0]) && isFinite(a[1]) && Math.abs(a[1])<=90 && Math.abs(a[0])<=180;
 const g=f=>{ try{ return f(); }catch{ return undefined; } };   // متغيرات الخريطة: ممكن ما تكون موجودة
-const MAP=()=>g(()=>map), ME=()=>{ const s=g(()=>S.me); if(okLL(s)) return s; if(okLL(LIVE.ll)) return LIVE.ll; try{ const l=JSON.parse(localStorage.getItem('kmap-sos-last')||'null'); if(okLL(l)) return l; }catch{} const m=MAP(); if(m){ const c=m.getCenter(); return [c.lng,c.lat]; } return null; };
+const MAP=()=>{ const m=g(()=>map); return m && typeof m.getCenter==='function' && typeof m.easeTo==='function' ? m : null; }, ME=()=>{ const s=g(()=>S.me); if(okLL(s)) return s; if(okLL(LIVE.ll)) return LIVE.ll; try{ const l=JSON.parse(localStorage.getItem('kmap-sos-last')||'null'); if(okLL(l)) return l; }catch{} const m=MAP(); if(m) try{ const c=m.getCenter(); return [c.lng,c.lat]; }catch{} return null; };
 const hd=()=>g(()=>chHd())||0, arrow=(a,b)=>['↑','↗','→','↘','↓','↙','←','↖'][Math.round((((brg(a,b)-hd())%360)+360)%360/45)%8];
 const name=()=>{ try{ return (localStorage.getItem('kmapName')||'').slice(0,20); }catch{ return ''; } };
 let sid=null; try{ sid=localStorage.getItem('kmap-sos-id'); }catch{} if(!/^[a-z0-9]{10}$/.test(sid||'')){ sid=Math.random().toString(36).slice(2,12).padEnd(10,'0'); try{ localStorage.setItem('kmap-sos-id',sid); }catch{} }
