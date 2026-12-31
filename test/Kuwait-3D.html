@@ -3307,6 +3307,7 @@ try{ if(off('rot')){ ROT.mode='north'; ROT.hold=9e15; } }catch{}
 try{ if(off('ter')){ window.wantTerrain=()=>'flat'; } }catch{}
 try{ if(off('poi')){ POI.on=false; window.brLoad=async()=>{}; } }catch{}
 try{ if(off('spd')){ S.spd=false; } }catch{}
+try{ if(off('3d')){ const f=()=>{ S.is3d=false; map.setPitch(0); map.getStyle().layers.filter(l=>l.type==='fill-extrusion').forEach(l=>{ try{ map.setLayoutProperty(l.id,'visibility','none'); }catch{} }); }; map.loaded()?f():map.once('load',f); } }catch{}
 if(Q.has('diag')){
   const ST=new Map(), add=(k,ms)=>{ const o=ST.get(k)||{n:0,max:0,sum:0}; o.n++; o.sum+=ms; if(ms>o.max) o.max=ms; ST.set(k,o); };
   const wrap=(k,f)=>function(...a){ const t=performance.now(); try{ return f.apply(this,a); } finally{ const d=performance.now()-t; if(d>2) add(k,d); } };
