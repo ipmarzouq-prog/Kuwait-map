@@ -209,7 +209,7 @@ body.dash .maplibregl-ctrl-bottom-right,body.dash .maplibregl-ctrl-bottom-left{b
 #uEnd{position:fixed;z-index:6;left:14px;top:calc(var(--s)*var(--tt,200px) + 64px + var(--sat));min-width:52px;height:44px;padding:0 14px;border-radius:22px;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(180deg,#ff7a5c,#d62a16 48%,#8e1408);box-shadow:0 6px 16px rgba(0,0,0,.6),inset 0 1.5px 0 rgba(255,255,255,.6)}
 #uTray{position:fixed;z-index:9;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end}
 #uTray.hide{display:none}
-#uBox{width:100%;max-width:520px;margin:0 auto;max-height:86vh;overflow-y:auto;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(180deg,#24272c,#0c0d10);border-radius:26px 26px 0 0;box-shadow:inset 0 1.5px 0 rgba(255,236,190,.6)}
+#uBox{width:100%;max-width:520px;margin:0 auto;max-height:86vh;max-height:86dvh;overscroll-behavior:contain;overflow-y:auto;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(180deg,#24272c,#0c0d10);border-radius:26px 26px 0 0;box-shadow:inset 0 1.5px 0 rgba(255,236,190,.6)}
 #uBox h3{margin:0 0 10px;font-size:18px;font-weight:800;color:#fff}
 #uCells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
 #uCells label{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px;font-weight:700;text-align:center;cursor:pointer}
@@ -2990,7 +2990,7 @@ async function demoStart(){
   catch{ toast('ما قدرت أجهز التجربة، تأكد من النت'); demoStop(); } }
 function prep2(rt){ const c=rt.geometry.coordinates; rt.cum=[0]; for(let i=1;i<c.length;i++) rt.cum.push(rt.cum[i-1]+dist(c[i-1],c[i])); rt.distance=rt.cum[rt.cum.length-1]; }
 function demoStop(){ clearInterval(D.dT); ['demo0','demo1'].forEach(i=>{ Z.cams.delete(i); Z.camSaid.delete(i); }); map.getSource('cams')?.setData(fc([...Z.cams.values()])); D.demo=false; D.on=false; D.n=0; D.trail=[]; UI.kmh=null; UI.hd=null; map.getSource('trail')?.setData(fc([])); $('strt').classList.add('hide'); CAR.ll=null; locate(true); uiTick(); }
-{ const b=document.createElement('button'); b.className='btn go'; b.id='uDemo'; b.style.cssText='width:100%;margin-bottom:10px'; b.textContent='▶ جرب شاشة القيادة وانت قاعد'; b.onclick=demoStart; $('uX').before(b); }
+{ const b=document.createElement('button'); b.className='btn go'; b.id='uDemo'; b.style.cssText='width:100%;min-height:54px;margin-bottom:18px'; b.textContent='▶ جرب شاشة القيادة وانت قاعد'; b.onclick=demoStart; $('uBox').prepend(b); }
 if(/demo/.test(location.search)) map.on('load',()=>setTimeout(demoStart,2500));
 
 /* ----- معالم الديرة: مجسمات مبسطة من رسمنا، بارتفاعاتها الحقيقية ----- */
