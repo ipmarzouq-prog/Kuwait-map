@@ -739,13 +739,12 @@ const S = {me:null, dest:null, destName:'', routes:[], ri:0, nav:false, sim:null
 
 /* ===== الخريطة ===== */
 // تشكيل الحروف العربية (عشان الكتابة على الخريطة تطلع متصلة مو مقطّعة)
-try{ maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.min.js', false)?.catch?.(()=>{}); }catch{}
+try{ maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js', false)?.catch?.(()=>{}); }catch{}
 const map = new maplibregl.Map({
   container:'map',
   style:'https://tiles.openfreemap.org/styles/liberty',
   center:[47.9774,29.3759], zoom:13, pitch:60, bearing:-20, maxPitch:85,
   maxBounds:[[46.3,28.4],[48.75,30.25]], minZoom:7.5,
-  pixelRatio:Math.min(window.devicePixelRatio||1,2),   // دقة 3 بالآيفون ثقيلة وايد، 2 تكفي وما تبين الفرق
   attributionControl:{compact:true}
 });
 
@@ -755,19 +754,15 @@ setTimeout(()=>{ if(!mapOk) toast('الخريطة ما حمّلت: افتح ال
 map.on('error', e => console.warn('map:', e && e.error && e.error.message));
 map.on('load', () => {
   // تضاريس حقيقية
-  // الارتفاعات: القديمة (SRTM) افتراضياً، وCopernicus GLO-30 عن طريق Mapterhorn إذا شغّلتها من الأدوات (تجربة)
-  map.addSource('dem',{type:'raster-dem',encoding:'terrarium',tileSize:DEM_COP?512:256,maxzoom:12,
-    attribution:DEM_COP ? '<a href="https://mapterhorn.com/attribution" target="_blank">© Mapterhorn</a> · Copernicus DEM © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA'
-      : '<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank">Terrain Tiles</a>: SRTM data courtesy of the U.S. Geological Survey, GMTED2010, ETOPO1 NOAA',
-    tiles:[DEM]});
-  // ظل التضاريس: يبين الطعوس والتلال بالبر بس
-  map.addLayer({id:'hill',type:'hillshade',source:'dem',minzoom:12,layout:{visibility:'none'},paint:{'hillshade-exaggeration':['interpolate',['linear'],['zoom'],12,.4,15,.55],
-    'hillshade-shadow-color':'#3a2510','hillshade-highlight-color':'rgba(255,238,205,.55)','hillshade-accent-color':'#5c3c18','hillshade-illumination-anchor':'viewport'}}, firstSymbol());
+  map.addSource('dem',{type:'raster-dem',encoding:'terrarium',tileSize:256,maxzoom:12,
+    attribution:'<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank">Terrain Tiles</a>: SRTM data courtesy of the U.S. Geological Survey, GMTED2010, ETOPO1 NOAA',
+    tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png']});
+  map.addLayer({id:'hill',type:'hillshade',source:'dem',layout:{visibility:'none'},paint:{'hillshade-exaggeration':.25}}, firstSymbol());
 
   // صور الأقمار الصناعية (مخفية افتراضياً)
   map.addSource('sat',{type:'raster',tileSize:256,maxzoom:19,attribution:'Esri World Imagery',
     tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']});
-  map.addLayer({id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}}, 'hill');
+  map.addLayer({id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}}, firstSymbol());
 
   // مباني ثلاثية الأبعاد
   const ext = map.getStyle().layers.find(l => l.type==='fill-extrusion');
@@ -1140,8 +1135,7 @@ const okLL = p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]) && Math.a
 const r6 = v => Math.round(v*1e6)/1e6;
 const SAT_YEAR = 2025;
 const EOX = `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-${SAT_YEAR}_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg`;
-let DEM_COP=false; try{ DEM_COP=localStorage.getItem('kmap-dem')==='cop'; }catch{}
-const DEM = DEM_COP ? 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp' : 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 const KW = [46.5,28.5,48.5,30.1];
 const tileKey = u => u.replace(/^(https:\/\/tiles\.openfreemap\.org\/planet\/)[^/]+\/(\d+\/\d+\/\d+\.pbf)/,'$1_/$2');
 
@@ -1833,7 +1827,7 @@ function chHd(){ const now=performance.now(); let kmh=null, hd=null; try{ kmh=UI
 function chStart(){ const E=window.DeviceOrientationEvent; if(CH.on || CH.ask || !E) return;
   const go=()=>{ if(CH.on) return; CH.on=true;
     const h=e=>{ let c=null;
-      if(e.webkitCompassHeading!=null && !isNaN(e.webkitCompassHeading)){ const ac=e.webkitCompassAccuracy; if(ac<0) return; if(ac>40){ if(!CH.cal){ CH.cal=1; toast('البوصلة مو دقيقة الحين: حرّك التلفون بالهوا على شكل رقم 8 كم مرة'); } if(CH.dev!=null && performance.now()-CH.t<2000) return; } c=e.webkitCompassHeading; }
+      if(e.webkitCompassHeading!=null && !isNaN(e.webkitCompassHeading)){ if(e.webkitCompassAccuracy<0) return; c=e.webkitCompassHeading; }
       else if(e.absolute && e.alpha!=null) c=360-e.alpha; else return;
       const a=(screen.orientation && screen.orientation.angle!=null) ? screen.orientation.angle : (window.orientation||0);
       c=(c+a+720)%360; const t=performance.now();
@@ -1865,8 +1859,7 @@ chStart();                                                  // إذا سمحت �
 const ROT={mode:'head', hold:0};
 try{ ROT.mode=localStorage.getItem('kmap-rot')||'head'; }catch{}
 { const c=map.getCanvasContainer ? map.getCanvasContainer() : null, hold=()=>{ ROT.hold=Date.now()+6000; };
-  c && ['pointerdown','touchstart','wheel'].forEach(v=>c.addEventListener(v,()=>{ hold(); ROT.touch=true; },{capture:true,passive:true}));
-  c && ['pointerup','pointercancel','touchend','touchcancel'].forEach(v=>c.addEventListener(v,()=>{ ROT.touch=false; hold(); },{capture:true,passive:true}));
+  c && ['pointerdown','touchstart','wheel'].forEach(v=>c.addEventListener(v,hold,{capture:true,passive:true}));
   map.on('rotatestart',e=>{ if(e.originalEvent) ROT.hold=Date.now()+8000; });
   $('tape').style.cursor='pointer';
   $('tape').addEventListener('click',()=>{ ROT.mode=ROT.mode==='head'?'north':'head'; try{ localStorage.setItem('kmap-rot',ROT.mode); }catch{} ROT.hold=0;
@@ -1875,9 +1868,9 @@ try{ ROT.mode=localStorage.getItem('kmap-rot')||'head'; }catch{}
   let rlt=0; const rot=dt=>{ if(ROT.mode!=='head' || Date.now()<ROT.hold || CH.dev==null || performance.now()-CH.t>2000) return;
     let drv=false; try{ drv=D.on||D.demo||S.sim; }catch{} if(drv) return;
     if(T.fol && T.fol.moving!=null) return; if(map.isMoving && map.isMoving()) return;
-    if(ROT.touch) return; const cur=map.getBearing(), want=chHd(), d=((want-cur+540)%360)-180; if(Math.abs(d)<(ROT.on?0.8:2.5)){ ROT.on=false; return; } ROT.on=true;
+    const cur=map.getBearing(), want=chHd(), d=((want-cur+540)%360)-180; if(Math.abs(d)<0.6) return;
     map.setBearing(cur+d*Math.min(1,1-Math.exp(-dt*(Math.abs(d)>40?9:6)))); };
-  if(window.requestAnimationFrame){ const lp=t=>{ requestAnimationFrame(lp); if(document.hidden || t-rlt<50) return; const dt=Math.min(.2,(t-rlt)/1000); rlt=t; rot(dt); }; requestAnimationFrame(lp); }
+  if(window.requestAnimationFrame){ const lp=t=>{ requestAnimationFrame(lp); if(document.hidden || t-rlt<33) return; const dt=Math.min(.2,(t-rlt)/1000); rlt=t; rot(dt); }; requestAnimationFrame(lp); }
   else setInterval(()=>{ if(!document.hidden) rot(.08); }, 80); }
 
 /* ----- أرسل دربك لخريطة الكويت (دروب الناس) -----
@@ -1998,9 +1991,7 @@ const netUI = () => $('net').classList.toggle('hide', navigator.onLine);
 addEventListener('online', netUI);
 addEventListener('offline', () => { netUI(); toast('انقطع النت. الخريطة تشتغل من المحفوظ، والـGPS شغال'); });
 netUI();
-// ?nosw: فحص بدون مساعد الحفظ (يوقفه لهالمرة، والحفظ بدون نت يرجع لما تفتح الرابط العادي)
-if(new URLSearchParams(location.search).has('nosw')){ try{ navigator.serviceWorker?.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())); }catch{} }
-else if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ================================================================
    الأماكن بالـ3D: المحطات والمطاعم والمساجد… أيقونات واقفة تكبر وانت تقرب،
@@ -2443,7 +2434,7 @@ const URBAN = ['residential','commercial','industrial','retail','neighbourhood',
 function nearCount(feats, c, R, max){
   const k=Math.cos(rad(c.lat))*111320, K=111320; let n=0;
   for(const f of feats){ let g=f.geometry, p=null;
-    if(g.type==='Point' || g.type==='LineString') p=g.type==='Point'?g.coordinates:g.coordinates[Math.floor(g.coordinates.length/2)]; else if(g.type==='Polygon' || g.type==='MultiLineString') p=g.coordinates[0][0]; else if(g.type==='MultiPolygon') p=g.coordinates[0][0][0];
+    if(g.type==='Point') p=g.coordinates; else if(g.type==='Polygon') p=g.coordinates[0][0]; else if(g.type==='MultiPolygon') p=g.coordinates[0][0][0];
     if(!p) continue; if(Math.hypot((p[0]-c.lng)*k,(p[1]-c.lat)*K)<R && ++n>=max) break; }
   return n;
 }
@@ -2455,29 +2446,23 @@ function inUrban(feats, c, pad){
       if(c.lng>x0-dx && c.lng<x1+dx && c.lat>y0-dy && c.lat<y1+dy) return true; } }
   return false;
 }
-const STREETS=['motorway','trunk','primary','secondary','tertiary','minor','service'];
-// نعرف إذا انت بالبر أو بالمدينة: المباني، والمناطق السكنية، وكثرة الشوارع. بالمدينة كل شي مستوي
-// نشوف بس اللي مرسوم حول وسط الشاشة (أخف بكثير من قراءة كل البلاطات، كانت تعلّق الزوم)
 function wantTerrain(){
-  const z=map.getZoom(); if(z<12 || !POI.vec) return 'flat';
-  if(Date.now()-(TER.qt||0)<1500 && TER.last) return TER.last;
-  TER.qt=Date.now();
-  const cv=map.getCanvas(), w=cv.clientWidth||cv.width, h=cv.clientHeight||cv.height, mpp=156543*Math.cos(rad(map.getCenter().lat))/2**z;
-  const R=Math.max(60, Math.min(w/2, h/2, 1500/mpp)), cx=w/2, cy=h/2; let fs=[];
-  try{ fs=map.queryRenderedFeatures([[cx-R,cy-R],[cx+R,cy+R]]); }catch{ return TER.mode; }
-  let n=0, r=0, urb=false;
-  for(const f of fs){ const sl=f.sourceLayer, cl=f.properties && f.properties.class;
-    if(sl==='building') n++; else if(sl==='transportation' && STREETS.includes(cl)) r++; else if(sl==='landuse' && URBAN.includes(cl)) urb=true; }
-  const des=TER.mode==='desert';                                   // فرق بسيط عشان ما يتقلب كل شوي
-  const m = urb ? 'flat' : des ? ((n>=8 || r>=14) ? 'flat' : 'desert') : ((n<=2 && r<=6) ? 'desert' : 'flat');
-  TER.last=m; return m;
+  if(!S.is3d || map.getZoom()<13 || !POI.vec) return 'flat';
+  try{ if(!map.isSourceLoaded(POI.vec)) return TER.mode; }catch{ return TER.mode; }
+  const c=map.getCenter(); let bld=[], lu=[];
+  try{ bld=map.querySourceFeatures(POI.vec,{sourceLayer:'building'}); }catch{}
+  try{ lu=map.querySourceFeatures(POI.vec,{sourceLayer:'landuse'}); }catch{}
+  if(inUrban(lu, c, 400)) return 'flat';
+  const n=nearCount(bld, c, 1500, 10);
+  if(TER.mode==='desert') return n>=8 ? 'flat' : 'desert';   // فرق بسيط عشان ما يتقلب كل شوي
+  return n<=2 ? 'desert' : 'flat';
 }
 function setTer(m){
-  TER.mode=m; const t3=m==='desert' && S.is3d && map.getZoom()>=13; TER.key=m+t3; TER.last=m;
-  try{ map.setTerrain(t3 ? {source:'dem', exaggeration:TER.ex} : null); }catch{}
+  TER.mode=m;
+  try{ map.setTerrain(m==='desert' ? {source:'dem', exaggeration:TER.ex} : null); }catch{}
   try{ map.setLayoutProperty('hill','visibility', m==='desert' ? 'visible' : 'none'); }catch{}
 }
-function applyTerrain(force){ TER.t=Date.now(); if(force) TER.qt=0; const m=wantTerrain(); if(m+(m==='desert' && S.is3d && map.getZoom()>=13)!==TER.key || force) setTer(m); }
+function applyTerrain(force){ TER.t=Date.now(); const m=wantTerrain(); if(m!==TER.mode || force) setTer(m); }
 function terrainSoon(){ clearTimeout(TER.tm); TER.tm=setTimeout(applyTerrain, Math.max(400, 2500-(Date.now()-TER.t))); }
 map.on('load', () => { setTer('flat'); map.on('idle', terrainSoon); K.soon.push(()=>applyTerrain()); map.on('moveend', ()=>K.run||terrainSoon()); });
 $('b3d').onclick = () => { S.is3d=!S.is3d; $('b3d').classList.toggle('on',S.is3d); $('b3d').textContent=S.is3d?'3D':'2D';
@@ -3213,9 +3198,6 @@ $('tlSt').onclick=()=>{ stStart();
 /* ----- فتح ملفات الدروب من الأدوات (GPX و KML و KMZ) ----- */
 { const b=document.createElement('button'); b.id='tlImp'; b.textContent='📂 افتح ملف درب'; $('uTools').append(b);
   const c=document.createElement('button'); c.id='tlCnt'; $('uTools').append(c); }
-// تجربة: ارتفاعات Copernicus الأحدث بدل القديمة. تنحفظ وتفتح الصفحة من جديد
-{ const b=document.createElement('button'); b.id='tlDem'; b.textContent=DEM_COP?'⛰ ارتفاعات أحدث: شغالة':'⛰ ارتفاعات أحدث (تجربة)'; if(DEM_COP) b.classList.add('on'); $('uTools').append(b);
-  b.onclick=()=>{ try{ localStorage.setItem('kmap-dem', DEM_COP?'old':'cop'); }catch{} toast(DEM_COP?'رجعت الارتفاعات القديمة، الصفحة بتفتح من جديد':'شغلت ارتفاعات Copernicus الأحدث، الصفحة بتفتح من جديد'); setTimeout(()=>location.reload(), 1200); }; }
 $('tlImp').onclick=()=>{ $('uTray').classList.add('hide'); fileIn.click(); };
 fileIn.accept='.gpx,.kml,.kmz,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz';
 // KMZ ملف مضغوط فيه KML: نفكه بالمتصفح
@@ -3302,34 +3284,6 @@ function gRel(x, short){ gDem(x); const mine=G.aq==='d'?G.al:null, useDem=x.dem!
 function gArrow(a,b){ let hd=0; try{ hd=chHd(); }catch{} const r=((bearing(a,b)-hd)%360+360)%360; return ['↑','↗','→','↘','↓','↙','←','↖'][Math.round(r/45)%8]; }
 // حتى لو ما تشارك مكانك، نحسب ارتفاعك من موقعك على الخريطة عشان تقارن بربعك
 setInterval(()=>{ if(!G.on) return; const ll=gMeLL(); if(ll && !G.share) gAlt(ll,null); }, 10000);
-}
-{ /* ===== وضع الفحص: ?diag يبين وش اللي يعلّق الخريطة، و ?off=rot,ter,poi,spd,tape,sos,all يطفي أجزاء ===== */
-const Q=new URLSearchParams(location.search), OFF=new Set((Q.get('off')||'').split(',').filter(Boolean)), all=OFF.has('all');
-const off=k=>all||OFF.has(k);
-try{ if(off('rot')){ ROT.mode='north'; ROT.hold=9e15; } }catch{}
-try{ if(off('ter')){ window.wantTerrain=()=>'flat'; } }catch{}
-try{ if(off('poi')){ POI.on=false; window.brLoad=async()=>{}; } }catch{}
-try{ if(off('spd')){ S.spd=false; } }catch{}
-try{ if(off('3d')){ const f=()=>{ S.is3d=false; map.setPitch(0); map.getStyle().layers.filter(l=>l.type==='fill-extrusion').forEach(l=>{ try{ map.setLayoutProperty(l.id,'visibility','none'); }catch{} }); }; map.loaded()?f():map.once('load',f); } }catch{}
-if(Q.has('diag')){
-  const ST=new Map(), add=(k,ms)=>{ const o=ST.get(k)||{n:0,max:0,sum:0}; o.n++; o.sum+=ms; if(ms>o.max) o.max=ms; ST.set(k,o); };
-  const wrap=(k,f)=>function(...a){ const t=performance.now(); try{ return f.apply(this,a); } finally{ const d=performance.now()-t; if(d>2) add(k,d); } };
-  // مستمعين الخريطة كلهم
-  const lab=f=>(f.name||'')+':'+String(f).replace(/\s+/g,' ').slice(0,60);
-  const W=()=>{ for(const bag of [map._listeners||{}, map._oneTimeListeners||{}]) for(const ev of Object.keys(bag)) bag[ev]=bag[ev].map(f=>f.__w?f:Object.assign(wrap('خريطة '+ev+' '+lab(f),f),{__w:1})); };
-  setTimeout(W,3000); setTimeout(W,10000);
-  // رسم الخريطة نفسه
-  try{ const r=map._render.bind(map); map._render=wrap('رسم الخريطة',r); }catch{}
-  // دوال معروفة
-  for(const n of ['wantTerrain','applyTerrain','fuel3d','brLoad','loadSpeeds','gRender','rbTick','roadsBuild','roadsDraw','rot']) try{ if(typeof window[n]==='function') window[n]=wrap(n,window[n]); }catch{}
-  // أطول توقف بين إطارين
-  let lt=performance.now(), worst=0, worstAt=0, stalls=0; const fr=t=>{ const g=t-lt; lt=t; if(g>worst){ worst=g; worstAt=Date.now(); } if(g>250) stalls++; requestAnimationFrame(fr); }; requestAnimationFrame(fr);
-  const box=document.createElement('div'); box.style.cssText='position:fixed;z-index:60;left:6px;bottom:calc(env(safe-area-inset-bottom) + 6px);max-width:78vw;background:rgba(0,0,0,.85);color:#9f9;font:11px/1.35 ui-monospace,Menlo,monospace;padding:6px 8px;border-radius:8px;direction:ltr;text-align:left;white-space:pre-wrap;pointer-events:auto';
-  document.body.append(box); box.onclick=async()=>{ try{ await navigator.clipboard.writeText(box.textContent); toast('نسخت نتيجة الفحص'); }catch{} };
-  setInterval(()=>{ const top=[...ST.entries()].sort((a,b)=>b[1].max-a[1].max).slice(0,6).map(([k,o])=>Math.round(o.max)+'ms ×'+o.n+' '+k.slice(0,70));
-    let mem=''; try{ if(performance.memory) mem=' mem '+Math.round(performance.memory.usedJSHeapSize/1e6)+'MB'; }catch{}
-    box.textContent='فحص · z'+map.getZoom().toFixed(1)+' · stall max '+Math.round(worst)+'ms ('+Math.round((Date.now()-worstAt)/1000)+'s ago) · >250ms ×'+stalls+mem+' · off:'+([...OFF].join(',')||'-')+' · dem:'+(DEM_COP?'cop':'old')+'\n'+top.join('\n'); }, 1000);
-}
 }
 </script>
 <!-- ===== نداء الطوارئ SOS: سكربت مستقل، 112 والرسالة يشتغلون حتى لو الخريطة ما اشتغلت ===== -->
@@ -3561,7 +3515,7 @@ window.sosGroup=(mid, x, m)=>{ if(!m || typeof m.sid!=='string' || !/^[a-z0-9]{1
 
 /* نبدأ: نسمع للنداءات القريبة بعد ما تفتح الصفحة بشوي */
 if(LIVE.on && !DEMO) run();
-const OFFS=(q.get('off')||'').split(','); if(!OFFS.includes('sos') && !OFFS.includes('all')){ setTimeout(connect, 4000); addEventListener('online', connect); }
+setTimeout(connect, 4000); addEventListener('online', connect);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ connect(); resub(); if(LIVE.on) pub(); render(); } });
 
 /* صفحات العرض للصور */
