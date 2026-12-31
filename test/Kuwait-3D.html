@@ -783,7 +783,7 @@ map.on('load', () => {
 
   // صور الأقمار الصناعية (مخفية افتراضياً)
   map.addSource('sat',{type:'raster',tileSize:256,maxzoom:19,attribution:'Esri World Imagery',
-    tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']});
+    tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false']});
   map.addLayer({id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}}, firstSymbol());
 
   // مباني ثلاثية الأبعاد
@@ -1318,7 +1318,11 @@ map.on('load', () => {
   DB.all().then(a=>{ if(a.some(t=>t.live)) toast('فيه درب ما خلص تسجيله، افتح 🏜 وكمّله'); }).catch(()=>{});
 });
 $('bSat').onclick = () => { S.sat=!S.sat; $('bSat').classList.toggle('on',S.sat);
-  ['s2','sat'].forEach(id=>map.setLayoutProperty(id,'visibility',S.sat?'visible':'none')); };
+  ['s2','sat'].forEach(id=>map.setLayoutProperty(id,'visibility',S.sat?'visible':'none')); satLight(); };
+// الستلايت ثقيل على التلفون: دقة رسم أخف، وما نقرّب أكثر من الصور الموجودة. ويرجع كل شي مثل ما كان إذا طفيته
+function satLight(){ const d=window.devicePixelRatio||1;
+  try{ map.setMaxZoom(S.sat?19.5:22); }catch{}
+  try{ map.setPixelRatio(S.sat?Math.min(d,2):d); }catch{} }
 
 /* ----- الشاشة تبقى شغالة ----- */
 async function wakeOn(){ try{ if(!T.wake || T.wake.released) T.wake = await navigator.wakeLock?.request('screen'); }catch{} }
