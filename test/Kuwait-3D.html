@@ -2922,7 +2922,13 @@ setInterval(()=>{ if(!driving() || !S.me || !(RD.pl||[]).length) return; let b=n
 /* وانت تسوق نشيل المكرر من الخريطة الأصلية: أرقام الطرق، وخطوط السرعة، ورسمها المسطح للجسور والأنفاق */
 const BV={k:'',ids:null};
 function baseVis(){ const d=driving(), key=[d,RD.ok,S.spd].join(); if(key===BV.k || !map.getLayer('rd')) return; BV.k=key; if(!BV.ids) BV.ids=map.getStyle().layers.map(l=>l.id).filter(i=>/shield|^bridge_|^tunnel_/.test(i));
-  const v=(id,on)=>{ try{ if(map.getLayer(id)) map.setLayoutProperty(id,'visibility',on?'visible':'none'); }catch{} }; BV.ids.forEach(i=>v(i,/shield/.test(i)?!d:!(d&&RD.ok))); v('spd-line',S.spd&&!d); ['rdc','rd','tl','arw'].forEach(i=>v(i,d)); }
+  const v=(id,on)=>{ try{ if(map.getLayer(id)) map.setLayoutProperty(id,'visibility',on?'visible':'none'); }catch{} }; BV.ids.forEach(i=>v(i,/shield/.test(i)?!d:!(d&&RD.ok))); v('spd-line',S.spd&&!d); ['rdc','rd','tl','arw'].forEach(i=>v(i,d)); roadNames(d); }
+/* أسامي الشوارع وقت القيادة: عربي بس، أبيض بحد غامق، وواقفة مو نايمة على الأرض. وترجع مثل ما كانت إذا خلصت */
+const RNM={on:false,old:null};
+function roadNames(on){ if(on===RNM.on) return; RNM.on=on; const ids=['highway-name-path','highway-name-minor','highway-name-major'].filter(i=>map.getLayer(i)); if(!ids.length) return;
+  const L=i=>({'text-field':['coalesce',['get','name:ar'],['get','name:nonlatin'],['get','name']],'text-font':['Noto Sans Bold'],'text-size':/major/.test(i)?18:15,'text-pitch-alignment':'viewport','text-letter-spacing':0}), P={'text-color':'#ffffff','text-halo-color':'#1b1d21','text-halo-width':2,'text-halo-blur':0};
+  if(!RNM.old){ RNM.old={}; for(const i of ids){ const o=RNM.old[i]={l:{},p:{}}; for(const k in L(i)) o.l[k]=map.getLayoutProperty(i,k); for(const k in P) o.p[k]=map.getPaintProperty(i,k); } }
+  for(const i of ids){ const l=on?L(i):RNM.old[i].l, p=on?P:RNM.old[i].p; try{ for(const k in l) map.setLayoutProperty(i,k,l[k]); for(const k in p) map.setPaintProperty(i,k,p[k]); }catch(e){ console.warn('names',i,e); } } }
 setInterval(baseVis,400);
 map.on('load',()=>{ const add=(l,x)=>{ try{ map.addLayer(l,x); }catch(e){ console.warn('layer',l.id,e); } }; try{
   const L=map.getStyle().layers, ext=L.find(l=>l.type==='fill-extrusion')?.id||firstSymbol(), cap={'line-cap':'round','line-join':'round'};
