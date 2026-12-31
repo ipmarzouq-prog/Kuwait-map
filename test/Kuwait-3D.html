@@ -222,9 +222,8 @@ body[data-ui=book] #uGo{bottom:calc(var(--db) + 14px + env(safe-area-inset-botto
 body.mini #uGo{left:auto;right:14px;transform:none;bottom:calc(26px + env(safe-area-inset-bottom))}
 #uGo.hide{display:none}
 #uGo.on{background:linear-gradient(#3a3f46,#15181c);color:#ffd27a;box-shadow:inset 0 0 0 2px #ffb42a}
-#uView{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#uUI button,#uView button{min-height:64px;border-radius:14px;font-weight:800;font-size:15px;line-height:1.35;color:#ffe3ae;background:#0a0b0d;box-shadow:inset 0 0 0 1.5px #4a4338}
-#uUI button.on,#uView button.on{color:#ffc861;box-shadow:inset 0 0 0 2.5px #ffb42a,0 0 18px rgba(255,166,30,.35)}
+#uUI button{min-height:64px;border-radius:14px;font-weight:800;font-size:15px;line-height:1.35;color:#ffe3ae;background:#0a0b0d;box-shadow:inset 0 0 0 1.5px #4a4338}
+#uUI button.on{color:#ffc861;box-shadow:inset 0 0 0 2.5px #ffb42a,0 0 18px rgba(255,166,30,.35)}
 /* الطبلون: مشترك */
 #dash{position:fixed;left:50%;bottom:0;width:390px;height:var(--dh);margin-left:-195px;transform:scale(var(--s));transform-origin:50% 100%;z-index:4;color:#fff3dc;pointer-events:none}
 #dash button{pointer-events:auto;font-family:Cairo,sans-serif}
@@ -536,7 +535,7 @@ body.meas #uGo,body.meas #uEnd{visibility:hidden}
 <div id="strt" class="hide"><b></b><span></span></div>
 <div id="mS" aria-hidden="true"><i></i><b></b><span></span></div>
 <button id="mini" aria-label="اظهر الأزرار"><div id="mG"><svg viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-width="13"><circle cx="100" cy="100" r="86" stroke="#3b2c18" pathLength="360" stroke-dasharray="240 120" transform="rotate(150 100 100)"/><circle id="mA" cx="100" cy="100" r="86" stroke="url(#gA)" pathLength="360" stroke-dasharray="0 360" transform="rotate(150 100 100)"/></g></svg><div id="mV">0</div><small>كم/س</small></div><div id="mL" class="hide"></div><div id="mR" class="hide"></div></button>
-<div id="uTray" class="hide"><div id="uBox"><h3>شكل الشاشة</h3><div id="uUI"><button data-u="cab">كابينة السويجات</button><button data-u="lamp">الكشافات</button><button data-u="book">دفتر الرالي</button></div><h3 style="margin-top:18px">نظرة القيادة</h3><div id="uView"><button data-v="eye">عين السايق</button><button data-v="car">ورا السيارة</button></div><h3 style="margin-top:18px">الخريطة</h3><div id="uCells"></div><button class="btn" id="uX" style="width:100%">تم</button></div></div>
+<div id="uTray" class="hide"><div id="uBox"><h3>شكل الشاشة</h3><div id="uUI"><button data-u="cab">كابينة السويجات</button><button data-u="lamp">الكشافات</button><button data-u="book">دفتر الرالي</button></div><h3 style="margin-top:18px">الخريطة</h3><div id="uCells"></div><button class="btn" id="uX" style="width:100%">تم</button></div></div>
 <div id="net" class="hide">بدون نت</div>
 <div id="prog" class="hide"><div id="pgT" class="small">…</div><div class="bar"><i id="pgB"></i></div><button id="pgX">وقّف</button></div>
 
@@ -870,7 +869,7 @@ function fc(features){ return {type:'FeatureCollection',features}; }
 const line = c => ({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}});
 
 /* ===== علامة السيارة والوجهة ===== */
-const D={view:(()=>{ try{ return localStorage.getItem('kmap-view')==='car'?'car':'eye'; }catch{ return 'eye'; } })(), on:false, n:0, hold:0, prev:null, trail:[], tt:0, st:0};
+const D={view:'car', on:false, n:0, hold:0, prev:null, trail:[], tt:0, st:0};
 const LIN=t=>t;
 const RD={ways:[], box:null, busy:false, t:0, gan:[], nodes:new Map(), ok:false};
 const K={m:null,ll:null,hd:null,v:0,ts:0,C:null,run:false,raf:0,fT:0,until:0,t0:0,touch:false,lat:0,nx:new Map(),alt:0,raw:null,rT:0,cof:null,ghd:null,win:[],bad:false,cOn:false,last:null,soon:[]};
@@ -2645,8 +2644,7 @@ function trailAdd(ll){ const l=D.trail[D.trail.length-1]; if(l && dist(l,ll)>400
 function driveMotion(c, ts){ const ll=[c.longitude,c.latitude], p=D.prev; let sp=c.speed!=null && c.speed>=0 ? c.speed : null, hd=c.heading!=null && !isNaN(c.heading) && sp>1 ? c.heading : null;
   if(p){ const m=dist(p.ll,ll), dt=(ts-p.ts)/1000; if(dt>0 && dt<10){ if(sp==null && c.accuracy<=40) sp=m/dt; if(hd==null && m>Math.max(6,c.accuracy*.5) && sp>.6) hd=bearing(p.ll,ll); } if(m>Math.max(6,c.accuracy*.5) || dt>8) D.prev={ll,ts}; } else D.prev={ll,ts};
   return {ll, sp, hd}; }
-// عين السايق: الكاميرا نفسها بمكانك، على ارتفاع 3 متر ونص تقريباً، والشارع ايي عليك. بالبر أعلى شوي عشان الطعوس ما تغطي
-function eye(){ const sand=typeof TER!=='undefined' && TER.mode==='desert', d=sand?62:34, p=sand?80:84; return {d, p, z:Math.min(21.9, 14+Math.log2(1.5*innerHeight/d/MPX[0]))}; }
+// نظرة وحدة للقيادة: من فوق ورا السيارة
 function driveCam(ll, hd, first){
   if(!S.is3d){ const h=hd==null?map.getBearing():hd; map.easeTo({center:ll, bearing:h, pitch:0, zoom:17.3, duration:first?1400:1000, easing:LIN, padding:uiPad()}); return; }
   feed(ll, hd); const now=performance.now(); K.until=now+3500;
@@ -2695,17 +2693,14 @@ function kPath(now){ const m=K.m; if(!m) return null; let el=(now-K.ts)/1000+.5;
 function kGoal(now){ const p=kPath(now), c=compHd(); if(p){ const q=walk(p.w,p.s,p.dir,5+K.v*.5), a=wayAt(p.w,p.s), b=wayAt(q.w,q.s); let h=dist(a,b)>1.5?bearing(a,b):(K.hd??map.getBearing()); const ref=c??K.hd; if(ref!=null && !p.w.tn && !p.w.rb && Math.abs(ang(ref-h))>(c!=null?28:45)) h=ref;
     const u=dist(a,b)>1.5?bearing(a,b):h; const lm=Math.max(0,p.w.half-1.1); return {ll:shift(a,u,0,Math.max(-lm,Math.min(lm,K.lat||0))), hd:h, h:hAt(p.w,p.s)}; }
   const h=c??K.hd??map.getBearing(), el=K.v<.7?0:Math.min(2.2,(now-K.ts)/1000+.5); return {ll:shift(K.ll,h,K.v*el,0), hd:h, h:0}; }
-/* الكاميرا على ارتفاعك: فوق الجسر ترتفع معاه */
-function kCam(C){ const mini=document.body.classList.contains('mini'); let d,p,z,pad,ahead=0;
-  if(D.view==='car'){ p=76; z=driveZoom(); d=1.5*innerHeight/pxpm(z); pad=uiPad(); } else { const e=eye(); p=e.p; d=e.d; ahead=d*Math.sin(rad(p)); pad={top:0,left:0,right:0,bottom:mini?0:innerHeight*.28}; }
-  const d2=d+C.h/Math.cos(rad(p)); if(C.h>.05 || D.view!=='car') z=Math.min(21.9,14+Math.log2(1.5*innerHeight/d2/MPX[0])); const f=ahead+(d2-d)*Math.sin(rad(p)); K.alt0=d*Math.cos(rad(p)); K.back=d*Math.sin(rad(p))-ahead;
-  return {center:shift(C.ll,C.hd,f,0), bearing:C.hd, pitch:p, zoom:z, padding:pad}; }
+/* الكاميرا ثابتة فوق ورا السيارة. الـGPS ما يفرق بين فوق الجسر وتحته، فما نغيّر ارتفاعها */
+function kCam(C){ return {center:C.ll, bearing:C.hd, pitch:60, zoom:driveZoom(), padding:uiPad()}; }
 function kFrame(){ K.raf=0; const now=performance.now(), dt=Math.min(.1,(now-(K.fT||now))/1000); K.fT=now;
   if(!(driving() || ((T.rec||T.fol) && T.lock)) || !S.is3d || document.hidden || now>K.until+(K.m&&K.m.w.tn?90000:0)){ K.run=false; return; }
   K.raf=requestAnimationFrame(kFrame); if(Date.now()<D.hold || K.touch || miniBusy()){ if(K.run){ K.run=false; CAR.from=CAR.to=CAR.ll; } return; }
   const g=kGoal(now<K.t0?K.t0:now), C=K.C; if(dist(C.ll,g.ll)>120) C.ll=g.ll; if(K.v>.7) C.ll=shift(C.ll,C.hd,K.v*dt,0);
   const a=1-Math.exp(-dt/.32), b=1-Math.exp(-dt/.26); C.ll=[C.ll[0]+(g.ll[0]-C.ll[0])*a, C.ll[1]+(g.ll[1]-C.ll[1])*a]; C.hd=(C.hd+ang(g.hd-C.hd)*b+360)%360; C.h+=(g.h-C.h)*b;
-  if(now<K.t0) return; K.run=true; const cam=kCam(C); map.jumpTo(cam); CAR.ll=C.ll; CAR.h=CAR.hTo=C.hd; carM.setLngLat(C.h>.05?shift(C.ll,C.hd,K.back*C.h/K.alt0,0):C.ll); carFrame(); CAR.onMove && CAR.onMove(false); }
+  if(now<K.t0) return; K.run=true; const cam=kCam(C); map.jumpTo(cam); CAR.ll=C.ll; CAR.h=CAR.hTo=C.hd; carM.setLngLat(C.ll); carFrame(); CAR.onMove && CAR.onMove(false); }
 { const c=document.getElementById('map'), on=()=>{ K.touch=true; clearTimeout(K.tT); K.tT=setTimeout(()=>K.touch=false,15000); }, off=()=>{ clearTimeout(K.tT); K.tT=setTimeout(()=>K.touch=false,350); };       // صبعك على الخريطة: الكاميرا توقف عشان تقدر تحركها
   c && c.addEventListener('pointerdown',on,true); ['pointerup','pointercancel'].forEach(v=>addEventListener(v,off,true)); map.on('wheel',()=>{ D.hold=Date.now()+4000; }); }
 setInterval(()=>{ if(K.run) K.soon.forEach(f=>{ try{ f(); }catch{} }); },2500);
@@ -2746,7 +2741,7 @@ setInterval(streetTick,500);
    ===================================================================== */
 const mpx=e=>['interpolate',['exponential',2],['zoom'],14,['*',e,MPX[0]],22,['*',e,MPX[1]]];
 const isBig=c=>/^(motorway|trunk|primary)/.test(c);
-function driveZoom(){ const k=UI.kmh||0; return 20-Math.min(1,Math.max(0,(k-30)/90))*.7; }
+function driveZoom(){ const k=UI.kmh||0; return 18.6-Math.min(1,Math.max(0,(k-30)/90))*.9; }
 const driving=()=>D.on||D.demo||S.nav;
 
 /* ----- بيانات الشوارع: الكويت مربعات (3 كيلو تقريباً). كل مربع ينطلب مرة وحدة، وينحفظ بالتلفون، ونطلب اللي قدامك قبل لا توصله ----- */
@@ -3013,10 +3008,6 @@ async function lmFind(){ for(const m of LM){ if(m.ll) continue; const key='kmap-
   landmarks(); }
 map.on('load',()=>{ try{ map.addSource('lm',{type:'geojson',data:fc([])}); map.addLayer({id:'lm',type:'fill-extrusion',source:'lm',minzoom:12,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':1}}); landmarks(); lmFind(); }catch(e){ console.warn('lm',e); } });
 
-
-/* ----- نظرة القيادة: عين السايق، أو ورا السيارة ----- */
-function viewSet(v){ D.view=v==='car'?'car':'eye'; try{ localStorage.setItem('kmap-view',D.view); }catch{} [...$('uView').children].forEach(b=>{ b.classList.toggle('on',b.dataset.v===D.view); b.setAttribute('aria-pressed',b.dataset.v===D.view); }); if(driving() && S.me) driveCam(S.me, UI.hd, true); }
-$('uView').onclick=e=>{ const v=e.target.closest('button')?.dataset.v; if(v) viewSet(v); }; viewSet(D.view);
 
 /* ----- المحلات والمحطات على جنب الشارع: تبين من بعيد صغيرة، وتكبر لين تطوفها ----- */
 const SP={m:new Map(), t:0, hid:false};
