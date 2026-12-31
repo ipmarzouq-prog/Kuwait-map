@@ -1592,10 +1592,10 @@ $('gMe').onclick = () => {
 };
 function gFix(p){
   if(!G.on || !G.share) return; const c=p.coords; if(c.accuracy>80) return;
-  const ll=[r6(c.longitude), r6(c.latitude)], now=Date.now(); G.me=ll;
+  const ll=[r6(c.longitude), r6(c.latitude)], now=Date.now(); G.me=ll; gAlt(ll, c);
   const last=G.trail[G.trail.length-1]; if(!last || dist(last,ll)>=12){ G.trail.push(ll); if(G.trail.length>3000) G.trail.splice(0,G.trail.length-3000); }
   if(now-G.sentAt>=2000 || (G.sentLL && dist(G.sentLL,ll)>=15 && now-G.sentAt>=1000)){
-    G.sentAt=now; G.sentLL=ll; gSend({t:'p', ll, h:isFinite(c.heading)?Math.round(c.heading):null, s:isFinite(c.speed)?Math.round(c.speed*3.6):null}); gRender(); }
+    G.sentAt=now; G.sentLL=ll; gSend({t:'p', ll, h:isFinite(c.heading)?Math.round(c.heading):null, s:isFinite(c.speed)?Math.round(c.speed*3.6):null, al:G.al!=null?Math.round(G.al):null, aq:G.aq||null}); gRender(); }
 }
 function thin(pts, n){ if(pts.length<=n) return pts; const k=pts.length/n, o=[]; for(let i=0;i<n;i++) o.push(pts[Math.floor(i*k)]); o.push(pts[pts.length-1]); return o; }
 
@@ -1607,7 +1607,7 @@ async function gMsg(buf, topic){
   if(ret){ let x=G.mem.get(m.id); if(x && x.ts>=(m.at||0)) return; if(!x){ x={n:'', c:'#999', ll:null, trail:[], ts:0, away:true}; G.mem.set(m.id,x); }
     x.n=String(m.n||'؟').slice(0,20); if(/^#[0-9a-f]{6}$/i.test(m.c||'')) x.c=m.c; const at=Math.min(Date.now(), +m.at||Date.now()); x.ts=at; if(Date.now()-at>60000) x.away=true;
     if(Array.isArray(m.pts)){ const pts=m.pts.filter(a=>Array.isArray(a) && okLL(a)).slice(-1000); if(pts.length>x.trail.length) x.trail=pts; }
-    if(Array.isArray(m.ll) && okLL(m.ll)){ x.ll=m.ll; if(!x.trail.length) x.trail.push(m.ll); } gRender(); return; }
+    if(Array.isArray(m.ll) && okLL(m.ll)){ x.ll=m.ll; if(!x.trail.length) x.trail.push(m.ll); } if(isFinite(m.al)){ x.al=+m.al; x.aq=m.aq==='d'?'d':'g'; } gRender(); return; }
   if(m.t==='away'){ const x=G.mem.get(m.id); if(x){ x.away=true; gRender(); } return; }
   if(m.t==='bye'){ if(G.follow===m.id) grpFollow(null); const x=G.mem.get(m.id); G.mem.delete(m.id); if(x) toast(x.n+' طلع من الجروب'); gRender(); return; }
   let x=G.mem.get(m.id); const fresh=!x;
@@ -1616,7 +1616,7 @@ async function gMsg(buf, topic){
   const okP=a=>Array.isArray(a) && okLL(a);
   if(m.t==='hi'){ if(fresh && G.col) toast(x.n+' دخل الجروب');
     if(G.col) gSend(G.share && G.me ? {t:'tr', pts:thin(G.trail,400), ll:G.me} : {t:'here'}); }
-  else if(m.t==='p' && okP(m.ll)){ if(G.follow===m.id) grpFeed(m); x.ll=m.ll; const l=x.trail[x.trail.length-1]; if(!l || dist(l,m.ll)>=12){ x.trail.push(m.ll); if(x.trail.length>3000) x.trail.shift(); } x.s=m.s; }
+  else if(m.t==='p' && okP(m.ll)){ if(G.follow===m.id) grpFeed(m); x.ll=m.ll; const l=x.trail[x.trail.length-1]; if(!l || dist(l,m.ll)>=12){ x.trail.push(m.ll); if(x.trail.length>3000) x.trail.shift(); } x.s=m.s; if(isFinite(m.al)){ x.al=+m.al; x.aq=m.aq==='d'?'d':'g'; } }
   else if(m.t==='tr' && Array.isArray(m.pts)){ const pts=m.pts.filter(okP).slice(-1000); if(pts.length>x.trail.length) x.trail=pts; if(okP(m.ll)) x.ll=m.ll; }
   else if(m.t==='off'){ x.ll=null; }
   else if(m.t==='v' && typeof m.a==='string' && m.a.length<400000){ gQueue(x, m); }
@@ -1641,7 +1641,7 @@ function gRender(){
   for(const x of G.mem.values()){
     if(x.trail.length>1) f.push({type:'Feature',properties:{c:x.c},geometry:{type:'LineString',coordinates:x.trail}});
     if(x.ll){ const ago=Math.round((now-x.ts)/60000), old=!!x.away || now-x.ts>120000;
-      f.push({type:'Feature',properties:{c:x.c, n:old && ago>=1 ? x.n+' · قبل '+(ago<60?ago+' د':Math.round(ago/60)+' س') : x.n, old},geometry:{type:'Point',coordinates:x.ll}}); } }
+      const ra=gRel(x,true); f.push({type:'Feature',properties:{c:x.c, n:(old && ago>=1 ? x.n+' · قبل '+(ago<60?ago+' د':Math.round(ago/60)+' س') : x.n)+(ra?'\n'+ra:''), old},geometry:{type:'Point',coordinates:x.ll}}); } }
   map.getSource('grp')?.setData(fc(f)); if(!$('grp').classList.contains('hide')) grpList();
 }
 function grpList(){
@@ -1650,7 +1650,8 @@ function grpList(){
     const b=document.createElement('b'); b.textContent=n; const s=document.createElement('span'); s.className='mute small'; s.textContent=info; r.append(i,b,s); box.append(r); return r; };
   if(G.col) row(G.col, G.name+' (انت)', G.share?'تشارك مكانك':'مكانك مخفي');
   for(const [id,x] of G.mem){ const ago=Math.round((now-x.ts)/60000);
-    const info = x.talk ? '🔊 يتكلم' : !x.ll ? 'مكانه مخفي' : (G.me ? fmtDist(dist(G.me,x.ll))+' عنك' : 'يشارك مكانه')+(x.away||ago>=2?' · آخر ظهور قبل '+(ago<1?'أقل من دقيقة':ago<60?ago+' د':Math.round(ago/60)+' س'):'');
+    const me=gMeLL(), ra=gRel(x,false);
+    const info = x.talk ? '🔊 يتكلم' : !x.ll ? 'مكانه مخفي' : (me ? gArrow(me,x.ll)+' '+fmtDist(dist(me,x.ll))+' عنك' : 'يشارك مكانه')+(ra?' · '+ra:'')+(x.away||ago>=2?' · آخر ظهور قبل '+(ago<1?'أقل من دقيقة':ago<60?ago+' د':Math.round(ago/60)+' س'):'');
     const r=row(x.c, x.n, info); if(x.ll){ r.style.cursor='pointer'; r.onclick=()=>map.flyTo({center:x.ll, zoom:Math.max(map.getZoom(),14)}); }
     if(x.ll || G.follow===id){ const f=document.createElement('button'); f.className='btn small gf'+(G.follow===id?' go':''); f.textContent=G.follow===id?'📡 وقّف':'📡 خذ مكانه'; f.onclick=e=>{ e.stopPropagation(); grpFollow(G.follow===id?null:id); }; r.append(f); } }
   if(!G.mem.size) { const d=document.createElement('div'); d.className='mute small'; d.style.marginTop='8px'; d.textContent='ما فيه أحد غيرك للحين. أرسل الرمز لربعك.'; box.append(d); }
@@ -2276,8 +2277,10 @@ function demTile(z,x,y){
 async function elevAt(lon,lat){
   const z=12, n=2**z, xf=(lon+180)/360*n, r=rad(lat), yf=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n, x=Math.floor(xf), y=Math.floor(yf);
   const im=await demTile(z,x,y); if(!im) return null;
-  const px=Math.min(im.width-1,Math.floor((xf-x)*im.width)), py=Math.min(im.height-1,Math.floor((yf-y)*im.height)), i=(py*im.width+px)*4, d=im.data;
-  return d[i]*256+d[i+1]+d[i+2]/256-32768;
+  // نقرا أقرب 4 نقاط بالبيانات ونخلطهم حسب المسافة، أدق من نقطة وحدة
+  const W=im.width, H=im.height, d=im.data, fx=Math.max(0,Math.min(W-1.001,(xf-x)*W-.5)), fy=Math.max(0,Math.min(H-1.001,(yf-y)*H-.5)), x0=Math.floor(fx), y0=Math.floor(fy), tx=fx-x0, ty=fy-y0;
+  const v=(px,py)=>{ const i=(py*W+px)*4; return d[i]*256+d[i+1]+d[i+2]/256-32768; };
+  return v(x0,y0)*(1-tx)*(1-ty)+v(x0+1,y0)*tx*(1-ty)+v(x0,y0+1)*(1-tx)*ty+v(x0+1,y0+1)*tx*ty;
 }
 async function profileOf(coords){
   try{
@@ -3162,6 +3165,26 @@ function accRing(ll, acc){ if(!map.getSource) return; const show=acc!=null && ac
   const data={type:'FeatureCollection',features:f}, src=map.getSource('acc');
   if(src) return src.setData(data); if(!show) return;
   try{ map.addSource('acc',{type:'geojson',data}); map.addLayer({id:'acc-f',type:'fill',source:'acc',paint:{'fill-color':'#4aa3ff','fill-opacity':.12}}, firstSymbol()); map.addLayer({id:'acc-l',type:'line',source:'acc',paint:{'line-color':'#4aa3ff','line-opacity':.5,'line-width':1.2}}, firstSymbol()); }catch{} }
+
+/* ----- الارتفاع بالقروب: مين فوق الطعس ومين تحت -----
+   الأساس ارتفاع الأرض من بيانات التضاريس (نفس المصدر عند الكل، ويشتغل بدون نت بالمناطق المحفوظة).
+   إذا ما توفرت، ناخذ ارتفاع الـGPS بعد ما ننعّمه، ونكتب "تقريباً" لأنه أقل دقة. */
+function gMeLL(){ if(G.me) return G.me; try{ return S.me||null; }catch{ return null; } }
+function gAlt(ll, c){ const now=Date.now();
+  if(c && c.altitude!=null && isFinite(c.altitude) && !(c.altitudeAccuracy>40)){ G.galt = G.galt==null ? c.altitude : G.galt+(c.altitude-G.galt)*.25; }
+  if(G.altBusy || (G.altLL && dist(G.altLL,ll)<15 && now-G.altAt<8000)) { if(G.aq!=='d' && G.galt!=null){ G.al=G.galt; G.aq='g'; } return; }
+  G.altBusy=true; elevAt(ll[0],ll[1]).then(h=>{ if(h!=null && isFinite(h) && h>-100 && h<9000){ G.al = G.aq==='d' && G.al!=null ? G.al+(h-G.al)*.5 : h; G.aq='d'; G.altLL=ll; G.altAt=Date.now(); }
+    else if(G.galt!=null){ G.al=G.galt; G.aq='g'; } }).catch(()=>{}).finally(()=>{ G.altBusy=false; }); }
+function gDem(x){ if(!x.ll) return; const k=x.ll[0].toFixed(4)+','+x.ll[1].toFixed(4); if(x.demK===k || x.demBusy) return; x.demBusy=true;
+  elevAt(x.ll[0],x.ll[1]).then(h=>{ if(h!=null && isFinite(h)){ x.dem=h; x.demK=k; gRender(); } }).catch(()=>{}).finally(()=>{ x.demBusy=false; }); }
+function gRel(x, short){ gDem(x); const mine=G.aq==='d'?G.al:null, useDem=x.dem!=null && x.demK && mine!=null;
+  const fa=useDem ? x.dem : x.al, ma=useDem ? mine : G.al; if(!isFinite(fa) || ma==null) return '';
+  const d=Math.round(fa-ma), ap=!useDem && (x.aq!=='d'||G.aq!=='d');
+  if(Math.abs(d)<(ap?8:4)) return short ? '' : 'نفس مستواك';
+  return short ? (d>0?'▲ ':'▼ ')+Math.abs(d)+' م'+(ap?' ~':'') : (d>0?'فوقك ':'تحتك ')+Math.abs(d)+' م'+(ap?' تقريباً':''); }
+function gArrow(a,b){ let hd=0; try{ hd=chHd(); }catch{} const r=((bearing(a,b)-hd)%360+360)%360; return ['↑','↗','→','↘','↓','↙','←','↖'][Math.round(r/45)%8]; }
+// حتى لو ما تشارك مكانك، نحسب ارتفاعك من موقعك على الخريطة عشان تقارن بربعك
+setInterval(()=>{ if(!G.on) return; const ll=gMeLL(); if(ll && !G.share) gAlt(ll,null); }, 10000);
 }
 </script>
 </body>
