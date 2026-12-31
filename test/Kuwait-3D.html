@@ -745,6 +745,7 @@ const map = new maplibregl.Map({
   style:'https://tiles.openfreemap.org/styles/liberty',
   center:[47.9774,29.3759], zoom:13, pitch:60, bearing:-20, maxPitch:85,
   maxBounds:[[46.3,28.4],[48.75,30.25]], minZoom:7.5,
+  pixelRatio:Math.min(window.devicePixelRatio||1,2),   // دقة 3 بالآيفون ثقيلة وايد، 2 تكفي وما تبين الفرق
   attributionControl:{compact:true}
 });
 
