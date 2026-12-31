@@ -133,8 +133,8 @@ document.getElementById('s2').innerHTML = mapSvg(true) + dock +
   const trails=mem.map(([n,c,d,x,y])=>`<path d="${d}" stroke="${c}" stroke-opacity=".25" stroke-width="20" fill="none" stroke-linecap="round"/><path d="${d}" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/><g transform="translate(${x} ${y})"><circle r="24" fill="${c}" fill-opacity=".2"/><path d="M0 -16 L11 12 L0 6 L-11 12Z" fill="${c}" stroke="#fff" stroke-width="2.5"/></g>`).join('');
   const base=mapSvg(true).replace(/<path d="M500 470[^>]*\/>\s*<path d="M500 470[^>]*\/>/,'').replace(/<g transform="translate\(660 320\)">[\s\S]*?<\/g>/,'').replace('</svg>', trails+'</svg>');
   // الأسماء تبتعد عن بعض: كل اسم يجرب فوق، تحت، يمين، يسار لين ما يغطي اسم ثاني
-  const alt={'سالم':'▲ 25 م','بو فهد':'▼ 10 م'}; const placed=[], tags=mem.slice(1).map(([n,c,d,x,y])=>{ if(alt[n]) n=n+' '+alt[n]; const w=n.length*10+22, h=28;
-    const opts=[[x-w/2,y-34-h],[x-w/2,y+30],[x+30,y-h/2],[x-30-w,y-h/2]];
+  const alt={'سالم':'▲ 25 م','بو فهد':'▼ 10 م'}; const placed=[[130,15,360,335],[505,15,500,125]], tags=mem.slice(1).map(([n,c,d,x,y])=>{ if(alt[n]) n=n+' '+alt[n]; const w=n.length*10+22, h=28;
+    const opts=[[x-w/2,y-34-h],[x+30,y-h/2],[x-w/2,y+30],[x-30-w,y-h/2]];
     let [bx,by]=opts.find(([ox,oy])=>placed.every(p=>ox+w<p[0]-4||ox>p[0]+p[2]+4||oy+h<p[1]-4||oy>p[1]+p[3]+4))||opts[0]; placed.push([bx,by,w,h]);
     return `<div class="tag" style="left:${(bx/W*100).toFixed(1)}%;top:${(by/H*100).toFixed(1)}%;border-color:${c};color:${c};transform:none">${n}</div>`; }).join('');
   document.getElementById('s3').innerHTML = base + dock +
