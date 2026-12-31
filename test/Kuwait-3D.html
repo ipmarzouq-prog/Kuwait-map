@@ -2765,7 +2765,7 @@ function laneTick(){ const e=$('lnB'), a=laneNow(); if(!a){ e.classList.remove('
   let want=null; if(a.d && S.nav && S.ui && Math.abs(S.ui.turn-a.d)<70){ const mo=S.routes[0]?.steps?.[S.ui.k]?.maneuver?.modifier||''; want=/left/.test(mo)?/left/:/right/.test(mo)?/right/:/uturn/.test(mo)?/reverse/:/straight/.test(mo)?/through/:null; }
   if(want && !a.L.some(x=>x.some(y=>want.test(y)))) want=null;
   const t=lnNum(a.L.length)+(a.d?' · '+fmtDist(a.d):''), k=JSON.stringify(a.L)+want+t; e.classList.add('on'); if(k===LN.k) return; LN.k=k;
-  const D0=e.children[0]; D0.className=a.L.length>4?'many':''; D0.innerHTML=a.L.map(x=>{ const on=x&&want?x.some(y=>want.test(y)):x&&x.some(y=>y!=='through'); return '<i class="'+(on?'go':x&&want?'no':'')+'">'+(x&&x.length?'<svg viewBox="0 0 32 48">'+'<path d="'+lnArt(x)+'"/>'+'</svg>':'')+'</i>'; }).join(''); e.children[1].textContent=t; }
+  const D0=e.children[0]; D0.className=a.L.length>4?'many':''; D0.innerHTML=a.L.map(x=>{ const on=x&&want&&x.some(y=>want.test(y)); return '<i class="'+(on?'go':x&&want?'no':'')+'">'+(x&&x.length?'<svg viewBox="0 0 32 48">'+'<path d="'+lnArt(x)+'"/>'+'</svg>':'')+'</i>'; }).join(''); e.children[1].textContent=t; }
 setInterval(laneTick,500);
 
 /* =====================================================================
