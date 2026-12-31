@@ -754,12 +754,13 @@ setTimeout(()=>{ if(!mapOk) toast('الخريطة ما حمّلت: افتح ال
 map.on('error', e => console.warn('map:', e && e.error && e.error.message));
 map.on('load', () => {
   // تضاريس حقيقية
-  // ارتفاعات Copernicus GLO-30 (أوروبا/ESA، نقطة كل 30 م) عن طريق Mapterhorn، مجانية وبدون مفتاح
-  map.addSource('dem',{type:'raster-dem',encoding:'terrarium',tileSize:512,maxzoom:12,
-    attribution:'<a href="https://mapterhorn.com/attribution" target="_blank">© Mapterhorn</a> · Copernicus DEM © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA',
+  // الارتفاعات: القديمة (SRTM) افتراضياً، وCopernicus GLO-30 عن طريق Mapterhorn إذا شغّلتها من الأدوات (تجربة)
+  map.addSource('dem',{type:'raster-dem',encoding:'terrarium',tileSize:DEM_COP?512:256,maxzoom:12,
+    attribution:DEM_COP ? '<a href="https://mapterhorn.com/attribution" target="_blank">© Mapterhorn</a> · Copernicus DEM © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA'
+      : '<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank">Terrain Tiles</a>: SRTM data courtesy of the U.S. Geological Survey, GMTED2010, ETOPO1 NOAA',
     tiles:[DEM]});
   // ظل التضاريس: يبين الطعوس والتلال بالبر بس
-  map.addLayer({id:'hill',type:'hillshade',source:'dem',minzoom:10,layout:{visibility:'none'},paint:{'hillshade-exaggeration':['interpolate',['linear'],['zoom'],10,.35,14,.6],
+  map.addLayer({id:'hill',type:'hillshade',source:'dem',minzoom:12,layout:{visibility:'none'},paint:{'hillshade-exaggeration':['interpolate',['linear'],['zoom'],12,.4,15,.55],
     'hillshade-shadow-color':'#3a2510','hillshade-highlight-color':'rgba(255,238,205,.55)','hillshade-accent-color':'#5c3c18','hillshade-illumination-anchor':'viewport'}}, firstSymbol());
 
   // صور الأقمار الصناعية (مخفية افتراضياً)
@@ -1138,7 +1139,8 @@ const okLL = p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]) && Math.a
 const r6 = v => Math.round(v*1e6)/1e6;
 const SAT_YEAR = 2025;
 const EOX = `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-${SAT_YEAR}_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg`;
-const DEM = 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp';
+let DEM_COP=false; try{ DEM_COP=localStorage.getItem('kmap-dem')==='cop'; }catch{}
+const DEM = DEM_COP ? 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp' : 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 const KW = [46.5,28.5,48.5,30.1];
 const tileKey = u => u.replace(/^(https:\/\/tiles\.openfreemap\.org\/planet\/)[^/]+\/(\d+\/\d+\/\d+\.pbf)/,'$1_/$2');
 
@@ -1830,7 +1832,7 @@ function chHd(){ const now=performance.now(); let kmh=null, hd=null; try{ kmh=UI
 function chStart(){ const E=window.DeviceOrientationEvent; if(CH.on || CH.ask || !E) return;
   const go=()=>{ if(CH.on) return; CH.on=true;
     const h=e=>{ let c=null;
-      if(e.webkitCompassHeading!=null && !isNaN(e.webkitCompassHeading)){ if(e.webkitCompassAccuracy<0) return; c=e.webkitCompassHeading; }
+      if(e.webkitCompassHeading!=null && !isNaN(e.webkitCompassHeading)){ const ac=e.webkitCompassAccuracy; if(ac<0) return; if(ac>40){ if(!CH.cal){ CH.cal=1; toast('البوصلة مو دقيقة الحين: حرّك التلفون بالهوا على شكل رقم 8 كم مرة'); } if(CH.dev!=null && performance.now()-CH.t<2000) return; } c=e.webkitCompassHeading; }
       else if(e.absolute && e.alpha!=null) c=360-e.alpha; else return;
       const a=(screen.orientation && screen.orientation.angle!=null) ? screen.orientation.angle : (window.orientation||0);
       c=(c+a+720)%360; const t=performance.now();
@@ -1862,7 +1864,8 @@ chStart();                                                  // إذا سمحت �
 const ROT={mode:'head', hold:0};
 try{ ROT.mode=localStorage.getItem('kmap-rot')||'head'; }catch{}
 { const c=map.getCanvasContainer ? map.getCanvasContainer() : null, hold=()=>{ ROT.hold=Date.now()+6000; };
-  c && ['pointerdown','touchstart','wheel'].forEach(v=>c.addEventListener(v,hold,{capture:true,passive:true}));
+  c && ['pointerdown','touchstart','wheel'].forEach(v=>c.addEventListener(v,()=>{ hold(); ROT.touch=true; },{capture:true,passive:true}));
+  c && ['pointerup','pointercancel','touchend','touchcancel'].forEach(v=>c.addEventListener(v,()=>{ ROT.touch=false; hold(); },{capture:true,passive:true}));
   map.on('rotatestart',e=>{ if(e.originalEvent) ROT.hold=Date.now()+8000; });
   $('tape').style.cursor='pointer';
   $('tape').addEventListener('click',()=>{ ROT.mode=ROT.mode==='head'?'north':'head'; try{ localStorage.setItem('kmap-rot',ROT.mode); }catch{} ROT.hold=0;
@@ -1871,9 +1874,9 @@ try{ ROT.mode=localStorage.getItem('kmap-rot')||'head'; }catch{}
   let rlt=0; const rot=dt=>{ if(ROT.mode!=='head' || Date.now()<ROT.hold || CH.dev==null || performance.now()-CH.t>2000) return;
     let drv=false; try{ drv=D.on||D.demo||S.sim; }catch{} if(drv) return;
     if(T.fol && T.fol.moving!=null) return; if(map.isMoving && map.isMoving()) return;
-    const cur=map.getBearing(), want=chHd(), d=((want-cur+540)%360)-180; if(Math.abs(d)<0.6) return;
+    if(ROT.touch) return; const cur=map.getBearing(), want=chHd(), d=((want-cur+540)%360)-180; if(Math.abs(d)<(ROT.on?0.8:2.5)){ ROT.on=false; return; } ROT.on=true;
     map.setBearing(cur+d*Math.min(1,1-Math.exp(-dt*(Math.abs(d)>40?9:6)))); };
-  if(window.requestAnimationFrame){ const lp=t=>{ requestAnimationFrame(lp); if(document.hidden || t-rlt<33) return; const dt=Math.min(.2,(t-rlt)/1000); rlt=t; rot(dt); }; requestAnimationFrame(lp); }
+  if(window.requestAnimationFrame){ const lp=t=>{ requestAnimationFrame(lp); if(document.hidden || t-rlt<50) return; const dt=Math.min(.2,(t-rlt)/1000); rlt=t; rot(dt); }; requestAnimationFrame(lp); }
   else setInterval(()=>{ if(!document.hidden) rot(.08); }, 80); }
 
 /* ----- أرسل دربك لخريطة الكويت (دروب الناس) -----
@@ -2451,25 +2454,27 @@ function inUrban(feats, c, pad){
 }
 const STREETS=['motorway','trunk','primary','secondary','tertiary','minor','service'];
 // نعرف إذا انت بالبر أو بالمدينة: المباني، والمناطق السكنية، وكثرة الشوارع. بالمدينة كل شي مستوي
+// نشوف بس اللي مرسوم حول وسط الشاشة (أخف بكثير من قراءة كل البلاطات، كانت تعلّق الزوم)
 function wantTerrain(){
-  if(map.getZoom()<11 || !POI.vec) return 'flat';
-  try{ if(!map.isSourceLoaded(POI.vec)) return TER.mode; }catch{ return TER.mode; }
-  const c=map.getCenter(), lo=map.getZoom()<13; let bld=[], lu=[], rd=[];
-  try{ bld=map.querySourceFeatures(POI.vec,{sourceLayer:'building'}); }catch{}
-  try{ lu=map.querySourceFeatures(POI.vec,{sourceLayer:'landuse'}); }catch{}
-  try{ rd=map.querySourceFeatures(POI.vec,{sourceLayer:'transportation'}).filter(f=>STREETS.includes(f.properties && f.properties.class)); }catch{}
+  const z=map.getZoom(); if(z<12 || !POI.vec) return 'flat';
+  if(Date.now()-(TER.qt||0)<1500 && TER.last) return TER.last;
+  TER.qt=Date.now();
+  const cv=map.getCanvas(), w=cv.clientWidth||cv.width, h=cv.clientHeight||cv.height, mpp=156543*Math.cos(rad(map.getCenter().lat))/2**z;
+  const R=Math.max(60, Math.min(w/2, h/2, 1500/mpp)), cx=w/2, cy=h/2; let fs=[];
+  try{ fs=map.queryRenderedFeatures([[cx-R,cy-R],[cx+R,cy+R]]); }catch{ return TER.mode; }
+  let n=0, r=0, urb=false;
+  for(const f of fs){ const sl=f.sourceLayer, cl=f.properties && f.properties.class;
+    if(sl==='building') n++; else if(sl==='transportation' && STREETS.includes(cl)) r++; else if(sl==='landuse' && URBAN.includes(cl)) urb=true; }
   const des=TER.mode==='desert';                                   // فرق بسيط عشان ما يتقلب كل شوي
-  if(inUrban(lu, c, des?400:(lo?2500:1200))) return 'flat';
-  const n=nearCount(bld, c, 1500, 10), r=nearCount(rd, c, lo?2500:800, 30);
-  if(des) return (n>=8 || r>=14) ? 'flat' : 'desert';
-  return (n<=2 && r<=6) ? 'desert' : 'flat';
+  const m = urb ? 'flat' : des ? ((n>=8 || r>=14) ? 'flat' : 'desert') : ((n<=2 && r<=6) ? 'desert' : 'flat');
+  TER.last=m; return m;
 }
 function setTer(m){
-  TER.mode=m; const t3=m==='desert' && S.is3d && map.getZoom()>=13; TER.key=m+t3;
+  TER.mode=m; const t3=m==='desert' && S.is3d && map.getZoom()>=13; TER.key=m+t3; TER.last=m;
   try{ map.setTerrain(t3 ? {source:'dem', exaggeration:TER.ex} : null); }catch{}
   try{ map.setLayoutProperty('hill','visibility', m==='desert' ? 'visible' : 'none'); }catch{}
 }
-function applyTerrain(force){ TER.t=Date.now(); const m=wantTerrain(); if(m+(m==='desert' && S.is3d && map.getZoom()>=13)!==TER.key || force) setTer(m); }
+function applyTerrain(force){ TER.t=Date.now(); if(force) TER.qt=0; const m=wantTerrain(); if(m+(m==='desert' && S.is3d && map.getZoom()>=13)!==TER.key || force) setTer(m); }
 function terrainSoon(){ clearTimeout(TER.tm); TER.tm=setTimeout(applyTerrain, Math.max(400, 2500-(Date.now()-TER.t))); }
 map.on('load', () => { setTer('flat'); map.on('idle', terrainSoon); K.soon.push(()=>applyTerrain()); map.on('moveend', ()=>K.run||terrainSoon()); });
 $('b3d').onclick = () => { S.is3d=!S.is3d; $('b3d').classList.toggle('on',S.is3d); $('b3d').textContent=S.is3d?'3D':'2D';
@@ -3205,6 +3210,9 @@ $('tlSt').onclick=()=>{ stStart();
 /* ----- فتح ملفات الدروب من الأدوات (GPX و KML و KMZ) ----- */
 { const b=document.createElement('button'); b.id='tlImp'; b.textContent='📂 افتح ملف درب'; $('uTools').append(b);
   const c=document.createElement('button'); c.id='tlCnt'; $('uTools').append(c); }
+// تجربة: ارتفاعات Copernicus الأحدث بدل القديمة. تنحفظ وتفتح الصفحة من جديد
+{ const b=document.createElement('button'); b.id='tlDem'; b.textContent=DEM_COP?'⛰ ارتفاعات أحدث: شغالة':'⛰ ارتفاعات أحدث (تجربة)'; if(DEM_COP) b.classList.add('on'); $('uTools').append(b);
+  b.onclick=()=>{ try{ localStorage.setItem('kmap-dem', DEM_COP?'old':'cop'); }catch{} toast(DEM_COP?'رجعت الارتفاعات القديمة، الصفحة بتفتح من جديد':'شغلت ارتفاعات Copernicus الأحدث، الصفحة بتفتح من جديد'); setTimeout(()=>location.reload(), 1200); }; }
 $('tlImp').onclick=()=>{ $('uTray').classList.add('hide'); fileIn.click(); };
 fileIn.accept='.gpx,.kml,.kmz,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz';
 // KMZ ملف مضغوط فيه KML: نفكه بالمتصفح
