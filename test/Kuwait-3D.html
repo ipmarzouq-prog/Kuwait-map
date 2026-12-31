@@ -335,6 +335,11 @@ body.camfast #camTag,body.camfast #camBar b{color:#ff8a7c}
 #unit,#top,#dash,.uT,#uEnd,#hudfx{transition:opacity .35s,visibility .35s}
 body.mini #unit,body.mini #top,body.mini #dash,body.mini .uT,body.mini #uEnd{opacity:0;visibility:hidden;pointer-events:none}
 body.mini #hudfx{opacity:0}
+/* زر البوصلة: نفس لمسة الشريط اللي فوق، بمكان يوصله الإصبع. وقت القيادة الخريطة تمشي مع السيارة فما له داعي */
+#uCmp{left:14px;top:calc(var(--s,1)*var(--tt,200px) + var(--sat,34px) + 64px)}
+#uCmp svg{width:36px;height:36px;stroke:none}
+#uCmp.north{box-shadow:0 10px 20px rgba(0,0,0,.6),inset 0 1.5px 1px rgba(255,255,255,.4),0 0 0 2px #ffb000}
+body.drv #uCmp,body.rb #uCmp,body:not(.dash) #uCmp,body:has(#uEnd:not(.hide)) #uCmp{display:none}
 body.mini{--db:0px}
 body.mini #toast{top:calc(var(--sat) + 92px)}
 body.mini #net{top:calc(var(--sat) + 92px);right:14px}
@@ -503,6 +508,7 @@ body.meas #uGo,body.meas #uEnd{visibility:hidden}
 <div id="unit"><div class="im"></div><div id="leds"></div><div id="camTag"></div></div>
 <div id="camBar" aria-hidden="true"><b></b><i></i></div>
 <button class="uT" id="uLay" aria-label="طبقات الخريطة وشكل الشاشة"><svg viewBox="0 0 24 24"><path d="M12 3 21 8 12 13 3 8ZM3 12.5 12 17.5 21 12.500M3 17 12 22 21 17"/></svg></button>
+<button class="uT" id="uCmp" aria-label="البوصلة: الشمال فوق أو الخريطة تلف معك"><svg viewBox="0 0 36 36"><g id="uNd"><path d="M18 4 23.500 18H12.500Z" fill="#ff4a3d"/><path d="M18 32 12.500 18H23.500Z" fill="#f3ead8"/></g><circle cx="18" cy="18" r="2.400" fill="#15171b"/></svg></button>
 <button class="uT" id="uLoc" aria-label="موقعي"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2V6M12 18V22M2 12H6M18 12H22"/></svg></button>
 <button class="uT hide" id="uFind" aria-label="بحث"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg></button>
 <button id="uEnd" class="hide">إنهاء</button>
@@ -1870,9 +1876,10 @@ chStart();                                                  // إذا سمحت �
   const PX=3, inn=$('tapeIn'), lab={0:'ش',90:'ق',180:'ج',270:'غ'};
   for(let d=-360; d<=720; d+=5){ const x=(d+360)*PX, n=((d%360)+360)%360, t=document.createElement('i'); t.style.left=x+'px'; if(n%30===0) t.className='m'; inn.append(t);
     if(n%30===0){ const b=document.createElement('b'); b.style.left=x+'px'; b.textContent=lab[n]||String(n); if(lab[n]) b.className='c'; inn.append(b); } }
-  let last=-1, lx=null;
+  let last=-1, lx=null, ln=null;
   function upd(){ const br=((chHd()%360)+360)%360, r=Math.round(br)%360; const w=$('tape').clientWidth||300, x=Math.round((w/2-(br+360)*PX)*2)/2;
-    if(x!==lx){ lx=x; inn.style.transform='translateX('+x+'px)'; } if(r!==last){ last=r; $('hdg').textContent=String(r).padStart(3,'0')+'°'; }
+    if(x!==lx){ lx=x; inn.style.transform='translateX('+x+'px)'; }
+    { const nd=Math.round(-map.getBearing()); if(nd!==ln){ ln=nd; $('uNd').setAttribute('transform','rotate('+nd+' 18 18)'); } } if(r!==last){ last=r; $('hdg').textContent=String(r).padStart(3,'0')+'°'; }
     const half=w/2/PX-6, put=(e,t,edge)=>{ if(t==null){ e.classList.add('hide'); return; } const o=((t-br+540)%360)-180, out=Math.abs(o)>half;
       e.classList.remove('hide'); e.style.left=(w/2+Math.max(-half,Math.min(half,o))*PX)+'px'; if(edge){ e.classList.toggle('edge',out); e.classList.toggle('l',out&&o<0); e.classList.toggle('r',out&&o>0); const qa=e.querySelector('.qa'); if(qa) qa.textContent=o<0?'◀':'▶'; } };
     put($('tQ'), qibla(), true); put($('tN'), document.body.classList.contains('rb') ? RB.need : null, false); }
@@ -1889,8 +1896,9 @@ try{ ROT.mode=localStorage.getItem('kmap-rot')||'head'; }catch{}
   c && ['pointerup','pointercancel','touchend','touchcancel'].forEach(v=>c.addEventListener(v,()=>{ ROT.touch=false; hold(); },{capture:true,passive:true}));
   map.on('rotatestart',e=>{ if(e.originalEvent) ROT.hold=Date.now()+8000; });
   $('tape').style.cursor='pointer';
-  $('tape').addEventListener('click',()=>{ ROT.mode=ROT.mode==='head'?'north':'head'; try{ localStorage.setItem('kmap-rot',ROT.mode); }catch{} ROT.hold=0;
-    if(ROT.mode==='north'){ map.easeTo({bearing:0,duration:600}); toast('🧭 الشمال فوق. اضغط الشريط مرة ثانية عشان الخريطة تلف معك'); }
+  const cmp=()=>$('uCmp').classList.toggle('north',ROT.mode==='north'); cmp(); $('uCmp').onclick=()=>$('tape').click();
+  $('tape').addEventListener('click',()=>{ ROT.mode=ROT.mode==='head'?'north':'head'; try{ localStorage.setItem('kmap-rot',ROT.mode); }catch{} ROT.hold=0; cmp();
+    if(ROT.mode==='north'){ map.easeTo({bearing:0,duration:600}); toast('🧭 الشمال فوق. اضغط البوصلة مرة ثانية عشان الخريطة تلف معك'); }
     else toast('🧭 الخريطة تلف مع التلفون'); });
   let rlt=0; const rot=dt=>{ if(ROT.mode!=='head' || Date.now()<ROT.hold || CH.dev==null || performance.now()-CH.t>2000) return;
     let drv=false; try{ drv=D.on||D.demo||S.sim; }catch{} if(drv) return;
@@ -3341,7 +3349,7 @@ setInterval(()=>{ if(!G.on) return; const ll=gMeLL(); if(ll && !G.share) gAlt(ll
 <!-- ===== نداء الطوارئ SOS: سكربت مستقل، 112 والرسالة يشتغلون حتى لو الخريطة ما اشتغلت ===== -->
 <style>
 #uSos{right:14px;top:calc(var(--s,1)*var(--tt,200px) + var(--sat,34px) + 64px);color:#fff;background:radial-gradient(circle at 35% 25%,#ff6b6b,#b3121b 62%,#5a0006);font:900 13px Orbitron,Cairo,sans-serif;letter-spacing:.5px;touch-action:none;-webkit-user-select:none;user-select:none}
-body.slim[data-ui=cab] #uSos{top:calc(var(--sat,34px) + 76px)}
+body.slim[data-ui=cab] #uSos,body.slim[data-ui=cab] #uCmp{top:calc(var(--sat,34px) + 76px)}
 #uSos i{position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(#fff var(--p,0%),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 0);mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 0);pointer-events:none}
 #uSos.live{animation:sosB 1s steps(2) infinite}
 @keyframes sosB{50%{filter:brightness(1.6);box-shadow:0 0 22px 6px #ff2a2a}}
